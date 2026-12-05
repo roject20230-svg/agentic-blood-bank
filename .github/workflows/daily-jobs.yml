@@ -15,7 +15,7 @@ jobs:
     steps:
       - name: Skip until the API is deployed
         if: ${{ vars.API_URL == '' }}
-        run: echo "Set the repository variable API_URL (Settings → Variables) after deploying to Render."
+        run: echo "Set the repository variable API_URL (Settings → Variables) (e.g. https://agentic-blood-bank-api.vercel.app/api)."
       - name: Wake the API
         if: ${{ vars.API_URL != '' }}
         run: curl -fsS --retry 5 --retry-delay 20 "${{ vars.API_URL }}/health/"

@@ -7,6 +7,7 @@ class HealthSerializer(serializers.Serializer):
 
     status = serializers.CharField()
     database = serializers.ChoiceField(choices=["ok", "down"])
+    demo = serializers.BooleanField(help_text="True when the deployment holds only synthetic demo data.")
 
 
 class DailyJobsResultSerializer(serializers.Serializer):

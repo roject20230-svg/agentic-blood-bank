@@ -4,7 +4,7 @@ Project: **Agentic Based Blood Bank**, a Sinai University graduation project.
 Team: 5 students. Keep everything **simple, free and explained**.
 
 ## Always
-- **Zero cost:** never add a paid service or a service that needs a credit card. Hosting is Render (free), Neon (free Postgres + pgvector), Vercel, and GitHub Actions cron. The LLM is Groq/Gemini on their free tiers.
+- **Zero cost:** never add a paid service or a service that needs a credit card. Hosting is Vercel (website + Django API as a Python function), Neon (free Postgres + pgvector) and GitHub Actions cron; see `docs/hosting.md`. Live: https://agentic-blood-bank.vercel.app, API docs https://agentic-blood-bank-api.vercel.app/api/docs/. The live site is a demo (`DEMO_MODE=True`, synthetic data only). The LLM is Groq/Gemini on their free tiers.
 - **Bilingual:** every user-facing screen exists in English (`/en`, LTR) and Arabic (`/ar`, RTL, Modern Standard Arabic). Never mix the two languages on one screen.
 - **Roles:** every API view sets `permission_classes` from `apps/accounts/permissions.py`.
 - **Secrets:** read them from env vars only. Never commit `.env`, keys or real personal data.

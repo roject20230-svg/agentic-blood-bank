@@ -1,0 +1,14 @@
+.venv
+db.sqlite3
+__pycache__
+*.pyc
+.pytest_cache
+.ruff_cache
+staticfiles
+Dockerfile
+.env*
+.vercel
+# Ruff config only; without this Vercel would install from it instead of requirements.txt
+pyproject.toml
+pytest.ini
+conftest.py

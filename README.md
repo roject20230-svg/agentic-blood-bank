@@ -68,9 +68,9 @@ Frontend without a backend: set `VITE_USE_MOCKS=true` in `.env` to use the in-br
 
 | Part | Free service |
 |---|---|
-| API | Render (free web service) |
-| Database (PostgreSQL + pgvector) | Neon (free) |
-| Website | Vercel / Netlify / Render Static |
+| Website | Vercel (free) → https://agentic-blood-bank.vercel.app |
+| API | Vercel Python function (free) → https://agentic-blood-bank-api.vercel.app/api/docs/ |
+| Database (PostgreSQL + pgvector) | Neon (free, via the Vercel Marketplace) |
 | Daily jobs (forecast, expiry alerts, agents) | GitHub Actions cron → `POST /api/jobs/run-daily/` |
 | LLM | Groq free tier (main) · Gemini free tier (backup) |
 | Forecasting | Prophet / XGBoost / scikit-learn (open source, runs on our server) |
@@ -86,7 +86,7 @@ Details: `docs/hosting.md`.
 
 ## 🔐 Security · الأمان
 
-- Secrets live in `.env` locally and in **GitHub Secrets / Render / Vercel** settings. Never put them in code.
+- Secrets live in `.env` locally and in **GitHub Secrets / Vercel** settings. Never put them in code.
 - Real patient data **never** goes to an external AI API. We use only synthetic data.
 - See [`SECURITY.md`](SECURITY.md).
 

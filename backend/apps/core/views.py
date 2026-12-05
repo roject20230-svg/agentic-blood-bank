@@ -6,6 +6,7 @@ daily jobs in production.
 """
 from __future__ import annotations
 
+from django.conf import settings
 from django.utils import timezone
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
@@ -29,7 +30,7 @@ from .stats import public_stats
 
 
 class HealthView(APIView):
-    """GET /api/health/ — `{"status": "ok", "database": "ok" | "down"}`."""
+    """GET /api/health/ — `{"status": "ok", "database": "ok" | "down", "demo": bool}`."""
 
     permission_classes = [IsPublic]
     authentication_classes: list[type] = []
@@ -38,7 +39,9 @@ class HealthView(APIView):
     @extend_schema(responses={200: HealthSerializer}, tags=["platform"])
     def get(self, request: Request) -> Response:
         """Report API and database status."""
-        return Response({"status": "ok", "database": "ok" if database_is_up() else "down"})
+        return Response(
+            {"status": "ok", "database": "ok" if database_is_up() else "down", "demo": settings.DEMO_MODE}
+        )
 
 
 class RunDailyJobsView(APIView):

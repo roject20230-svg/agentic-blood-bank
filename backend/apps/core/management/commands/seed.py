@@ -13,6 +13,7 @@ Demo login accounts are created only when DEBUG is on (or with --demo-users).
 
 from __future__ import annotations
 
+import json
 import random
 from datetime import date, time, timedelta
 from decimal import Decimal
@@ -202,6 +203,10 @@ class Command(BaseCommand):
     def add_arguments(self, parser: Any) -> None:
         parser.add_argument("--donors", type=int, default=250, help="How many synthetic donors to ensure.")
         parser.add_argument("--demo-users", action="store_true", help="Create demo logins even when DEBUG is off.")
+        parser.add_argument(
+            "--passwords-file",
+            help="JSON file {username: password} kept outside the repo. Sets strong demo passwords (production demo).",
+        )
 
     @transaction.atomic
     def handle(self, *args: Any, **options: Any) -> None:
@@ -210,7 +215,7 @@ class Command(BaseCommand):
         self._places(today)
         self._hospitals_and_demo_request(today)
         if settings.DEBUG or options["demo_users"]:
-            self._demo_users()
+            self._demo_users(options.get("passwords_file"))
         created = self._donors(rng, today, options["donors"])
         if not BloodUnit.objects.exists():  # stock and the work queue are created once
             self._stock(rng, today)
@@ -275,20 +280,29 @@ class Command(BaseCommand):
             for stage in (UrgentRequest.Stage.RECEIVED, UrgentRequest.Stage.VERIFIED, UrgentRequest.Stage.MATCHING):
                 UrgentRequestEvent.objects.create(request=request, stage=stage)
 
-    def _demo_users(self) -> None:
+    def _demo_users(self, passwords_file: str | None = None) -> None:
+        # Production demo: strong random passwords come from a private local file and are never printed.
+        passwords: dict[str, str] = {}
+        if passwords_file:
+            with open(passwords_file, encoding="utf-8") as fh:
+                passwords = json.load(fh)
         for username, first, last, role in DEMO_USERS:
             user, created = User.objects.get_or_create(
                 username=username,
                 defaults={"first_name": first, "last_name": last, "role": role, "email": f"{username}@example.com"},
             )
-            if created:
-                user.set_password(DEMO_PASSWORD)
+            if created or username in passwords:
+                user.set_password(passwords.get(username, DEMO_PASSWORD))
                 user.is_staff = user.is_superuser = role == User.Role.ADMIN
                 user.save()
         HospitalStaffProfile.objects.get_or_create(
             user=User.objects.get(username="hospital"), defaults={"hospital": Hospital.objects.get(slug="kasr-alainy")}
         )
-        self.stdout.write(f"Demo logins: {', '.join(u[0] for u in DEMO_USERS)} / {DEMO_PASSWORD}")
+        names = ", ".join(u[0] for u in DEMO_USERS)
+        if passwords:
+            self.stdout.write(f"Demo logins: {names} (passwords from {passwords_file})")
+        else:
+            self.stdout.write(f"Demo logins: {names} / {DEMO_PASSWORD}")
 
     def _donors(self, rng: random.Random, today: date, target: int) -> int:
         existing = Donor.objects.count()

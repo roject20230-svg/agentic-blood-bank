@@ -38,6 +38,12 @@ if not SECRET_KEY:
 
 ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
 
+# Vercel sets VERCEL=1 inside its serverless functions (our free production host).
+ON_VERCEL = bool(os.environ.get("VERCEL"))
+# DEMO_MODE: the public deployment holds only SYNTHETIC data (graduation demo).
+# It is reported by GET /api/health/ so the website can label itself as a demo.
+DEMO_MODE = env_bool("DEMO_MODE", False)
+
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
@@ -97,7 +103,8 @@ TEMPLATES = [
 DATABASES = {
     "default": dj_database_url.config(
         default="postgres://bloodbank:bloodbank@localhost:5432/bloodbank",
-        conn_max_age=600,
+        # Serverless functions are short-lived: open a fresh connection per request (Neon pools them).
+        conn_max_age=0 if ON_VERCEL else 600,
         ssl_require=not DEBUG,
     )
 }
@@ -124,6 +131,10 @@ STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
 }
+if ON_VERCEL:
+    # No collectstatic step on Vercel: WhiteNoise serves admin/DRF files straight from the installed apps.
+    STORAGES["staticfiles"] = {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"}
+    WHITENOISE_USE_FINDERS = True
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # --- API ---
@@ -192,11 +203,19 @@ JOBS_TOKEN = os.environ.get("JOBS_TOKEN", "")
 #   python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
 FIELD_ENCRYPTION_KEY = os.environ.get("FIELD_ENCRYPTION_KEY", "")
 
-# --- Email (password reset). Console in development; any SMTP/API provider in production. ---
+# --- Email (password reset). Console in development; any free SMTP provider in production. ---
+# With no provider configured (no EMAIL_BACKEND / EMAIL_HOST), emails are written to the log
+# instead of failing; a warning is logged at start-up (see apps.core.apps).
+EMAIL_HOST = os.environ.get("EMAIL_HOST", "")
+EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587"))
+EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
 EMAIL_BACKEND = os.environ.get(
     "EMAIL_BACKEND",
-    "django.core.mail.backends.console.EmailBackend" if DEBUG else "django.core.mail.backends.smtp.EmailBackend",
+    "django.core.mail.backends.smtp.EmailBackend" if EMAIL_HOST else "django.core.mail.backends.console.EmailBackend",
 )
+EMAIL_IS_CONSOLE_FALLBACK = not DEBUG and EMAIL_BACKEND.endswith("console.EmailBackend")
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "no-reply@bloodbank.example")
 # Public website address, used to build links in emails (e.g. password reset).
 FRONTEND_URL = os.environ.get("FRONTEND_URL", "http://localhost:5173").rstrip("/")
@@ -207,7 +226,7 @@ GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
 OLLAMA_BASE_URL = os.environ.get("OLLAMA_BASE_URL", "http://localhost:11434")
 
 
-# --- Logging: plain console output, collected by Render/Docker ---
+# --- Logging: plain console output, collected by Vercel/Docker ---
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
