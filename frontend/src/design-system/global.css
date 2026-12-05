@@ -1,0 +1,62 @@
+/*
+ * Global stylesheet: Tailwind, design tokens, base element styles,
+ * accessibility helpers and the global reduced-motion switch.
+ * Imported once from src/main.tsx.
+ */
+@import "tailwindcss";
+@import "./tokens/tokens.css";
+
+/* `rtl:`/`ltr:` variants follow the dir attribute that LangRoute sets on <html>. */
+@custom-variant rtl (&:where([dir="rtl"], [dir="rtl"] *));
+@custom-variant ltr (&:where([dir="ltr"], [dir="ltr"] *));
+
+@layer base {
+  html {
+    background: var(--color-page);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-text-size-adjust: 100%;
+    scrollbar-gutter: stable; /* no layout jump when a modal locks scrolling */
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    min-height: 100dvh;
+    line-height: 1.6;
+  }
+
+  /* One visible, consistent focus ring for keyboard users only. */
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--color-blush);
+    color: var(--color-brand-deep);
+  }
+
+  h1, h2, h3, h4 {
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+
+  img, svg, video {
+    max-width: 100%;
+  }
+}
+
+/*
+ * Respect "reduce motion": shorten every CSS transition/animation to ~0.
+ * JS animations are handled by <MotionConfig reducedMotion="user">.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

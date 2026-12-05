@@ -1,0 +1,71 @@
+/*
+ * Design tokens: the ONLY place colors, radii, shadows, fonts and motion
+ * timings are defined. Source: Figma "UI 02 · Foundations".
+ *
+ * Tailwind v4 reads this @theme block and generates utilities from it
+ * (bg-brand, text-ink, rounded-md, shadow-card, ease-out ...). Every token is
+ * also a CSS variable (var(--color-brand)) for the rare hand-written CSS.
+ *
+ * `--color-*: initial` removes Tailwind's default palette, so a hard-coded
+ * color such as `bg-red-500` simply does not exist and cannot sneak in.
+ */
+@theme {
+  --color-*: initial;
+
+  /* Brand */
+  --color-brand: #c8404b;        /* blood red: primary actions, active nav */
+  --color-brand-deep: #8b2a33;   /* hover/pressed red, headings on blush */
+  --color-artery: #f2a3ac;       /* artery pink: decor, illustrations */
+  --color-blush: #fde8ea;        /* soft red background */
+  --color-gold: #d4a24a;         /* accent; text on gold must be ink */
+  --color-gold-light: #f3c969;   /* link hover on dark surfaces (footer) */
+  --color-gold-soft: #fbf1de;
+  --color-gold-strong: #8a6420;  /* gold-family text on light backgrounds (AA) */
+  --color-cream: #fffaee;
+
+  /* Neutrals */
+  --color-ink: #2b1d20;          /* body text, dark surfaces */
+  --color-muted: #7d6e70;        /* secondary text (AA on page/white) */
+  --color-page: #fffbfa;         /* page background */
+  --color-surface: #ffffff;      /* cards, inputs */
+  --color-border: #e7dedd;
+  --color-border-strong: #cdbfbe;
+
+  /* Status. "-strong" shades are for text on light/soft backgrounds (AA contrast). */
+  --color-success: #2e9e6a;
+  --color-success-soft: #e6f5ee;
+  --color-success-strong: #1f6e4a;
+  --color-warning: #e08a1e;
+  --color-warning-soft: #fdf1e2;
+  --color-warning-strong: #8f530b;
+  --color-danger: #b42318;
+  --color-danger-soft: #fdecea;
+  --color-info: #3b5b8c;
+  --color-info-soft: #e9eff8;
+
+  /* Overlays */
+  --color-scrim: rgb(43 29 32 / 0.55); /* modal backdrop: ink at 55% */
+  --color-glass: rgb(255 255 255 / 0.72);
+
+  /* Typography */
+  --font-sans: "Cairo", system-ui, "Segoe UI", Tahoma, sans-serif;
+
+  /* Radius: 6 / 12 / 24 */
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 24px;
+
+  /* Spacing: 4px scale = Tailwind default (--spacing: 0.25rem; p-1 = 4px, p-4 = 16px).
+     Kept in rem so spacing grows with the user's font-size setting. */
+  --spacing: 0.25rem;
+
+  /* Shadows (never animated: we fade a shadow layer's opacity instead). */
+  --shadow-card: 0 1px 2px rgb(43 29 32 / 0.06), 0 2px 8px rgb(43 29 32 / 0.04);
+  --shadow-raised: 0 10px 30px -8px rgb(139 42 51 / 0.22), 0 4px 10px -4px rgb(43 29 32 / 0.1);
+  --shadow-overlay: 0 24px 60px -12px rgb(43 29 32 / 0.35);
+
+  /* Motion: 150-300 ms, ease-out. */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --default-transition-duration: 200ms;
+  --default-transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}

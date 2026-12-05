@@ -1,5 +1,11 @@
+"""URL routes of the accounts app, mounted under /api/ (see config/urls.py)."""
 from django.urls import path
 
-from .views import MeView
+from .views import LoginView, LogoutView, MeView, RefreshView
 
-urlpatterns = [path("me/", MeView.as_view(), name="me")]
+urlpatterns = [
+    path("auth/login/", LoginView.as_view(), name="login"),
+    path("auth/refresh/", RefreshView.as_view(), name="token-refresh"),
+    path("auth/logout/", LogoutView.as_view(), name="logout"),
+    path("me/", MeView.as_view(), name="me"),
+]

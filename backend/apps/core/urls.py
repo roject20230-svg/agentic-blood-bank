@@ -1,8 +1,9 @@
+"""URL routes of the core app, mounted under /api/."""
 from django.urls import path
 
-from .views import health, run_daily_jobs
+from .views import HealthView, RunDailyJobsView
 
 urlpatterns = [
-    path("health/", health, name="health"),
-    path("jobs/run-daily/", run_daily_jobs, name="run-daily-jobs"),
+    path("health/", HealthView.as_view(), name="health"),
+    path("jobs/run-daily/", RunDailyJobsView.as_view(), name="run-daily-jobs"),
 ]
