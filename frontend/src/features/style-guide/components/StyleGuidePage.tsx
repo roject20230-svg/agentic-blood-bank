@@ -9,7 +9,7 @@ import { useI18n } from "@/i18n";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
 import { AccordionSection, AlertSection, CardSection, OverlaySection, SkeletonSection } from "./sections/FeedbackSections";
 import { BadgeSection, BloodGroupSection, ButtonSection, NavigationSection } from "./sections/ActionSections";
-import { FieldSection } from "./sections/FormSections";
+import { ChoiceSection, FieldSection } from "./sections/FormSections";
 import { ColorSection, IconSection, LogoSection, TypographySection } from "./sections/FoundationSections";
 
 export function StyleGuidePage() {
@@ -18,7 +18,7 @@ export function StyleGuidePage() {
   useNoIndex();
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+    <div className="container-site py-12">
       <header className="mb-6">
         <h1 className="text-4xl font-extrabold text-ink">{t.styleGuide.title}</h1>
         <p className="mt-2 max-w-2xl text-muted">{t.styleGuide.intro}</p>
@@ -29,6 +29,7 @@ export function StyleGuidePage() {
       <ButtonSection />
       <NavigationSection />
       <FieldSection />
+      <ChoiceSection />
       <BadgeSection />
       <BloodGroupSection />
       <CardSection />

@@ -1,185 +1,28 @@
 /**
  * English UI strings (/en, left-to-right). This object is the reference
- * shape: ar.ts must contain exactly the same keys. Keep keys grouped by screen.
+ * shape: ar.ts must contain exactly the same keys. One module per screen
+ * keeps each file short; this file only assembles them.
  */
+import { auth } from "./en/auth";
+import { common } from "./en/common";
+import { donor } from "./en/donor";
+import { eligibility } from "./en/eligibility";
+import { home } from "./en/home";
+import { places } from "./en/places";
+import { privacy } from "./en/privacy";
+import { styleGuide } from "./en/styleGuide";
+import { urgent } from "./en/urgent";
+import { van } from "./en/van";
+
 export const en = {
-  meta: {
-    siteName: "Blood Bank",
-    tagline: "Donate safely. Save lives.",
-  },
-  a11y: {
-    skipToContent: "Skip to main content",
-    mainNav: "Main navigation",
-    footerNav: "Footer navigation",
-    openMenu: "Open menu",
-    closeMenu: "Close menu",
-    switchLanguage: "Switch to Arabic",
-    switchLanguageShort: "AR",
-    close: "Close",
-    dismiss: "Dismiss",
-    loading: "Loading…",
-    notifications: "Notifications",
-    required: "required",
-    optional: "optional",
-  },
-  nav: {
-    home: "Home",
-    eligibility: "Can I donate?",
-    whereToDonate: "Where to donate",
-    verifyVan: "Verify a van",
-    urgentRequest: "Urgent request",
-    login: "Log in",
-    becomeDonor: "Become a donor",
-  },
-  footer: {
-    about:
-      "One official blood bank centre and its registered mobile units. Every donation is tested, tracked and sent where it is needed most.",
-    donateTitle: "Donate",
-    helpTitle: "Help",
-    legalTitle: "Legal",
-    privacy: "Privacy & policies",
-    forgotPassword: "Forgot password",
-    rights: "© {year} Agentic Based Blood Bank · Sinai University graduation project",
-  },
-  home: {
-    heroTitle: "Your blood can save a life today",
-    heroText:
-      "Register as a donor, find a verified place near you, and get a message only when your blood group is needed.",
-    becomeDonor: "Become a donor",
-    whereToDonate: "Where to donate",
-  },
-  comingSoon: {
-    title: "This page is on its way",
-    text: "We are building this screen in the next phase of the project.",
-    backHome: "Back to home",
-  },
-  errors: {
-    title: "Something went wrong",
-    text: "Please reload the page. If it keeps happening, try again a little later.",
-    reload: "Reload page",
-  },
-  notFound: {
-    title: "Page not found",
-    text: "The page you are looking for does not exist or has moved.",
-    backHome: "Back to home",
-  },
-  bloodStatus: {
-    ok: "Available",
-    low: "Low stock",
-    critical: "Critical",
-  },
-  styleGuide: {
-    title: "Living style guide",
-    intro: "Every design-system component and state in one place. This page is hidden from the menu.",
-    sections: {
-      colors: "Colors",
-      typography: "Typography",
-      buttons: "Buttons",
-      inputs: "Form fields",
-      badges: "Badges",
-      bloodGroups: "Blood group tags",
-      cards: "Cards",
-      alerts: "Alerts",
-      overlays: "Modal & toast",
-      accordion: "Accordion",
-      navigation: "Navigation links",
-      skeleton: "Loading skeletons",
-      icons: "Icons",
-      logo: "Logo",
-    },
-    type: {
-      display: "Every drop counts",
-      h1: "Heading one",
-      h2: "Heading two",
-      h3: "Heading three",
-      body: "Body text: clear, calm sentences that tell donors exactly what happens next.",
-      small: "Small print for hints and captions.",
-    },
-    buttons: {
-      primary: "Donate now",
-      secondary: "Learn more",
-      outline: "See places",
-      ghost: "Skip",
-      danger: "Cancel request",
-      gold: "Thank you",
-      loading: "Saving…",
-      disabled: "Unavailable",
-      small: "Small",
-      medium: "Medium",
-      large: "Large",
-      withIcon: "Find a centre",
-    },
-    fields: {
-      nameLabel: "Full name",
-      nameHint: "As written on your national ID.",
-      nameError: "Please enter your full name.",
-      emailLabel: "Email",
-      emailPlaceholder: "name@example.com",
-      disabledLabel: "Donor code",
-      groupLabel: "Blood group",
-      groupPlaceholder: "Choose…",
-      notesLabel: "Notes",
-      notesPlaceholder: "Anything the staff should know",
-      consentLabel: "I agree to be contacted when my blood group is needed.",
-    },
-    badges: {
-      neutral: "Draft",
-      brand: "Urgent",
-      success: "Verified",
-      warning: "Low stock",
-      danger: "Critical",
-      gold: "Gold donor",
-      info: "New",
-    },
-    cards: {
-      title: "Cairo main centre",
-      text: "Open daily 9:00 to 21:00. Walk-ins welcome.",
-      interactiveTitle: "Hover me",
-      interactiveText: "Interactive cards lift slightly and their shadow fades in.",
-      glassTitle: "Blood needed now",
-      glassText: "O− and B− are running low this week.",
-    },
-    alerts: {
-      infoTitle: "Good to know",
-      infoText: "You can donate whole blood every 3 months.",
-      successTitle: "You are registered",
-      successText: "We will message you when your blood group is needed.",
-      warningTitle: "Check your eligibility",
-      warningText: "Some medicines mean you should wait before donating.",
-      dangerTitle: "Something went wrong",
-      dangerText: "We could not send your request. Please try again.",
-    },
-    overlays: {
-      openModal: "Open modal",
-      modalTitle: "Registration complete",
-      modalText: "Thank you for joining. Your donor card is ready in your dashboard.",
-      modalConfirm: "Done",
-      toastSuccess: "Show success toast",
-      toastError: "Show error toast",
-      toastSuccessTitle: "Saved",
-      toastSuccessText: "Your changes were saved.",
-      toastErrorTitle: "Not saved",
-      toastErrorText: "Please check your connection.",
-    },
-    faq: {
-      q1: "Who can donate blood?",
-      a1: "Most healthy adults aged 18 to 60 who weigh at least 50 kg can donate. The eligibility check gives you a quick answer.",
-      q2: "How long does a donation take?",
-      a2: "About 45 minutes in total, of which the donation itself takes around 10 minutes.",
-      q3: "How do I know a mobile van is official?",
-      a3: "Every official van shows a code and QR. Enter it on the Verify a van page before you donate.",
-    },
-    skeletonLabel: "Loading content",
-    captions: {
-      brand: "Brand",
-      neutral: "Neutral",
-      status: "Status",
-      variants: "Variants",
-      sizesIcons: "Sizes and icons",
-      states: "States",
-      softSolid: "Soft and solid",
-      sizesStatus: "Sizes and stock status",
-      card: "Card placeholder",
-    },
-  },
+  ...common,
+  home,
+  eligibility,
+  donor,
+  auth,
+  places,
+  van,
+  urgent,
+  privacy,
+  styleGuide,
 } as const;

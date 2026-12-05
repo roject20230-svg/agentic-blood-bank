@@ -50,9 +50,14 @@ export function LogoSection() {
   const { t } = useI18n();
   return (
     <StyleSection id="logo" title={t.styleGuide.sections.logo}>
+      <Caption>{t.styleGuide.captions.logoVariants}</Caption>
       <div className="flex flex-wrap items-center gap-8">
         <Logo />
-        <Logo withWordmark={false} size={56} />
+        <Logo variant="3d" withWordmark={false} size={96} />
+        <Logo variant="icon" withWordmark={false} size={32} />
+        <span className="rounded-md bg-brand p-4">
+          <Logo variant="reverse" size={40} inverted />
+        </span>
         <span className="rounded-md bg-ink p-4">
           <Logo inverted />
         </span>

@@ -1,6 +1,16 @@
 /** Style guide: form fields in every state. */
 import { useState } from "react";
-import { BLOOD_GROUPS, Checkbox, SelectField, TextField, TextareaField } from "@/design-system";
+import {
+  BLOOD_GROUPS,
+  Checkbox,
+  ChoiceGroup,
+  PasswordField,
+  ProgressBar,
+  SegmentedControl,
+  SelectField,
+  TextField,
+  TextareaField,
+} from "@/design-system";
 import { useI18n } from "@/i18n";
 import { StyleSection } from "../StyleSection";
 
@@ -33,9 +43,52 @@ export function FieldSection() {
           placeholder={f.groupPlaceholder}
           options={BLOOD_GROUPS.map((group) => ({ value: group, label: group }))}
         />
+        <PasswordField label={f.passwordLabel} autoComplete="off" defaultValue="Demo-2026-pass" />
         <TextareaField label={f.notesLabel} placeholder={f.notesPlaceholder} rows={3} />
         <Checkbox label={f.consentLabel} className="md:col-span-2" />
       </div>
     </StyleSection>
+  );
+}
+
+export function ChoiceSection() {
+  const { t } = useI18n();
+  const f = t.styleGuide.fields;
+  const [channel, setChannel] = useState<"whatsapp" | "email">("whatsapp");
+  const [segment, setSegment] = useState<"all" | "centre" | "mobile">("all");
+  const [progress, setProgress] = useState(0.4);
+  return (
+    <>
+      <StyleSection id="choices" title={t.styleGuide.sections.choices}>
+        <div className="grid max-w-3xl gap-6">
+          <ChoiceGroup
+            type="radio"
+            legend={f.choiceLegend}
+            columns={2}
+            value={channel}
+            onChange={setChannel}
+            options={[
+              { value: "whatsapp", label: f.choiceA, description: f.choiceAHint },
+              { value: "email", label: f.choiceB, description: f.choiceBHint },
+            ]}
+          />
+          <SegmentedControl
+            label={f.segmentLabel}
+            value={segment}
+            onChange={setSegment}
+            options={[
+              { value: "all", label: f.segmentAll },
+              { value: "centre", label: f.segmentCentre },
+              { value: "mobile", label: f.segmentMobile },
+            ]}
+          />
+        </div>
+      </StyleSection>
+      <StyleSection id="progress" title={t.styleGuide.sections.progress}>
+        <button type="button" className="w-full max-w-md text-start" onClick={() => setProgress((p) => (p >= 1 ? 0.2 : p + 0.2))}>
+          <ProgressBar value={progress} label={f.progressLabel} />
+        </button>
+      </StyleSection>
+    </>
   );
 }

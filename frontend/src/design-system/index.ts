@@ -21,3 +21,8 @@ export * from "./Skeleton";
 export * from "./Spinner";
 export * from "./Toast";
 export { COLOR_TOKENS, DURATION, EASE_OUT, type ColorToken } from "./tokens";
+export * from "./Decor";
+export * from "./Picture";
+export * from "./ProgressBar";
+export * from "./Section";
+export * from "./SegmentedControl";

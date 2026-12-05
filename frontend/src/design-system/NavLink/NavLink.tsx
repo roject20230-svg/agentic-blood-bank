@@ -35,8 +35,8 @@ export function NavLink({ to, children, end = false, layout = "row", className, 
       className={({ isActive }) =>
         cn(
           "relative inline-flex items-center transition-colors duration-150 ease-out",
-          layout === "row" ? "h-10 px-1" : "h-12 w-full px-2",
-          isActive ? "font-bold text-brand" : "font-semibold text-ink hover:text-brand",
+          layout === "row" ? "h-10 px-1 text-nav" : "h-12 w-full px-2 text-base",
+          isActive ? "font-bold text-brand" : "font-medium text-ink hover:text-brand",
           className,
         )
       }

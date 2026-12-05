@@ -67,12 +67,12 @@ export function Navbar({ brand, items, actions, mobileActions = actions, mobileQ
             scrolled.value ? "opacity-100" : "opacity-0",
           )}
         />
-        <div className="relative mx-auto flex h-16 max-w-7xl items-center justify-between gap-6 px-4 sm:px-6 lg:h-18 lg:px-8">
+        <div className="container-site relative flex h-16 items-center justify-between gap-6 lg:h-20">
           <div className="shrink-0">{brand}</div>
 
           <nav aria-label={t.a11y.mainNav} className="hidden lg:block">
             <LayoutGroup id="navbar-desktop">
-              <ul className="flex items-center gap-6">
+              <ul className="flex items-center gap-5 xl:gap-8">
                 {items.map((item) => (
                   <li key={item.to}>
                     <NavLink to={item.to} end={item.end}>
@@ -110,7 +110,7 @@ export function Navbar({ brand, items, actions, mobileActions = actions, mobileQ
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
             >
-              <nav aria-label={t.a11y.mainNav} className="mx-auto max-w-7xl px-4 py-4 sm:px-6">
+              <nav aria-label={t.a11y.mainNav} className="container-site py-4">
                 <LayoutGroup id="navbar-mobile">
                   <ul className="flex flex-col">
                     {items.map((item) => (

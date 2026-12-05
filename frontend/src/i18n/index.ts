@@ -14,4 +14,4 @@ export {
   type Dir,
   type Lang,
 } from "./lang";
-export type { Dictionary } from "./types";
+export type { Dictionary, Localized } from "./types";
