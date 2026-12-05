@@ -1,0 +1,26 @@
+# Free replacement for Celery beat in production:
+# once a day, call the API's protected jobs endpoint (forecast, expiry alerts, agents).
+name: Daily jobs
+
+on:
+  schedule:
+    - cron: "0 4 * * *"      # 04:00 UTC = 06:00 Cairo
+  workflow_dispatch:          # run it by hand from the Actions tab
+
+permissions: {}
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Skip until the API is deployed
+        if: ${{ vars.API_URL == '' }}
+        run: echo "Set the repository variable API_URL (Settings → Variables) after deploying to Render."
+      - name: Wake the API
+        if: ${{ vars.API_URL != '' }}
+        run: curl -fsS --retry 5 --retry-delay 20 "${{ vars.API_URL }}/health/"
+      - name: Run daily jobs
+        if: ${{ vars.API_URL != '' }}
+        run: |
+          curl -fsS -X POST "${{ vars.API_URL }}/jobs/run-daily/" \
+            -H "X-Jobs-Token: ${{ secrets.JOBS_TOKEN }}"

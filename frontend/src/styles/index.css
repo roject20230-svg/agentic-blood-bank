@@ -1,0 +1,19 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+@theme {
+  --color-brand: #c8404b;
+  --color-brand-deep: #8b2a33;
+  --color-brand-soft: #fde8ea;
+  --color-gold: #d4a24a;
+  --color-ink: #2b1d20;
+  --color-muted: #7d6e70;
+  --font-sans: "Cairo", system-ui, sans-serif;
+}
+
+html,
+body {
+  background: var(--color-page);
+  color: var(--color-ink);
+  font-family: var(--font);
+}

@@ -1,0 +1,68 @@
+# Local development: `docker compose up --build`
+services:
+  db:
+    image: pgvector/pgvector:pg16          # PostgreSQL 16 + pgvector (same as Neon in production)
+    environment:
+      POSTGRES_DB: bloodbank
+      POSTGRES_USER: bloodbank
+      POSTGRES_PASSWORD: bloodbank
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bloodbank -d bloodbank"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  backend:
+    build: ./backend
+    command: >
+      sh -c "python manage.py migrate &&
+             python manage.py runserver 0.0.0.0:8000"
+    env_file: .env
+    volumes:
+      - ./backend:/app
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  worker:                                   # background tasks (local only; production uses GitHub Actions cron)
+    build: ./backend
+    command: celery -A config worker -l info
+    env_file: .env
+    volumes:
+      - ./backend:/app
+    depends_on: [backend, redis]
+
+  beat:                                     # scheduled tasks (daily forecast, expiry alerts)
+    build: ./backend
+    command: celery -A config beat -l info
+    env_file: .env
+    volumes:
+      - ./backend:/app
+    depends_on: [backend, redis]
+
+  frontend:
+    image: node:22-alpine
+    working_dir: /app
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+    env_file: .env
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    ports:
+      - "5173:5173"
+    depends_on: [backend]
+
+volumes:
+  pgdata:

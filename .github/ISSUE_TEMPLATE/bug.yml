@@ -1,0 +1,19 @@
+name: Bug · مشكلة
+description: Something does not work as expected
+title: "[BUG] "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened? · إيه اللي حصل؟
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce · خطوات تكرارها
+      placeholder: "1. Go to ...\n2. Click ...\n3. See error"
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected · المفروض يحصل إيه
