@@ -1,51 +1,61 @@
 /**
- * Logo: "The Artery Drop" (a drop split in two, an artery running down the
- * middle, two gold plus signs).
+ * Logo: "The Artery Drop" (exported from Figma, see scripts/optimize-images.mjs).
  *
- * PLACEHOLDER drawing until the final SVG is exported from Figma
- * (see src/assets/NEEDED.md). Colors come from tokens, so the real logo can
- * be dropped in without touching any page.
+ * Variants:
+ * - "3d"      main logo, for sizes ≥ 40px (navbar, footer, hero);
+ * - "icon"    simplified flat mark, crisp at small sizes (< 40px, favicons, chips);
+ * - "reverse" white mark for red backgrounds.
  */
+import { images, vectors } from "@/assets/images";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/cn";
+import { Picture } from "../Picture";
+
+export type LogoVariant = "3d" | "icon" | "reverse";
 
 export interface LogoProps {
+  variant?: LogoVariant;
+  /** Height of the mark in px (default 44). */
+  size?: number;
   /** Show the site name next to the mark (default true). */
   withWordmark?: boolean;
-  /** Height of the mark in px (default 36). */
-  size?: number;
-  /** Light version for dark backgrounds (footer). */
+  /** Light wordmark for dark/red backgrounds. */
   inverted?: boolean;
   className?: string;
 }
 
+const ICON_RATIO = 130 / 140; // logo-icon.svg viewBox
+
 /** Brand mark, optionally with the wordmark. */
-export function Logo({ withWordmark = true, size = 36, inverted = false, className }: LogoProps) {
+export function Logo({ variant = "3d", size = 44, withWordmark = true, inverted = false, className }: LogoProps) {
   const { t } = useI18n();
-  return (
-    <span className={cn("inline-flex items-center gap-2.5", className)}>
-      <svg
-        width={(size * 40) / 48}
+  // With a wordmark the text names the logo; alone, the mark itself needs a name.
+  const alt = withWordmark ? "" : t.meta.siteName;
+
+  const mark =
+    variant === "3d" ? (
+      <Picture
+        image={images.logoMark3d}
+        alt={alt}
+        sizes={`${Math.round((size * images.logoMark3d.width) / images.logoMark3d.height)}px`}
+        priority
+        className="w-auto"
+        wrapperClassName="flex shrink-0"
+      />
+    ) : (
+      <img
+        src={variant === "reverse" ? vectors.logoIconReverse : vectors.logoIcon}
+        width={Math.round(size * ICON_RATIO)}
         height={size}
-        viewBox="0 0 40 48"
-        role={withWordmark ? undefined : "img"}
-        aria-label={withWordmark ? undefined : t.meta.siteName}
-        aria-hidden={withWordmark ? true : undefined}
-      >
-        {/* left and right halves of the drop */}
-        <path d="M20 2C12 14 4 22 4 31a16 16 0 0 0 16 16z" fill="var(--color-brand)" />
-        <path d="M20 2c8 12 16 20 16 29a16 16 0 0 1-16 16z" fill="var(--color-brand-deep)" />
-        {/* the artery */}
-        <path
-          d="M20 8c-3 6 3 12 0 18s-3 12 0 20"
-          fill="none"
-          stroke="var(--color-cream)"
-          strokeWidth="2.5"
-          strokeLinecap="round"
-        />
-        {/* gold pluses */}
-        <path d="M11 28v6M8 31h6M29 21v5M26.5 23.5h5" stroke="var(--color-gold)" strokeWidth="2" strokeLinecap="round" />
-      </svg>
+        alt={alt}
+        aria-hidden={alt === "" ? true : undefined}
+        className="shrink-0"
+      />
+    );
+
+  return (
+    <span className={cn("inline-flex items-center gap-2.5", className)} style={{ ["--logo-h" as string]: `${size}px` }}>
+      <span className="flex [&_img]:h-(--logo-h)">{mark}</span>
       {withWordmark && (
         <span className={cn("text-xl font-extrabold tracking-tight", inverted ? "text-cream" : "text-brand")}>
           {t.meta.siteName}

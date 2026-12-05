@@ -1,0 +1,48 @@
+/** English strings: S-06 Where to donate (also used by the home preview). */
+export const places = {
+  title: "Where to donate",
+  lead: "Our main centre is open every day. Official mobile units visit universities, malls and clubs. Check the van code before you donate.",
+  filters: {
+    label: "Filter places",
+    type: "Type",
+    all: "All",
+    centre: "Main centre",
+    mobile: "Mobile units",
+    when: "When",
+    today: "Today",
+    week: "This week",
+    any: "Any day",
+    governorate: "Governorate",
+    allGovernorates: "All governorates",
+    search: "Search",
+    searchPlaceholder: "Name or area, e.g. Nasr City",
+    clear: "Clear filters",
+  },
+  results: "{count} places found",
+  empty: {
+    title: "No places match these filters",
+    text: "Try another day or governorate, or clear the filters.",
+  },
+  kind: {
+    centre: "Main centre",
+    mobile: "Mobile unit",
+  },
+  status: {
+    open: "Open now",
+    today: "Later today",
+    upcoming: "Upcoming",
+    closed: "Closed now",
+  },
+  everyDay: "Every day {from}–{to}",
+  schedule: "{date} · {from}–{to}",
+  code: "Van code",
+  view: {
+    label: "View",
+    list: "List",
+    map: "Map",
+  },
+  mapLabel: "Map of donation places",
+  mapLoading: "Loading the map…",
+  verifyHint: "Check this van's code before you donate.",
+  verify: "Verify this van",
+} as const;

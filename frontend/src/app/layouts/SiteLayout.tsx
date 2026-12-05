@@ -6,12 +6,12 @@
  * - On navigation, focus moves to <main> (screen readers start at the new
  *   page, not at the old link) and the page fades in (opacity/transform only).
  */
-import { m } from "motion/react";
 import { Suspense, useEffect, useRef } from "react";
 import { Link, Outlet, ScrollRestoration, useLocation } from "react-router-dom";
 import { useRoutePath } from "@/app/paths";
-import { ButtonLink, Footer, Logo, Navbar, Skeleton, SkeletonText, type FooterColumn, type NavItem } from "@/design-system";
+import { Footer, Logo, Navbar, Skeleton, SkeletonText, type FooterColumn, type NavItem } from "@/design-system";
 import { interpolate, useI18n } from "@/i18n";
+import { HeaderActions } from "./HeaderActions";
 import { LanguageSwitch } from "./LanguageSwitch";
 
 /** Public site frame used by every /en/* and /ar/* page. */
@@ -43,6 +43,7 @@ export function SiteLayout() {
       links: [
         { to: to("verifyVan"), label: t.nav.verifyVan },
         { to: to("urgentRequest"), label: t.nav.urgentRequest },
+        { to: to("urgentStatus"), label: t.footer.trackRequest },
         { to: to("login"), label: t.nav.login },
       ],
     },
@@ -67,44 +68,31 @@ export function SiteLayout() {
       <Navbar
         brand={
           <Link to={to("home")} className="rounded-sm">
-            <Logo />
+            <Logo size={44} />
           </Link>
         }
         items={items}
         actions={
           <>
             <LanguageSwitch />
-            <ButtonLink to={to("login")} variant="ghost" size="sm">
-              {t.nav.login}
-            </ButtonLink>
-            <ButtonLink to={to("donorSignup")} size="sm">
-              {t.nav.becomeDonor}
-            </ButtonLink>
+            <HeaderActions />
           </>
         }
         mobileQuickActions={<LanguageSwitch />}
-        mobileActions={
-          <>
-            <ButtonLink to={to("donorSignup")} fullWidth>
-              {t.nav.becomeDonor}
-            </ButtonLink>
-            <ButtonLink to={to("login")} variant="outline" fullWidth>
-              {t.nav.login}
-            </ButtonLink>
-          </>
-        }
+        mobileActions={<HeaderActions stacked />}
       />
 
       <main id="main" ref={mainRef} tabIndex={-1} className="min-h-dvh flex-1 outline-none">
         <Suspense fallback={<PageFallback label={t.a11y.loading} />}>
-          <m.div key={location.pathname} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
+          {/* CSS fade (not motion): the page is visible on first paint, before animation code loads. */}
+          <div key={location.pathname} className="animate-enter">
             <Outlet />
-          </m.div>
+          </div>
         </Suspense>
       </main>
 
       <Footer
-        brand={<Logo inverted />}
+        brand={<Logo size={52} inverted />}
         about={t.footer.about}
         columns={columns}
         bottom={interpolate(t.footer.rights, { year: new Date().getFullYear() })}
@@ -131,7 +119,7 @@ function useFocusOnNavigate(pathname: string) {
 /** Skeleton shown while a lazy page chunk downloads. */
 function PageFallback({ label }: { label: string }) {
   return (
-    <div role="status" aria-busy="true" aria-label={label} className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-16 sm:px-6 lg:px-8">
+    <div role="status" aria-busy="true" aria-label={label} className="container-site flex flex-col gap-6 py-16">
       <Skeleton className="h-10 w-2/3 max-w-xl" />
       <SkeletonText lines={3} className="max-w-2xl" />
       <Skeleton className="h-56 w-full" />

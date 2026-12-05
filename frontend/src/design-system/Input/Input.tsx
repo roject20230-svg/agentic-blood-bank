@@ -15,16 +15,18 @@ export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
 }
 
 /** A styled text input. */
-export function Input({ leadingIcon, className, ...rest }: InputProps) {
-  if (!leadingIcon) return <input className={cn(CONTROL_CLASSES, "h-11", className)} {...rest} />;
+export function Input({ leadingIcon, className, dir, ...rest }: InputProps) {
+  if (!leadingIcon) return <input dir={dir} className={cn(CONTROL_CLASSES, "h-11", className)} {...rest} />;
+  // The wrapper shares the input's direction, so an LTR field (phone, email) keeps
+  // its icon and its padding on the same side in Arabic pages.
   return (
-    <div className="relative">
+    <div className="relative" dir={dir}>
       <Icon
         name={leadingIcon}
         size={18}
         className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted"
       />
-      <input className={cn(CONTROL_CLASSES, "h-11 ps-10", className)} {...rest} />
+      <input dir={dir} className={cn(CONTROL_CLASSES, "h-11 ps-10", className)} {...rest} />
     </div>
   );
 }

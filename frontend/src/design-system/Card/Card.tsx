@@ -11,11 +11,11 @@ import { cn } from "@/lib/cn";
 export type CardVariant = "default" | "outline" | "glass" | "blush";
 
 const VARIANTS: Record<CardVariant, string> = {
-  default: "bg-surface border border-border shadow-card",
-  outline: "bg-transparent border border-border",
-  // Semi-transparent white over hero imagery; no backdrop-blur (costly on weak phones).
-  glass: "bg-glass border border-surface/60 shadow-raised",
-  blush: "bg-blush border border-artery/50",
+  default: "rounded-md bg-surface border border-border shadow-card",
+  outline: "rounded-md bg-transparent border border-border",
+  // Figma hero cards: white 82% + 24px blur + soft shadow, radius 24 (see `glass` in global.css).
+  glass: "glass border border-surface/70 rounded-lg",
+  blush: "rounded-md bg-blush border border-artery/50",
 };
 
 export interface CardProps extends HTMLAttributes<HTMLElement> {
@@ -43,7 +43,7 @@ export function Card({
   return (
     <Component
       className={cn(
-        "relative rounded-md",
+        "relative",
         VARIANTS[variant],
         PADDING[padding],
         interactive &&
@@ -68,5 +68,5 @@ interface CardTitleProps {
 
 /** Card heading with consistent size and spacing. */
 export function CardTitle({ children, as: Heading = "h3", className }: CardTitleProps) {
-  return <Heading className={cn("text-lg font-bold text-ink", className)}>{children}</Heading>;
+  return <Heading className={cn("text-lg font-semibold text-ink", className)}>{children}</Heading>;
 }

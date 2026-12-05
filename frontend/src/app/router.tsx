@@ -12,6 +12,8 @@
  */
 import { lazy, type ComponentType, type LazyExoticComponent } from "react";
 import { createBrowserRouter, type RouteObject } from "react-router-dom";
+// Home is the landing page: bundled with the shell (no extra round trip before the hero).
+import { HomePage } from "@/features/home";
 import { LangRoute, RootRedirect } from "./LangRoute";
 import { SiteLayout } from "./layouts/SiteLayout";
 import { NotFoundPage } from "./pages/NotFoundPage";
@@ -26,27 +28,37 @@ function lazyPage<M extends Record<string, unknown>, K extends keyof M>(
   return lazy(async () => ({ default: (await load())[name] as ComponentType }));
 }
 
-const HomePage = lazyPage(() => import("@/features/home"), "HomePage");
+const EligibilityPage = lazyPage(() => import("@/features/eligibility"), "EligibilityPage");
+const DonorSignupPage = lazyPage(() => import("@/features/donor-signup"), "DonorSignupPage");
+const LoginPage = lazyPage(() => import("@/features/auth"), "LoginPage");
+const ForgotPasswordPage = lazyPage(() => import("@/features/auth"), "ForgotPasswordPage");
+const WhereToDonatePage = lazyPage(() => import("@/features/where-to-donate"), "WhereToDonatePage");
+const VerifyVanPage = lazyPage(() => import("@/features/verify-van"), "VerifyVanPage");
+const UrgentRequestPage = lazyPage(() => import("@/features/urgent-request"), "UrgentRequestPage");
+const UrgentStatusPage = lazyPage(() => import("@/features/urgent-request"), "UrgentStatusPage");
+const PrivacyPage = lazyPage(() => import("@/features/privacy"), "PrivacyPage");
 const StyleGuidePage = lazyPage(() => import("@/features/style-guide"), "StyleGuidePage");
-const ComingSoonPage = lazyPage(() => import("./pages/ComingSoonPage"), "ComingSoonPage");
 
-/** Public screens built in Phase 2; they show "coming soon" until then. */
-const PHASE_2_ROUTES: readonly RouteKey[] = [
-  "eligibility",
-  "donorSignup",
-  "login",
-  "forgotPassword",
-  "whereToDonate",
-  "verifyVan",
-  "urgentRequest",
-  "urgentStatus",
-  "privacy",
-];
+/** Public website screens (Figma "UI 05 · Website"). */
+const PAGES: Record<Exclude<RouteKey, "home">, ComponentType> = {
+  eligibility: EligibilityPage, // S-02
+  donorSignup: DonorSignupPage, // S-03
+  login: LoginPage, // S-04
+  forgotPassword: ForgotPasswordPage, // S-05
+  whereToDonate: WhereToDonatePage, // S-06
+  verifyVan: VerifyVanPage, // S-07
+  urgentRequest: UrgentRequestPage, // S-08
+  urgentStatus: UrgentStatusPage, // S-09
+  privacy: PrivacyPage, // S-90
+  styleGuide: StyleGuidePage, // hidden /_ui
+};
 
 const pageRoutes: RouteObject[] = [
   { index: true, element: <HomePage /> },
-  ...PHASE_2_ROUTES.map((key) => ({ path: ROUTES[key], element: <ComingSoonPage /> })),
-  { path: ROUTES.styleGuide, element: <StyleGuidePage /> },
+  ...(Object.entries(PAGES) as [Exclude<RouteKey, "home">, ComponentType][]).map(([key, Page]) => ({
+    path: ROUTES[key],
+    element: <Page />,
+  })),
   { path: "*", element: <NotFoundPage /> },
 ];
 

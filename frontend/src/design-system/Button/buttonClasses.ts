@@ -8,7 +8,7 @@
  */
 import { cn } from "@/lib/cn";
 
-export type ButtonVariant = "primary" | "secondary" | "outline" | "ghost" | "gold" | "danger";
+export type ButtonVariant = "primary" | "secondary" | "outline" | "outline-light" | "ghost" | "gold" | "danger";
 export type ButtonSize = "sm" | "md" | "lg";
 
 const BASE =
@@ -21,6 +21,8 @@ const VARIANTS: Record<ButtonVariant, string> = {
   primary: "bg-brand text-surface hover:bg-brand-deep",
   secondary: "bg-blush text-brand-deep hover:bg-artery/45",
   outline: "border border-brand text-brand hover:bg-blush",
+  // For red/dark bands (urgent band, footer): light outline.
+  "outline-light": "border border-surface/70 text-surface hover:bg-surface/10",
   ghost: "text-ink hover:bg-blush hover:text-brand-deep",
   gold: "bg-gold text-ink hover:bg-gold-light",
   danger: "bg-danger text-surface hover:bg-brand-deep",

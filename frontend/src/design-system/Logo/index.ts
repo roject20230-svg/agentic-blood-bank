@@ -1,1 +1,1 @@
-export { Logo, type LogoProps } from "./Logo";
+export { Logo, type LogoProps, type LogoVariant } from "./Logo";

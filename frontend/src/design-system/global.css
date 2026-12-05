@@ -3,6 +3,9 @@
  * accessibility helpers and the global reduced-motion switch.
  * Imported once from src/main.tsx.
  */
+/* Cairo, self-hosted (no third-party request, no render-blocking stylesheet).
+   Arabic and Latin subsets download only when a page uses them. */
+@import "@fontsource-variable/cairo";
 @import "tailwindcss";
 @import "./tokens/tokens.css";
 
@@ -58,5 +61,77 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/*
+ * Page container: 1248px of content, side padding 24px on phones growing
+ * fluidly to 96px on the 1440px desktop frame (Figma S-01).
+ */
+@utility container-site {
+  width: 100%;
+  max-width: calc(var(--container-content) + 12rem);
+  margin-inline: auto;
+  padding-inline: clamp(1.5rem, 6.667vw, 6rem);
+}
+
+/* Section backgrounds (gradients live in tokens.css). */
+@utility bg-soft {
+  background-image: var(--gradient-soft);
+}
+@utility bg-hero {
+  background-image: var(--gradient-hero);
+}
+@utility bg-glow {
+  background-image: var(--gradient-glow);
+}
+@utility bg-deep {
+  background-image: var(--gradient-deep);
+}
+
+/*
+ * Glass card surface: white 82% + 24px blur + soft shadow (Figma hero cards).
+ * Browsers without backdrop-filter get a more opaque white so text stays readable.
+ */
+@utility glass {
+  background: var(--color-glass);
+  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px);
+  box-shadow: var(--shadow-raised);
+  @supports not (backdrop-filter: blur(1px)) {
+    background: rgb(255 255 255 / 0.95);
+  }
+}
+
+/*
+ * Above-the-fold entrance: a pure-CSS fade + rise that starts on first paint.
+ * Used instead of motion (whose features load lazily) for content that is
+ * visible immediately, so the largest text/image is never held back.
+ * Stagger with style={{ "--enter-delay": "120ms" }}. Reduced motion: see above.
+ */
+@keyframes enter {
+  from { opacity: 0; transform: translate3d(0, 12px, 0); }
+  to { opacity: 1; transform: none; }
+}
+@utility animate-enter {
+  animation: enter 300ms var(--ease-out) both;
+  animation-delay: var(--enter-delay, 0ms);
+}
+
+/*
+ * Slow floating decor (transform only). Paused unless its section is on screen:
+ * FloatingDecor sets data-active="true" from an IntersectionObserver.
+ */
+@keyframes float-soft {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50% { transform: translate3d(0, -10px, 0) rotate(4deg); }
+}
+@utility animate-float {
+  animation: float-soft var(--float-duration, 9s) ease-in-out infinite;
+  animation-delay: var(--float-delay, 0s);
+  animation-play-state: paused;
+  will-change: transform;
+  [data-active="true"] & {
+    animation-play-state: running;
   }
 }

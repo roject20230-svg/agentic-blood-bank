@@ -13,7 +13,7 @@ import {
 import { useI18n } from "@/i18n";
 import { Caption, StyleSection } from "../StyleSection";
 
-const VARIANTS: ButtonVariant[] = ["primary", "secondary", "outline", "ghost", "gold", "danger"];
+const VARIANTS: Exclude<ButtonVariant, "outline-light">[] = ["primary", "secondary", "outline", "ghost", "gold", "danger"];
 const TONES: BadgeTone[] = ["neutral", "brand", "success", "warning", "danger", "gold", "info"];
 
 export function ButtonSection() {
@@ -28,6 +28,9 @@ export function ButtonSection() {
             {b[variant]}
           </Button>
         ))}
+        <span className="rounded-md bg-deep p-2">
+          <Button variant="outline-light">{b.outlineLight}</Button>
+        </span>
       </div>
       <Caption>{t.styleGuide.captions.sizesIcons}</Caption>
       <div className="mb-6 flex flex-wrap items-center gap-3">

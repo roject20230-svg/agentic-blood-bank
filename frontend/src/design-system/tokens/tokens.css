@@ -45,10 +45,35 @@
 
   /* Overlays */
   --color-scrim: rgb(43 29 32 / 0.55); /* modal backdrop: ink at 55% */
-  --color-glass: rgb(255 255 255 / 0.72);
+  --color-glass: rgb(255 255 255 / 0.82);  /* glass cards: white 82% + blur 24px */
 
   /* Typography */
-  --font-sans: "Cairo", system-ui, "Segoe UI", Tahoma, sans-serif;
+  --font-sans: "Cairo Variable", "Cairo", system-ui, "Segoe UI", Tahoma, sans-serif;
+
+  /*
+   * Type scale from Figma S-01 (1440 frame). Desktop sizes are the max of each
+   * clamp(); phones get the min, with a fluid ramp in between.
+   *   text-h1 60/ExtraBold · text-stat 40/ExtraBold · text-h2 36/Bold
+   *   text-h3 28/SemiBold · text-h4 22/SemiBold · text-lead 18/Regular
+   *   text-lg 18 (card title, SemiBold) · text-base 16 · text-nav 15 · text-sm 14 · text-xs 12
+   */
+  --text-h1: clamp(2.25rem, 1.55rem + 2.9vw, 3.75rem);
+  --text-h1--line-height: 1.15;
+  --text-stat: clamp(1.75rem, 1.4rem + 1.4vw, 2.5rem);
+  --text-stat--line-height: 1.1;
+  --text-h2: clamp(1.75rem, 1.45rem + 1.15vw, 2.25rem);
+  --text-h2--line-height: 1.25;
+  --text-h3: clamp(1.375rem, 1.2rem + 0.7vw, 1.75rem);
+  --text-h3--line-height: 1.3;
+  --text-h4: clamp(1.125rem, 1.03rem + 0.4vw, 1.375rem);
+  --text-h4--line-height: 1.35;
+  --text-lead: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+  --text-lead--line-height: 1.7;
+  --text-nav: 0.9375rem;
+  --text-nav--line-height: 1.5;
+
+  /* Layout: content max 1248px (1440 frame − 2 × 96px side padding). */
+  --container-content: 78rem;
 
   /* Radius: 6 / 12 / 24 */
   --radius-sm: 6px;
@@ -63,6 +88,12 @@
   --shadow-card: 0 1px 2px rgb(43 29 32 / 0.06), 0 2px 8px rgb(43 29 32 / 0.04);
   --shadow-raised: 0 10px 30px -8px rgb(139 42 51 / 0.22), 0 4px 10px -4px rgb(43 29 32 / 0.1);
   --shadow-overlay: 0 24px 60px -12px rgb(43 29 32 / 0.35);
+
+  /* Backgrounds: very light pink → cream. */
+  --gradient-soft: linear-gradient(180deg, #fff3f4 0%, #fffaee 100%);
+  --gradient-hero: linear-gradient(160deg, #fde8ea 0%, #fff6f2 45%, #fffaee 100%);
+  --gradient-glow: radial-gradient(closest-side, rgb(242 163 172 / 0.55), rgb(253 232 234 / 0.25) 60%, transparent);
+  --gradient-deep: linear-gradient(135deg, #8b2a33 0%, #c8404b 100%);
 
   /* Motion: 150-300 ms, ease-out. */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);

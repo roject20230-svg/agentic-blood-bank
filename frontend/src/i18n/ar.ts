@@ -1,186 +1,29 @@
 /**
  * Arabic UI strings (/ar, right-to-left, Modern Standard Arabic).
- * Typed as `Dictionary`, so the build fails if a key from en.ts is missing.
+ * Each module is typed against its English twin, and the assembled object
+ * against `Dictionary`, so the build fails if any key is missing.
  */
+import { auth } from "./ar/auth";
+import { common } from "./ar/common";
+import { donor } from "./ar/donor";
+import { eligibility } from "./ar/eligibility";
+import { home } from "./ar/home";
+import { places } from "./ar/places";
+import { privacy } from "./ar/privacy";
+import { styleGuide } from "./ar/styleGuide";
+import { urgent } from "./ar/urgent";
+import { van } from "./ar/van";
 import type { Dictionary } from "./types";
 
 export const ar: Dictionary = {
-  meta: {
-    siteName: "بنك الدم",
-    tagline: "تبرّع بأمان. أنقذ حياة.",
-  },
-  a11y: {
-    skipToContent: "انتقل إلى المحتوى الرئيسي",
-    mainNav: "القائمة الرئيسية",
-    footerNav: "روابط التذييل",
-    openMenu: "افتح القائمة",
-    closeMenu: "أغلق القائمة",
-    switchLanguage: "التبديل إلى الإنجليزية",
-    switchLanguageShort: "EN",
-    close: "إغلاق",
-    dismiss: "إخفاء",
-    loading: "جارٍ التحميل…",
-    notifications: "الإشعارات",
-    required: "مطلوب",
-    optional: "اختياري",
-  },
-  nav: {
-    home: "الرئيسية",
-    eligibility: "هل يمكنني التبرع؟",
-    whereToDonate: "أماكن التبرع",
-    verifyVan: "تحقّق من عربة",
-    urgentRequest: "طلب عاجل",
-    login: "تسجيل الدخول",
-    becomeDonor: "سجّل كمتبرّع",
-  },
-  footer: {
-    about:
-      "مركز رسمي واحد لبنك الدم وعرباته المتنقلة المسجّلة. كل تبرّع يُفحص ويُتتبّع ويُرسَل إلى حيث تشتد الحاجة إليه.",
-    donateTitle: "التبرّع",
-    helpTitle: "المساعدة",
-    legalTitle: "السياسات",
-    privacy: "الخصوصية والسياسات",
-    forgotPassword: "نسيت كلمة المرور",
-    rights: "© {year} بنك الدم الذكي · مشروع تخرّج جامعة سيناء",
-  },
-  home: {
-    heroTitle: "تبرّعك بالدم ينقذ حياة اليوم",
-    heroText: "سجّل كمتبرّع، واعثر على مكان موثّق قريب منك، وتصلك رسالة فقط عندما نحتاج إلى فصيلتك.",
-    becomeDonor: "سجّل كمتبرّع",
-    whereToDonate: "أماكن التبرع",
-  },
-  comingSoon: {
-    title: "هذه الصفحة قيد الإعداد",
-    text: "نعمل على بناء هذه الشاشة في المرحلة القادمة من المشروع.",
-    backHome: "العودة إلى الرئيسية",
-  },
-  errors: {
-    title: "حدث خطأ ما",
-    text: "يُرجى إعادة تحميل الصفحة. إذا تكرّر الأمر، حاول مرة أخرى بعد قليل.",
-    reload: "إعادة تحميل الصفحة",
-  },
-  notFound: {
-    title: "الصفحة غير موجودة",
-    text: "الصفحة التي تبحث عنها غير موجودة أو نُقلت إلى مكان آخر.",
-    backHome: "العودة إلى الرئيسية",
-  },
-  bloodStatus: {
-    ok: "متوفّر",
-    low: "مخزون منخفض",
-    critical: "حرج",
-  },
-  styleGuide: {
-    title: "دليل التصميم الحي",
-    intro: "جميع مكوّنات نظام التصميم وحالاتها في مكان واحد. هذه الصفحة غير ظاهرة في القائمة.",
-    sections: {
-      colors: "الألوان",
-      typography: "الخطوط",
-      buttons: "الأزرار",
-      inputs: "حقول النماذج",
-      badges: "الشارات",
-      bloodGroups: "وسوم فصائل الدم",
-      cards: "البطاقات",
-      alerts: "التنبيهات",
-      overlays: "النافذة المنبثقة والإشعار",
-      accordion: "القائمة القابلة للطي",
-      navigation: "روابط التنقل",
-      skeleton: "هياكل التحميل",
-      icons: "الأيقونات",
-      logo: "الشعار",
-    },
-    type: {
-      display: "كل قطرة تصنع فرقًا",
-      h1: "عنوان رئيسي",
-      h2: "عنوان فرعي",
-      h3: "عنوان ثالث",
-      body: "نص أساسي: جمل واضحة وهادئة تخبر المتبرّع بما سيحدث بعد ذلك.",
-      small: "نص صغير للتلميحات والتعليقات.",
-    },
-    buttons: {
-      primary: "تبرّع الآن",
-      secondary: "اعرف المزيد",
-      outline: "عرض الأماكن",
-      ghost: "تخطٍّ",
-      danger: "إلغاء الطلب",
-      gold: "شكرًا لك",
-      loading: "جارٍ الحفظ…",
-      disabled: "غير متاح",
-      small: "صغير",
-      medium: "متوسط",
-      large: "كبير",
-      withIcon: "ابحث عن مركز",
-    },
-    fields: {
-      nameLabel: "الاسم الكامل",
-      nameHint: "كما هو مكتوب في بطاقة الرقم القومي.",
-      nameError: "يُرجى إدخال اسمك الكامل.",
-      emailLabel: "البريد الإلكتروني",
-      emailPlaceholder: "name@example.com",
-      disabledLabel: "رمز المتبرّع",
-      groupLabel: "فصيلة الدم",
-      groupPlaceholder: "اختر…",
-      notesLabel: "ملاحظات",
-      notesPlaceholder: "أي معلومة يجب أن يعرفها الفريق",
-      consentLabel: "أوافق على التواصل معي عند الحاجة إلى فصيلة دمي.",
-    },
-    badges: {
-      neutral: "مسودة",
-      brand: "عاجل",
-      success: "موثّق",
-      warning: "مخزون منخفض",
-      danger: "حرج",
-      gold: "متبرّع ذهبي",
-      info: "جديد",
-    },
-    cards: {
-      title: "المركز الرئيسي بالقاهرة",
-      text: "مفتوح يوميًا من 9:00 إلى 21:00. نستقبل الزوار دون موعد.",
-      interactiveTitle: "مرّر المؤشر هنا",
-      interactiveText: "البطاقات التفاعلية ترتفع قليلًا ويظهر ظلّها تدريجيًا.",
-      glassTitle: "نحتاج إلى الدم الآن",
-      glassText: "مخزون فصيلتي O− وB− منخفض هذا الأسبوع.",
-    },
-    alerts: {
-      infoTitle: "معلومة مفيدة",
-      infoText: "يمكنك التبرع بالدم الكامل كل 3 أشهر.",
-      successTitle: "تم تسجيلك",
-      successText: "سنرسل إليك رسالة عندما نحتاج إلى فصيلة دمك.",
-      warningTitle: "تحقّق من أهليتك",
-      warningText: "بعض الأدوية تتطلب الانتظار قبل التبرع.",
-      dangerTitle: "حدث خطأ ما",
-      dangerText: "تعذّر إرسال طلبك. يُرجى المحاولة مرة أخرى.",
-    },
-    overlays: {
-      openModal: "افتح النافذة",
-      modalTitle: "اكتمل التسجيل",
-      modalText: "شكرًا لانضمامك. بطاقة المتبرّع الخاصة بك جاهزة في لوحة التحكم.",
-      modalConfirm: "تم",
-      toastSuccess: "أظهر إشعار نجاح",
-      toastError: "أظهر إشعار خطأ",
-      toastSuccessTitle: "تم الحفظ",
-      toastSuccessText: "حُفظت تغييراتك.",
-      toastErrorTitle: "لم يتم الحفظ",
-      toastErrorText: "يُرجى التحقق من اتصالك بالإنترنت.",
-    },
-    faq: {
-      q1: "من يمكنه التبرع بالدم؟",
-      a1: "يمكن لمعظم البالغين الأصحاء من عمر 18 إلى 60 عامًا ممن لا يقل وزنهم عن 50 كجم التبرع. يمنحك فحص الأهلية إجابة سريعة.",
-      q2: "كم يستغرق التبرع؟",
-      a2: "نحو 45 دقيقة إجمالًا، منها قرابة 10 دقائق للتبرع نفسه.",
-      q3: "كيف أعرف أن العربة المتنقلة رسمية؟",
-      a3: "تعرض كل عربة رسمية رمزًا ورمز QR. أدخِله في صفحة التحقق من العربة قبل التبرع.",
-    },
-    skeletonLabel: "جارٍ تحميل المحتوى",
-    captions: {
-      brand: "ألوان الهوية",
-      neutral: "الألوان المحايدة",
-      status: "ألوان الحالة",
-      variants: "الأنواع",
-      sizesIcons: "الأحجام والأيقونات",
-      states: "الحالات",
-      softSolid: "فاتح وداكن",
-      sizesStatus: "الأحجام وحالة المخزون",
-      card: "هيكل بطاقة",
-    },
-  },
+  ...common,
+  home,
+  eligibility,
+  donor,
+  auth,
+  places,
+  van,
+  urgent,
+  privacy,
+  styleGuide,
 };
