@@ -1,7 +1,7 @@
 """Request/response shapes for places and van verification (validation only)."""
 from rest_framework import serializers
 
-from .models import VAN_CODE_PATTERN, VanReport
+from .models import VAN_CODE_PATTERN, MobileUnit, UnitVisit, VanReport
 
 
 class LocalizedSerializer(serializers.Serializer):
@@ -95,3 +95,47 @@ class VanReportSerializer(serializers.ModelSerializer):
 class VanReportReviewSerializer(serializers.Serializer):
     status = serializers.ChoiceField(choices=[VanReport.Status.REVIEWED, VanReport.Status.DISMISSED])
     note = serializers.CharField(max_length=2000, allow_blank=True, required=False, default="")
+
+
+class MobileUnitSerializer(serializers.ModelSerializer):
+    """A van in the registry (staff)."""
+
+    upcoming_visits = serializers.IntegerField(read_only=True, default=0)
+
+    class Meta:
+        model = MobileUnit
+        fields = [
+            "id",
+            "code",
+            "plate",
+            "team_leader_en",
+            "team_leader_ar",
+            "registration_valid_until",
+            "is_active",
+            "upcoming_visits",
+        ]
+        extra_kwargs = {"code": {"validators": []}}  # uniqueness answered by the service (409)
+
+
+class UnitVisitSerializer(serializers.ModelSerializer):
+    """A scheduled visit (staff). `unit` is the van code."""
+
+    unit = serializers.SlugRelatedField(slug_field="code", queryset=MobileUnit.objects.all())
+
+    class Meta:
+        model = UnitVisit
+        fields = [
+            "id",
+            "unit",
+            "date",
+            "opens",
+            "closes",
+            "name_en",
+            "name_ar",
+            "address_en",
+            "address_ar",
+            "governorate",
+            "latitude",
+            "longitude",
+        ]
+        validators: list[object] = []  # clash and date rules live in MobileUnitService

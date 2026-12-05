@@ -10,7 +10,7 @@
  * Every page is code-split with React.lazy, so the first visit downloads
  * only the shell plus the page being opened.
  */
-import { lazy, type ComponentType, type LazyExoticComponent } from "react";
+import { lazy, Suspense, type ComponentType, type LazyExoticComponent } from "react";
 import { createBrowserRouter, type RouteObject } from "react-router-dom";
 // Home is the landing page: bundled with the shell (no extra round trip before the hero).
 import { HomePage } from "@/features/home";
@@ -39,6 +39,67 @@ const UrgentRequestPage = lazyPage(() => import("@/features/urgent-request"), "U
 const UrgentStatusPage = lazyPage(() => import("@/features/urgent-request"), "UrgentStatusPage");
 const PrivacyPage = lazyPage(() => import("@/features/privacy"), "PrivacyPage");
 const StyleGuidePage = lazyPage(() => import("@/features/style-guide"), "StyleGuidePage");
+
+// Dashboards (Figma "UI 06 · Dashboards"): the shell and each role feature are separate
+// chunks, so public visitors never download dashboard code.
+const dashboard = () => import("./dashboard");
+const DashboardLayout = lazyPage(dashboard, "DashboardLayout");
+const DashboardHome = lazyPage(dashboard, "DashboardHome");
+const PlaceholderPage = lazyPage(dashboard, "PlaceholderPage");
+const RequireRole = lazy(async () => ({ default: (await dashboard()).RequireRole }));
+const staff = () => import("@/features/staff");
+const TodayPage = lazyPage(staff, "TodayPage");
+const DonorsPage = lazyPage(staff, "DonorsPage");
+const NewDonorPage = lazyPage(staff, "NewDonorPage");
+const RecordDonationPage = lazyPage(staff, "RecordDonationPage");
+const UnitLabelPage = lazyPage(staff, "UnitLabelPage");
+const InventoryPage = lazyPage(staff, "InventoryPage");
+const RequestsPage = lazyPage(staff, "RequestsPage");
+const UrgentPage = lazyPage(staff, "UrgentPage");
+const MobileUnitsPage = lazyPage(staff, "MobileUnitsPage");
+const OutreachPage = lazyPage(staff, "OutreachPage");
+const NotificationsPage = lazyPage(() => import("@/features/notifications"), "NotificationsPage");
+const ProfilePage = lazyPage(() => import("@/features/profile"), "ProfilePage");
+
+/** Staff screens S-30 … S-38 (admins may use them too, like the API). */
+const staffRoutes: RouteObject[] = [
+  { index: true, element: <TodayPage /> },
+  { path: "donors", element: <DonorsPage /> },
+  { path: "donors/new", element: <NewDonorPage /> },
+  { path: "donations/new", element: <RecordDonationPage /> },
+  { path: "units/:unitNumber/label", element: <UnitLabelPage /> },
+  { path: "inventory", element: <InventoryPage /> },
+  { path: "requests", element: <RequestsPage /> },
+  { path: "urgent", element: <UrgentPage /> },
+  { path: "mobile-units", element: <MobileUnitsPage /> },
+  { path: "outreach", element: <OutreachPage /> },
+];
+
+const dashboardRoutes: RouteObject = {
+  path: "dashboard",
+  element: (
+    <Suspense fallback={null}>
+      <DashboardLayout />
+    </Suspense>
+  ),
+  children: [
+    {
+      errorElement: <RouteErrorPage />,
+      children: [
+        { index: true, element: <DashboardHome /> },
+        { path: "staff", element: <RequireRole roles={["staff", "admin"]} />, children: staffRoutes },
+        // Built in the next Phase 4 steps:
+        { path: "hospital/*", element: <RequireRole roles={["requester"]}><PlaceholderPage /></RequireRole> },
+        { path: "donor/*", element: <RequireRole roles={["donor"]}><PlaceholderPage /></RequireRole> },
+        { path: "lab/*", element: <RequireRole roles={["lab", "admin"]}><PlaceholderPage /></RequireRole> },
+        { path: "admin/*", element: <RequireRole roles={["admin"]}><PlaceholderPage /></RequireRole> },
+        { path: "notifications", element: <NotificationsPage /> },
+        { path: "profile", element: <ProfilePage /> },
+        { path: "*", element: <NotFoundPage /> },
+      ],
+    },
+  ],
+};
 
 /** Public website screens (Figma "UI 05 · Website"). */
 const PAGES: Record<Exclude<RouteKey, "home">, ComponentType> = {
@@ -70,6 +131,7 @@ export const router = createBrowserRouter([
     path: ":lang",
     element: <LangRoute />,
     children: [
+      dashboardRoutes,
       {
         element: <SiteLayout />,
         children: [{ errorElement: <RouteErrorPage />, children: pageRoutes }],

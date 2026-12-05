@@ -5,11 +5,16 @@
     POST  /api/van-reports/             public, throttled: report an unregistered van
     GET   /api/van-reports/             staff: review queue
     PATCH /api/van-reports/<id>/        staff: mark reviewed / dismissed
+    GET/POST  /api/mobile-units/            staff: registry
+    PATCH     /api/mobile-units/<code>/     staff: edit / deactivate
+    GET/POST  /api/visits/                  staff: schedule (?from=&to=&unit=)
+    PATCH/DELETE /api/visits/<id>/          staff: change / cancel an upcoming visit
 """
 from __future__ import annotations
 
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
+from django.utils.dateparse import parse_date
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import generics, status
 from rest_framework.request import Request
@@ -20,9 +25,11 @@ from rest_framework.views import APIView
 from apps.accounts.permissions import IsPublic, IsStaff
 
 from . import selectors
-from .models import VanReport
+from .models import MobileUnit, UnitVisit, VanReport
 from .serializers import (
+    MobileUnitSerializer,
     PlaceSerializer,
+    UnitVisitSerializer,
     VanReportCreateSerializer,
     VanReportReceiptSerializer,
     VanReportReviewSerializer,
@@ -30,7 +37,7 @@ from .serializers import (
     VerificationSerializer,
     VerifyQuerySerializer,
 )
-from .services import VanReportService
+from .services import MobileUnitService, VanReportService
 
 
 class PlaceListView(APIView):
@@ -125,3 +132,81 @@ class VanReportReviewView(APIView):
             report, status=payload.validated_data["status"], note=payload.validated_data["note"]
         )
         return Response(VanReportSerializer(updated).data)
+
+
+class MobileUnitListCreateView(generics.ListAPIView):
+    permission_classes = [IsStaff]
+    serializer_class = MobileUnitSerializer
+    pagination_class = None  # at most a few dozen vans
+
+    def get_queryset(self):  # type: ignore[no-untyped-def]
+        return selectors.mobile_unit_list(today=timezone.localdate())
+
+    @extend_schema(request=MobileUnitSerializer, responses={201: MobileUnitSerializer}, tags=["places"])
+    def post(self, request: Request) -> Response:
+        payload = MobileUnitSerializer(data=request.data)
+        payload.is_valid(raise_exception=True)
+        unit = MobileUnitService(actor=request.user).save_unit(None, dict(payload.validated_data))  # type: ignore[arg-type]
+        return Response(MobileUnitSerializer(unit).data, status=status.HTTP_201_CREATED)
+
+
+class MobileUnitUpdateView(APIView):
+    permission_classes = [IsStaff]
+
+    @extend_schema(request=MobileUnitSerializer, responses={200: MobileUnitSerializer}, tags=["places"])
+    def patch(self, request: Request, code: str) -> Response:
+        unit = get_object_or_404(MobileUnit, code=code)
+        payload = MobileUnitSerializer(unit, data=request.data, partial=True)
+        payload.is_valid(raise_exception=True)
+        data = {k: v for k, v in payload.validated_data.items() if k != "code"}
+        unit = MobileUnitService(actor=request.user).save_unit(unit, data)  # type: ignore[arg-type]
+        return Response(MobileUnitSerializer(unit).data)
+
+
+class VisitListCreateView(generics.ListAPIView):
+    permission_classes = [IsStaff]
+    serializer_class = UnitVisitSerializer
+
+    @extend_schema(
+        parameters=[OpenApiParameter("from", str), OpenApiParameter("to", str), OpenApiParameter("unit", str)],
+        tags=["places"],
+    )
+    def get(self, request: Request, *args: object, **kwargs: object) -> Response:
+        return super().get(request, *args, **kwargs)
+
+    def get_queryset(self):  # type: ignore[no-untyped-def]
+        p = self.request.query_params
+        return selectors.visit_list(
+            date_from=parse_date(p.get("from", "")) if p.get("from") else None,
+            date_to=parse_date(p.get("to", "")) if p.get("to") else None,
+            unit_code=p.get("unit") or None,
+        )
+
+    @extend_schema(request=UnitVisitSerializer, responses={201: UnitVisitSerializer}, tags=["places"])
+    def post(self, request: Request) -> Response:
+        payload = UnitVisitSerializer(data=request.data)
+        payload.is_valid(raise_exception=True)
+        visit = MobileUnitService(actor=request.user).save_visit(  # type: ignore[arg-type]
+            None, dict(payload.validated_data), today=timezone.localdate()
+        )
+        return Response(UnitVisitSerializer(visit).data, status=status.HTTP_201_CREATED)
+
+
+class VisitDetailView(APIView):
+    permission_classes = [IsStaff]
+
+    @extend_schema(request=UnitVisitSerializer, responses={200: UnitVisitSerializer}, tags=["places"])
+    def patch(self, request: Request, pk: int) -> Response:
+        visit = get_object_or_404(UnitVisit.objects.select_related("unit"), pk=pk)
+        payload = UnitVisitSerializer(visit, data=request.data, partial=True)
+        payload.is_valid(raise_exception=True)
+        visit = MobileUnitService(actor=request.user).save_visit(  # type: ignore[arg-type]
+            visit, dict(payload.validated_data), today=timezone.localdate()
+        )
+        return Response(UnitVisitSerializer(visit).data)
+
+    @extend_schema(responses={204: None}, tags=["places"])
+    def delete(self, request: Request, pk: int) -> Response:
+        visit = get_object_or_404(UnitVisit.objects.select_related("unit"), pk=pk)
+        MobileUnitService(actor=request.user).delete_visit(visit, today=timezone.localdate())  # type: ignore[arg-type]
+        return Response(status=status.HTTP_204_NO_CONTENT)

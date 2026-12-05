@@ -1,14 +1,16 @@
 """`python manage.py seed`: fill the database with realistic SYNTHETIC data.
 
 Why it exists: every teammate (and the demo server) needs the same believable
-data: the centre, 10 official vans with this week's visits, 6 hospitals, stock
-levels, ~250 donors with donation history, and one demo urgent request.
+data: the centre, 10 official vans with this week's visits, 6 hospitals, ~250
+donors with donation history, blood units (stock computed from them), open
+hospital requests, a fresh urgent request, an outreach draft and staff notifications.
 
 Safe to run again: rows are updated, not duplicated. Visits are generated
 relative to today, so the website always shows "this week". All people,
 national IDs and phone numbers are generated; none are real.
 Demo login accounts are created only when DEBUG is on (or with --demo-users).
 """
+
 from __future__ import annotations
 
 import random
@@ -22,11 +24,19 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.accounts.models import User
-from apps.blood_requests.models import Hospital, UrgentRequest, UrgentRequestEvent
+from apps.blood_requests.models import (
+    Hospital,
+    HospitalRequest,
+    HospitalStaffProfile,
+    UrgentRequest,
+    UrgentRequestEvent,
+)
+from apps.blood_requests.processing import RequestProcessingService
 from apps.core import crypto
+from apps.core.jobs import propose_shortage_outreach
 from apps.core.reference import BloodGroup
 from apps.donors.models import Donation, Donor
-from apps.inventory.models import StockLevel
+from apps.inventory.models import SHELF_LIFE_DAYS, BloodUnit
 from apps.places.models import Centre, MobileUnit, UnitVisit
 
 DEMO_PASSWORD = "Demo-2026-pass"  # noqa: S105 - public demo password, DEBUG-only accounts
@@ -60,25 +70,94 @@ VANS = [
 
 # code, day offset, opens, closes, (name en, name ar), (address en, address ar), governorate, lat, lng
 VISITS = [
-    ("BB-MU-014", 0, 10, 16, ("Cairo University, main gate", "جامعة القاهرة، البوابة الرئيسية"),
-     ("University St, Giza", "شارع الجامعة، الجيزة"), "giza", "30.026200", "31.208100"),
-    ("BB-MU-021", 0, 12, 20, ("City Stars mall, gate 3", "سيتي ستارز، البوابة 3"),
-     ("Omar Ibn El Khattab St, Nasr City, Cairo", "شارع عمر بن الخطاب، مدينة نصر، القاهرة"),
-     "cairo", "30.072600", "31.346000"),
-    ("BB-MU-007", 1, 9, 15, ("Ain Shams University", "جامعة عين شمس"),
-     ("El Khalifa El Maamoun St, Abbassia, Cairo", "شارع الخليفة المأمون، العباسية، القاهرة"),
-     "cairo", "30.076600", "31.284500"),
-    ("BB-MU-033", 2, 16, 21, ("Maadi Sporting Club", "نادي المعادي الرياضي"),
-     ("Road 15, Maadi, Cairo", "شارع 15، المعادي، القاهرة"), "cairo", "29.959000", "31.258500"),
-    ("BB-MU-018", 3, 13, 19, ("Arkan Plaza, Sheikh Zayed", "أركان بلازا، الشيخ زايد"),
-     ("26th of July Corridor, Sheikh Zayed, Giza", "محور 26 يوليو، الشيخ زايد، الجيزة"),
-     "giza", "30.027000", "30.993000"),
-    ("BB-MU-042", 4, 10, 16, ("Alexandria University", "جامعة الإسكندرية"),
-     ("El Shatby, Alexandria", "الشاطبي، الإسكندرية"), "alexandria", "31.209600", "29.909300"),
-    ("BB-MU-009", 5, 10, 15, ("Suez Canal University", "جامعة قناة السويس"),
-     ("Ring Road, Ismailia", "الطريق الدائري، الإسماعيلية"), "ismailia", "30.619800", "32.271700"),
-    ("BB-MU-027", 6, 9, 14, ("Sinai University, Arish campus", "جامعة سيناء، فرع العريش"),
-     ("El Masaeed, Arish, North Sinai", "المساعيد، العريش، شمال سيناء"), "north-sinai", "31.131000", "33.798000"),
+    (
+        "BB-MU-014",
+        0,
+        10,
+        16,
+        ("Cairo University, main gate", "جامعة القاهرة، البوابة الرئيسية"),
+        ("University St, Giza", "شارع الجامعة، الجيزة"),
+        "giza",
+        "30.026200",
+        "31.208100",
+    ),
+    (
+        "BB-MU-021",
+        0,
+        12,
+        20,
+        ("City Stars mall, gate 3", "سيتي ستارز، البوابة 3"),
+        ("Omar Ibn El Khattab St, Nasr City, Cairo", "شارع عمر بن الخطاب، مدينة نصر، القاهرة"),
+        "cairo",
+        "30.072600",
+        "31.346000",
+    ),
+    (
+        "BB-MU-007",
+        1,
+        9,
+        15,
+        ("Ain Shams University", "جامعة عين شمس"),
+        ("El Khalifa El Maamoun St, Abbassia, Cairo", "شارع الخليفة المأمون، العباسية، القاهرة"),
+        "cairo",
+        "30.076600",
+        "31.284500",
+    ),
+    (
+        "BB-MU-033",
+        2,
+        16,
+        21,
+        ("Maadi Sporting Club", "نادي المعادي الرياضي"),
+        ("Road 15, Maadi, Cairo", "شارع 15، المعادي، القاهرة"),
+        "cairo",
+        "29.959000",
+        "31.258500",
+    ),
+    (
+        "BB-MU-018",
+        3,
+        13,
+        19,
+        ("Arkan Plaza, Sheikh Zayed", "أركان بلازا، الشيخ زايد"),
+        ("26th of July Corridor, Sheikh Zayed, Giza", "محور 26 يوليو، الشيخ زايد، الجيزة"),
+        "giza",
+        "30.027000",
+        "30.993000",
+    ),
+    (
+        "BB-MU-042",
+        4,
+        10,
+        16,
+        ("Alexandria University", "جامعة الإسكندرية"),
+        ("El Shatby, Alexandria", "الشاطبي، الإسكندرية"),
+        "alexandria",
+        "31.209600",
+        "29.909300",
+    ),
+    (
+        "BB-MU-009",
+        5,
+        10,
+        15,
+        ("Suez Canal University", "جامعة قناة السويس"),
+        ("Ring Road, Ismailia", "الطريق الدائري، الإسماعيلية"),
+        "ismailia",
+        "30.619800",
+        "32.271700",
+    ),
+    (
+        "BB-MU-027",
+        6,
+        9,
+        14,
+        ("Sinai University, Arish campus", "جامعة سيناء، فرع العريش"),
+        ("El Masaeed, Arish, North Sinai", "المساعيد، العريش، شمال سيناء"),
+        "north-sinai",
+        "31.131000",
+        "33.798000",
+    ),
 ]
 
 HOSPITALS = [
@@ -90,8 +169,9 @@ HOSPITALS = [
     ("arish-general", "El Arish General Hospital", "مستشفى العريش العام"),
 ]
 
-# Units in stock: O- critical, B-/A-/AB- low, the rest fine.
+# Available units per group (O- critical, B-/A-/AB- low, the rest fine); split across components below.
 STOCK = {"O-": 6, "B-": 14, "A-": 18, "AB-": 21, "O+": 88, "A+": 64, "B+": 47, "AB+": 31}
+COMPONENT_SHARE = (("rbc", 0.6), ("whole", 0.2), ("plasma", 0.15), ("platelets", 0.05))
 
 DEMO_USERS = [
     ("donor", "Omar", "Hassan", User.Role.DONOR),
@@ -129,11 +209,13 @@ class Command(BaseCommand):
         rng = random.Random(2026)  # noqa: S311 - fixed seed for repeatable FAKE data, not security
         self._places(today)
         self._hospitals_and_demo_request(today)
-        for group, units in STOCK.items():
-            StockLevel.objects.update_or_create(blood_group=group, defaults={"units_available": units})
         if settings.DEBUG or options["demo_users"]:
             self._demo_users()
         created = self._donors(rng, today, options["donors"])
+        if not BloodUnit.objects.exists():  # stock and the work queue are created once
+            self._stock(rng, today)
+            self._work_queue(today)
+            propose_shortage_outreach()
         self.stdout.write(self.style.SUCCESS(f"Seed done. New synthetic donors: {created}."))
 
     def _places(self, today: date) -> None:
@@ -203,6 +285,9 @@ class Command(BaseCommand):
                 user.set_password(DEMO_PASSWORD)
                 user.is_staff = user.is_superuser = role == User.Role.ADMIN
                 user.save()
+        HospitalStaffProfile.objects.get_or_create(
+            user=User.objects.get(username="hospital"), defaults={"hospital": Hospital.objects.get(slug="kasr-alainy")}
+        )
         self.stdout.write(f"Demo logins: {', '.join(u[0] for u in DEMO_USERS)} / {DEMO_PASSWORD}")
 
     def _donors(self, rng: random.Random, today: date, target: int) -> int:
@@ -243,10 +328,88 @@ class Command(BaseCommand):
                 consent_updated_at=timezone.now(),
             )
             # 0-4 past donations, at least 90 days apart.
-            day = today - timedelta(days=rng.randrange(5, 120))
+            day = today - timedelta(days=rng.randrange(0, 120))
             for _ in range(rng.randrange(0, 5)):
                 place = rng.choice([CENTRE["name_en"], *[visit[4][0] for visit in VISITS]])
                 Donation.objects.create(donor=donor, donated_on=day, place_label=place)
                 day -= timedelta(days=rng.randrange(95, 200))
             created += 1
         return created
+
+    def _stock(self, rng: random.Random, today: date) -> None:
+        """Available units per STOCK (some expiring within 3 days) + quarantine units for recent donations."""
+        serial = 0
+
+        def unit(group: str, component: str, collected: date, status: str, donation: Donation | None = None) -> None:
+            nonlocal serial
+            serial += 1
+            BloodUnit.objects.create(
+                unit_number=f"U-{collected.year}-{serial:06d}",
+                donation=donation,
+                blood_group=group,
+                component=component,
+                collected_on=collected,
+                expires_on=collected + timedelta(days=SHELF_LIFE_DAYS[component]),
+                status=status,
+            )
+
+        for group, total in STOCK.items():
+            for component, share in COMPONENT_SHARE:
+                count = max(1, round(total * share)) if total >= 10 else (total if component == "rbc" else 0)
+                for _ in range(count):
+                    life = SHELF_LIFE_DAYS[component]
+                    # Mostly fresh, a few close to expiry so the "expiring" list is not empty.
+                    age = life - rng.randrange(1, 3) if rng.random() < 0.06 else rng.randrange(0, max(1, life // 2))
+                    unit(group, component, today - timedelta(days=age), BloodUnit.Status.AVAILABLE)
+        # Donations of the last 2 days are still waiting for screening (lab, S-40).
+        for donation in Donation.objects.filter(donated_on__gte=today - timedelta(days=2)).select_related("donor"):
+            if donation.donor.blood_group:
+                unit(donation.donor.blood_group, "whole", donation.donated_on, BloodUnit.Status.QUARANTINE, donation)
+
+    def _work_queue(self, today: date) -> None:
+        """Open hospital requests (one partly reserved) and a fresh public urgent request."""
+        now = timezone.now()
+        hospitals = {h.slug: h for h in Hospital.objects.all()}
+        requester = User.objects.filter(username="hospital").first()
+        service = RequestProcessingService(actor=requester)
+        plan = [
+            ("kasr-alainy", "A+", "rbc", 2, "urgent", 6, "KA-1180"),
+            ("ain-shams", "O+", "rbc", 3, "planned", 30, "AS-2207"),
+            ("nasser-institute", "B+", "platelets", 1, "critical", 3, "NI-0451"),
+            ("el-sahel", "AB+", "plasma", 2, "planned", 48, "ES-3321"),
+            ("national-cancer", "A-", "rbc", 2, "urgent", 20, "NC-7710"),
+        ]
+        for slug, group, component, units, urgency, hours, ref in plan:
+            service.create(
+                hospital=hospitals[slug],
+                blood_group=group,
+                component=component,
+                units=units,
+                urgency=urgency,
+                needed_by=now + timedelta(hours=hours),
+                patient_ref=ref,
+            )
+        # One request already partly reserved, so the processing screen shows both states.
+        partly = HospitalRequest.objects.get(patient_ref="AS-2207")
+        first = (
+            BloodUnit.objects.filter(status="available", blood_group="O+", component="rbc")
+            .order_by("expires_on")
+            .first()
+        )
+        if first:
+            RequestProcessingService().reserve(partly, unit_ids=[first.pk])
+        fresh = UrgentRequest.objects.create(
+            code=f"UR-{today.year}-00077",
+            hospital=hospitals["el-sahel"],
+            ward="Emergency",
+            blood_group="O-",
+            component="rbc",
+            units=3,
+            urgency="critical",
+            needed_by=now + timedelta(hours=4),
+            patient_ref="ES-9902",
+            contact_name="Dr. Sameh Lotfy",
+            contact_phone="01001234567",
+            doctor_confirmed=True,
+        )
+        UrgentRequestEvent.objects.create(request=fresh, stage=UrgentRequest.Stage.RECEIVED)

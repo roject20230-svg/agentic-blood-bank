@@ -1,0 +1,42 @@
+/**
+ * Dashboard URLs (inside /en or /ar) and each role's home.
+ * Login sends every user to their role home (admin → /dashboard/admin …).
+ */
+import { useCallback } from "react";
+import type { Role } from "@/features/auth/types";
+import { useI18n } from "@/i18n";
+
+export const ROLE_HOME: Record<Role, string> = {
+  admin: "dashboard/admin",
+  staff: "dashboard/staff",
+  lab: "dashboard/lab",
+  requester: "dashboard/hospital",
+  donor: "dashboard/donor",
+};
+
+/** Staff screens S-30 … S-38. */
+export const STAFF_PATHS = {
+  today: "dashboard/staff",
+  donors: "dashboard/staff/donors",
+  newDonor: "dashboard/staff/donors/new",
+  record: "dashboard/staff/donations/new",
+  inventory: "dashboard/staff/inventory",
+  requests: "dashboard/staff/requests",
+  urgent: "dashboard/staff/urgent",
+  mobile: "dashboard/staff/mobile-units",
+  outreach: "dashboard/staff/outreach",
+} as const;
+
+export const SHARED_PATHS = {
+  notifications: "dashboard/notifications",
+  profile: "dashboard/profile",
+} as const;
+
+/** `/<lang>/<path>` for the current language; accepts an optional query string. */
+export function useDashPath(): (path: string) => string {
+  const { lang } = useI18n();
+  return useCallback((path: string) => `/${lang}/${path.replace(/^\//, "")}`, [lang]);
+}
+
+/** The label page of a unit (S-33). */
+export const unitLabelPath = (unitNumber: string) => `dashboard/staff/units/${encodeURIComponent(unitNumber)}/label`;

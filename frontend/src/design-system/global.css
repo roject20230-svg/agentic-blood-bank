@@ -135,3 +135,19 @@
     animation-play-state: running;
   }
 }
+
+/* Printing (unit labels, van QR codes): only the element marked .print-area is printed. */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .print-area,
+  .print-area * {
+    visibility: visible;
+  }
+  .print-area {
+    position: absolute;
+    inset-inline-start: 0;
+    top: 0;
+  }
+}

@@ -7,13 +7,15 @@ daily jobs in production.
 from __future__ import annotations
 
 from django.utils import timezone
+from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.accounts.permissions import HasJobsToken, IsPublic
+from apps.accounts.permissions import HasJobsToken, IsPublic, IsStaff
 
+from .dashboards import staff_today
 from .jobs import run_daily
 from .selectors import database_is_up
 from .serializers import DailyJobsResultSerializer, HealthSerializer, PublicStatsSerializer
@@ -55,3 +57,14 @@ class PublicStatsView(APIView):
     def get(self, request: Request) -> Response:
         """Return the four public numbers."""
         return Response(public_stats(today=timezone.localdate()))
+
+
+class StaffTodayView(APIView):
+    """GET /api/dashboard/staff/ — the S-30 "today" work queue in one request."""
+
+    permission_classes = [IsStaff]
+
+    @extend_schema(responses={200: OpenApiTypes.OBJECT}, tags=["dashboards"])
+    def get(self, request: Request) -> Response:
+        """Counts and short lists for the staff home screen."""
+        return Response(staff_today(today=timezone.localdate()))

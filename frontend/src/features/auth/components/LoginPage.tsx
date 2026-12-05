@@ -1,9 +1,10 @@
 /**
  * S-04 Log in. Username + password, inline validation, clear server errors
  * (wrong password, too many attempts, offline). On success: welcome toast and
- * redirect to `?next=` (same-site paths only) or home; dashboards come in Phase 4.
+ * redirect to `?next=` (same-site paths only) or the user's role dashboard.
  */
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { ROLE_HOME, useDashPath } from "@/app/dashboard/paths";
 import { useRoutePath } from "@/app/paths";
 import { Alert, Button, PasswordField, TextField, useToast } from "@/design-system";
 import { interpolate, useI18n } from "@/i18n";
@@ -37,6 +38,7 @@ function safeNext(next: string | null, fallback: string): string {
 export function LoginPage() {
   const { t } = useI18n();
   const to = useRoutePath();
+  const dash = useDashPath();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const toast = useToast();
@@ -48,7 +50,7 @@ export function LoginPage() {
     login.mutate(values, {
       onSuccess: ({ user }) => {
         toast.show({ tone: "success", title: interpolate(t.auth.login.welcome, { name: user.first_name || user.username }) });
-        navigate(safeNext(params.get("next"), to("home")), { replace: true });
+        navigate(safeNext(params.get("next"), dash(ROLE_HOME[user.role])), { replace: true });
       },
     });
 

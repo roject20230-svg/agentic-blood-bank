@@ -1,4 +1,5 @@
 """Tests for urgent requests: public submit (FR-45), staff workflow (FR-46), live status (FR-47/48)."""
+
 from __future__ import annotations
 
 from datetime import timedelta
@@ -87,32 +88,19 @@ def test_unknown_code_is_404(api_client):
     assert res.json()["error"]["code"] == "not_found"
 
 
-def test_staff_walk_the_request_to_delivered(api_client, auth_client, hospital):
+def test_first_staff_step_is_verification_then_processing_drives_progress(api_client, auth_client, hospital):
     code = create(api_client).json()["code"]
     staff_client, staff = auth_client(role="staff")
     url = reverse("urgent-request-advance", args=[code])
 
     assert staff_client.post(url, {}, format="json").json()["stage"] == "verified"
-    body = staff_client.post(url, {"units_ready": 1}, format="json").json()
-    assert (body["stage"], body["units_ready"]) == ("matching", 1)
-    body = staff_client.post(url, {}, format="json").json()
-    assert (body["stage"], body["units_ready"]) == ("ready", 3)
-    body = staff_client.post(url, {}, format="json").json()
-    assert body["stage"] == "delivered"
-    assert [h["stage"] for h in body["history"]] == ["received", "verified", "matching", "ready", "delivered"]
+    assert AuditLog.objects.filter(action="urgent_request.verified", actor=staff).exists()
+    assert UrgentRequest.objects.get(code=code).hospital_request.status == "pending"
 
-    closed = staff_client.post(url, {}, format="json")
-    assert closed.status_code == 409
-    assert closed.json()["error"]["code"] == "request_closed"
-    assert AuditLog.objects.filter(action="urgent_request.advanced", actor=staff).count() == 4
-
-
-def test_units_ready_cannot_exceed_request(api_client, auth_client, hospital):
-    code = create(api_client).json()["code"]
-    staff_client, _ = auth_client(role="staff")
-    res = staff_client.post(reverse("urgent-request-advance", args=[code]), {"units_ready": 9}, format="json")
-    assert res.status_code == 400
-    assert UrgentRequest.objects.get(code=code).stage == "received"
+    # After verification, manual stepping is refused: reserve/issue move the public status.
+    again = staff_client.post(url, {"units_ready": 1}, format="json")
+    assert again.status_code == 409
+    assert again.json()["error"]["code"] == "progress_follows_processing"
 
 
 def test_reject_stops_the_request(api_client, auth_client, hospital):

@@ -131,8 +131,11 @@ REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework_simplejwt.authentication.JWTAuthentication"],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
-    "DEFAULT_FILTER_BACKENDS": ["django_filters.rest_framework.DjangoFilterBackend"],
-    "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
+    "DEFAULT_FILTER_BACKENDS": [
+        "django_filters.rest_framework.DjangoFilterBackend",
+        "rest_framework.filters.OrderingFilter",
+    ],
+    "DEFAULT_PAGINATION_CLASS": "apps.core.pagination.StandardPagination",
     "PAGE_SIZE": 20,
     "DEFAULT_THROTTLE_CLASSES": [
         "rest_framework.throttling.AnonRateThrottle",
@@ -161,7 +164,17 @@ SIMPLE_JWT = {
 SPECTACULAR_SETTINGS = {
     "TITLE": "Agentic Based Blood Bank API",
     "DESCRIPTION": "REST API for donors, inventory, hospital requests, notifications and AI agents.",
-    "VERSION": "0.1.0",
+    "VERSION": "0.4.0",
+    # Several models have "status"/"kind" fields; give each choice set its own enum name in the docs.
+    "ENUM_NAME_OVERRIDES": {
+        "BloodUnitStatusEnum": "apps.inventory.models.BloodUnit.Status",
+        "HospitalRequestStatusEnum": "apps.blood_requests.models.HospitalRequest.Status",
+        "VanReportStatusEnum": "apps.places.models.VanReport.Status",
+        "OutreachStatusEnum": "apps.notifications.models.OutreachCampaign.Status",
+        "OutreachKindEnum": "apps.notifications.models.OutreachCampaign.Kind",
+        "NotificationKindEnum": "apps.notifications.models.Notification.Kind",
+        "PlaceKindEnum": ["centre", "mobile"],
+    },
 }
 
 CORS_ALLOWED_ORIGINS = env_list("CORS_ALLOWED_ORIGINS", "http://localhost:5173")

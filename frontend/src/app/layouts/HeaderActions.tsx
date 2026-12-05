@@ -1,8 +1,8 @@
 /**
  * Header buttons, which depend on the session: guests see "Log in" +
- * "Become a donor"; logged-in users see a greeting + "Log out".
- * (Role dashboards arrive in Phase 4; the greeting will link there.)
+ * "Become a donor"; logged-in users see a link to their dashboard + "Log out".
  */
+import { ROLE_HOME, useDashPath } from "@/app/dashboard/paths";
 import { useRoutePath } from "@/app/paths";
 import { Button, ButtonLink, useToast } from "@/design-system";
 import { useLogout } from "@/features/auth/hooks/useAuth";
@@ -17,6 +17,7 @@ interface HeaderActionsProps {
 export function HeaderActions({ stacked = false }: HeaderActionsProps) {
   const { t } = useI18n();
   const to = useRoutePath();
+  const dash = useDashPath();
   const toast = useToast();
   const user = useSessionUser();
   const logout = useLogout();
@@ -25,7 +26,9 @@ export function HeaderActions({ stacked = false }: HeaderActionsProps) {
   if (user) {
     return (
       <>
-        <span className="text-sm font-semibold text-ink">{interpolate(t.nav.greeting, { name: user.first_name || user.username })}</span>
+        <ButtonLink to={dash(ROLE_HOME[user.role])} size={size} fullWidth={stacked} leadingIcon="user">
+          {interpolate(t.nav.greeting, { name: user.first_name || user.username })}
+        </ButtonLink>
         <Button
           variant="outline"
           size={size}

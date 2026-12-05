@@ -5,11 +5,13 @@
  */
 import { auth } from "./en/auth";
 import { common } from "./en/common";
+import { dashboard } from "./en/dashboard";
 import { donor } from "./en/donor";
 import { eligibility } from "./en/eligibility";
 import { home } from "./en/home";
 import { places } from "./en/places";
 import { privacy } from "./en/privacy";
+import { staff } from "./en/staff";
 import { styleGuide } from "./en/styleGuide";
 import { urgent } from "./en/urgent";
 import { van } from "./en/van";
@@ -24,5 +26,7 @@ export const en = {
   van,
   urgent,
   privacy,
+  dashboard,
+  staff,
   styleGuide,
 } as const;
