@@ -14,3 +14,12 @@ class DailyJobsResultSerializer(serializers.Serializer):
 
     status = serializers.CharField()
     report = serializers.DictField(child=serializers.CharField())
+
+
+class PublicStatsSerializer(serializers.Serializer):
+    """Body of GET /api/stats/public/."""
+
+    donors = serializers.IntegerField()
+    units_this_year = serializers.IntegerField()
+    mobile_units = serializers.IntegerField()
+    hospitals = serializers.IntegerField()

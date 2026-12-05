@@ -102,7 +102,7 @@ export function LoginPage() {
             {t.auth.login.signup}
           </Link>
         </p>
-        {env.useMocks && (
+        {(env.useMocks || import.meta.env.DEV) && (
           <Alert tone="info" title={t.auth.login.demoTitle}>
             {interpolate(t.auth.login.demoText, { password: DEMO_PASSWORD })}
           </Alert>

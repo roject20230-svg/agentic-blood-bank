@@ -52,7 +52,7 @@ export function VanResult({ result, onReport }: VanResultProps) {
   }
 
   const { van } = result;
-  const visit = van.nextVisit;
+  const visit = van.next_visit;
   return (
     <m.section
       initial={{ opacity: 0, y: 12 }}
@@ -81,7 +81,7 @@ export function VanResult({ result, onReport }: VanResultProps) {
         <Row label={v.verified.plate}>
           <span dir="rtl">{van.plate}</span>
         </Row>
-        <Row label={v.verified.team}>{van.teamLeader[lang]}</Row>
+        <Row label={v.verified.team}>{van.team_leader[lang]}</Row>
         {visit && (
           <>
             <Row label={v.verified.location}>{visit.name[lang]}</Row>
@@ -94,7 +94,7 @@ export function VanResult({ result, onReport }: VanResultProps) {
             </Row>
           </>
         )}
-        <Row label={v.verified.validUntil}>{formatDate(van.validUntil, lang, { weekday: undefined, year: "numeric" })}</Row>
+        <Row label={v.verified.validUntil}>{formatDate(van.valid_until, lang, { weekday: undefined, year: "numeric" })}</Row>
       </dl>
     </m.section>
   );

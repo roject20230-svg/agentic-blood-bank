@@ -12,6 +12,7 @@ export const ROUTES = {
   donorSignup: "become-a-donor", // S-03
   login: "login", // S-04
   forgotPassword: "forgot-password", // S-05
+  resetPassword: "reset-password", // S-05 (link from the email)
   whereToDonate: "where-to-donate", // S-06
   verifyVan: "verify-a-van", // S-07
   urgentRequest: "urgent-request", // S-08

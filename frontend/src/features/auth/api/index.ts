@@ -1,7 +1,7 @@
 /**
  * Auth API.
  * http: POST /api/auth/login/ and /api/auth/logout/ exist since Phase 1;
- *       POST /api/auth/password-reset/ is built in Phase 3.
+ *       POST /api/auth/password-reset/ and /confirm/ since Phase 3.
  * mock: demo accounts from src/mocks/accounts.ts.
  */
 import { apiClient } from "@/lib/api";
@@ -15,12 +15,16 @@ export interface AuthApi {
   logout: (refresh: string) => Promise<void>;
   /** Always resolves (even for unknown emails) so accounts cannot be discovered. */
   requestPasswordReset: (email: string) => Promise<void>;
+  /** Set a new password from the emailed link; rejects with "invalid_reset_link". */
+  confirmPasswordReset: (uid: string, token: string, password: string) => Promise<void>;
 }
 
 const http: AuthApi = {
   login: (username, password) => apiClient.post<LoginResponse>("/auth/login/", { username, password }, { auth: false }),
   logout: (refresh) => apiClient.post<void>("/auth/logout/", { refresh }),
   requestPasswordReset: (email) => apiClient.post<void>("/auth/password-reset/", { email }, { auth: false }),
+  confirmPasswordReset: (uid, token, password) =>
+    apiClient.post<void>("/auth/password-reset/confirm/", { uid, token, password }, { auth: false }),
 };
 
 const mock: AuthApi = {
@@ -34,6 +38,10 @@ const mock: AuthApi = {
     }, 600),
   logout: () => mockRespond(() => undefined, 200),
   requestPasswordReset: () => mockRespond(() => undefined, 600),
+  confirmPasswordReset: (_uid, token) =>
+    mockRespond(() => {
+      if (token === "expired") throw mockError(400, "invalid_reset_link", "This reset link is invalid.");
+    }, 600),
 };
 
 export const authApi: AuthApi = env.useMocks ? mock : http;

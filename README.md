@@ -47,10 +47,22 @@ docker compose up --build
 | Django admin | http://localhost:8000/admin/ |
 | Health check | http://localhost:8000/api/health/ |
 
-Create an admin user:
+On start the backend runs `python manage.py seed`: synthetic demo data (centre, 10 official vans with
+this week's visits, hospitals, stock, 250 fake donors, demo urgent request `UR-<year>-00042`).
+Demo logins (development only): `donor`, `staff`, `lab`, `hospital`, `admin` with password `Demo-2026-pass`.
+
+Create your own admin user:
 ```bash
 docker compose exec backend python manage.py createsuperuser
 ```
+
+Tests:
+```bash
+docker compose exec backend pytest -q        # backend (pytest)
+cd frontend && npm test                      # frontend unit tests (Vitest)
+```
+
+Frontend without a backend: set `VITE_USE_MOCKS=true` in `.env` to use the in-browser mock API.
 
 ## 💸 Zero-cost hosting · استضافة مجانية بالكامل
 

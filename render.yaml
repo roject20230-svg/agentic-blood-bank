@@ -21,6 +21,10 @@ services:
         sync: false
       - key: JOBS_TOKEN
         sync: false
+      - key: FIELD_ENCRYPTION_KEY       # Fernet key for national IDs; keep it forever (see .env.example)
+        sync: false
+      - key: FRONTEND_URL               # e.g. https://bloodbank.vercel.app (password-reset links)
+        sync: false
       - key: CORS_ALLOWED_ORIGINS
         sync: false
       - key: CSRF_TRUSTED_ORIGINS

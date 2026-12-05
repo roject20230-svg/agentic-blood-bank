@@ -54,3 +54,17 @@ class LoginResultSerializer(TokenPairSerializer):
     """Output of login: the token pair plus the user's profile, saving one /me/ round-trip."""
 
     user = MeSerializer()
+
+
+class PasswordResetRequestSerializer(serializers.Serializer):
+    """Input of POST /api/auth/password-reset/."""
+
+    email = serializers.EmailField()
+
+
+class PasswordResetConfirmSerializer(serializers.Serializer):
+    """Input of POST /api/auth/password-reset/confirm/."""
+
+    uid = serializers.CharField(max_length=64)
+    token = serializers.CharField(max_length=128)
+    password = serializers.CharField(max_length=128, write_only=True, trim_whitespace=False)

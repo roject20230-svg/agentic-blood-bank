@@ -1,0 +1,252 @@
+"""`python manage.py seed`: fill the database with realistic SYNTHETIC data.
+
+Why it exists: every teammate (and the demo server) needs the same believable
+data: the centre, 10 official vans with this week's visits, 6 hospitals, stock
+levels, ~250 donors with donation history, and one demo urgent request.
+
+Safe to run again: rows are updated, not duplicated. Visits are generated
+relative to today, so the website always shows "this week". All people,
+national IDs and phone numbers are generated; none are real.
+Demo login accounts are created only when DEBUG is on (or with --demo-users).
+"""
+from __future__ import annotations
+
+import random
+from datetime import date, time, timedelta
+from decimal import Decimal
+from typing import Any
+
+from django.conf import settings
+from django.core.management.base import BaseCommand
+from django.db import transaction
+from django.utils import timezone
+
+from apps.accounts.models import User
+from apps.blood_requests.models import Hospital, UrgentRequest, UrgentRequestEvent
+from apps.core import crypto
+from apps.core.reference import BloodGroup
+from apps.donors.models import Donation, Donor
+from apps.inventory.models import StockLevel
+from apps.places.models import Centre, MobileUnit, UnitVisit
+
+DEMO_PASSWORD = "Demo-2026-pass"  # noqa: S105 - public demo password, DEBUG-only accounts
+DEMO_REQUEST_SUFFIX = "00042"
+
+CENTRE = {
+    "name_en": "Main Blood Bank Centre",
+    "name_ar": "المركز الرئيسي لبنك الدم",
+    "address_en": "Makram Ebeid St, Nasr City, Cairo",
+    "address_ar": "شارع مكرم عبيد، مدينة نصر، القاهرة",
+    "governorate": "cairo",
+    "latitude": Decimal("30.056100"),
+    "longitude": Decimal("31.340100"),
+    "opens": time(9),
+    "closes": time(21),
+}
+
+# code, plate, team leader (en, ar)
+VANS = [
+    ("BB-MU-001", "د م ج 1001", "Dr. Laila Hany", "د. ليلى هاني"),
+    ("BB-MU-003", "ع و ن 3003", "Dr. Mahmoud Reda", "د. محمود رضا"),
+    ("BB-MU-007", "ب ن ق 4521", "Dr. Mona Adel", "د. منى عادل"),
+    ("BB-MU-009", "س ع د 7310", "Dr. Ahmed Samir", "د. أحمد سمير"),
+    ("BB-MU-014", "ق ل م 1184", "Dr. Heba Mostafa", "د. هبة مصطفى"),
+    ("BB-MU-018", "ط ر ي 6602", "Dr. Youssef Ali", "د. يوسف علي"),
+    ("BB-MU-021", "م ص ر 3947", "Dr. Dina Kamal", "د. دينا كمال"),
+    ("BB-MU-027", "س ي ن 2026", "Dr. Tarek Fouad", "د. طارق فؤاد"),
+    ("BB-MU-033", "ن ي ل 5150", "Dr. Rania Saad", "د. رانيا سعد"),
+    ("BB-MU-042", "ب ح ر 8820", "Dr. Khaled Morsy", "د. خالد مرسي"),
+]
+
+# code, day offset, opens, closes, (name en, name ar), (address en, address ar), governorate, lat, lng
+VISITS = [
+    ("BB-MU-014", 0, 10, 16, ("Cairo University, main gate", "جامعة القاهرة، البوابة الرئيسية"),
+     ("University St, Giza", "شارع الجامعة، الجيزة"), "giza", "30.026200", "31.208100"),
+    ("BB-MU-021", 0, 12, 20, ("City Stars mall, gate 3", "سيتي ستارز، البوابة 3"),
+     ("Omar Ibn El Khattab St, Nasr City, Cairo", "شارع عمر بن الخطاب، مدينة نصر، القاهرة"),
+     "cairo", "30.072600", "31.346000"),
+    ("BB-MU-007", 1, 9, 15, ("Ain Shams University", "جامعة عين شمس"),
+     ("El Khalifa El Maamoun St, Abbassia, Cairo", "شارع الخليفة المأمون، العباسية، القاهرة"),
+     "cairo", "30.076600", "31.284500"),
+    ("BB-MU-033", 2, 16, 21, ("Maadi Sporting Club", "نادي المعادي الرياضي"),
+     ("Road 15, Maadi, Cairo", "شارع 15، المعادي، القاهرة"), "cairo", "29.959000", "31.258500"),
+    ("BB-MU-018", 3, 13, 19, ("Arkan Plaza, Sheikh Zayed", "أركان بلازا، الشيخ زايد"),
+     ("26th of July Corridor, Sheikh Zayed, Giza", "محور 26 يوليو، الشيخ زايد، الجيزة"),
+     "giza", "30.027000", "30.993000"),
+    ("BB-MU-042", 4, 10, 16, ("Alexandria University", "جامعة الإسكندرية"),
+     ("El Shatby, Alexandria", "الشاطبي، الإسكندرية"), "alexandria", "31.209600", "29.909300"),
+    ("BB-MU-009", 5, 10, 15, ("Suez Canal University", "جامعة قناة السويس"),
+     ("Ring Road, Ismailia", "الطريق الدائري، الإسماعيلية"), "ismailia", "30.619800", "32.271700"),
+    ("BB-MU-027", 6, 9, 14, ("Sinai University, Arish campus", "جامعة سيناء، فرع العريش"),
+     ("El Masaeed, Arish, North Sinai", "المساعيد، العريش، شمال سيناء"), "north-sinai", "31.131000", "33.798000"),
+]
+
+HOSPITALS = [
+    ("kasr-alainy", "Kasr Al Ainy University Hospital", "مستشفى قصر العيني الجامعي"),
+    ("ain-shams", "Ain Shams University Hospital", "مستشفى عين شمس الجامعي"),
+    ("nasser-institute", "Nasser Institute Hospital", "مستشفى معهد ناصر"),
+    ("el-sahel", "El Sahel Teaching Hospital", "مستشفى الساحل التعليمي"),
+    ("national-cancer", "National Cancer Institute", "المعهد القومي للأورام"),
+    ("arish-general", "El Arish General Hospital", "مستشفى العريش العام"),
+]
+
+# Units in stock: O- critical, B-/A-/AB- low, the rest fine.
+STOCK = {"O-": 6, "B-": 14, "A-": 18, "AB-": 21, "O+": 88, "A+": 64, "B+": 47, "AB+": 31}
+
+DEMO_USERS = [
+    ("donor", "Omar", "Hassan", User.Role.DONOR),
+    ("staff", "Salma", "Fathy", User.Role.STAFF),
+    ("lab", "Karim", "Nabil", User.Role.LAB),
+    ("hospital", "Nour", "Adel", User.Role.REQUESTER),
+    ("admin", "Admin", "", User.Role.ADMIN),
+]
+
+FIRST_NAMES_M = ["Ahmed", "Mohamed", "Mahmoud", "Omar", "Youssef", "Karim", "Mostafa", "Hassan", "Tarek", "Amr", "Ali"]
+FIRST_NAMES_F = ["Mariam", "Nour", "Salma", "Aya", "Hana", "Mona", "Dina", "Rania", "Laila", "Yasmin", "Farida"]
+LAST_NAMES = ["Hassan", "Ibrahim", "Mahmoud", "Saeed", "Fathy", "Nabil", "Adel", "Kamal", "Mostafa", "Samir", "Fouad"]
+# Roughly Egypt's ABO/Rh distribution.
+GROUP_WEIGHTS = {"O+": 32, "A+": 30, "B+": 17, "AB+": 6, "O-": 4, "A-": 5, "B-": 4, "AB-": 2}
+GOVERNORATE_WEIGHTS = {"cairo": 40, "giza": 25, "alexandria": 12, "ismailia": 8, "north-sinai": 5, "qalyubia": 10}
+
+
+def synthetic_national_id(rng: random.Random, birth: date, female: bool) -> str:
+    """A well-formed but fake ID: century digit, YYMMDD, governorate code, serial (odd = male)."""
+    century = "2" if birth.year < 2000 else "3"
+    serial = rng.randrange(0, 999) * 10 + (rng.choice([0, 2, 4, 6, 8]) if female else rng.choice([1, 3, 5, 7, 9]))
+    return f"{century}{birth:%y%m%d}{rng.randrange(1, 35):02d}{serial:04d}{rng.randrange(10)}"
+
+
+class Command(BaseCommand):
+    help = "Create or refresh synthetic demo data (idempotent)."
+
+    def add_arguments(self, parser: Any) -> None:
+        parser.add_argument("--donors", type=int, default=250, help="How many synthetic donors to ensure.")
+        parser.add_argument("--demo-users", action="store_true", help="Create demo logins even when DEBUG is off.")
+
+    @transaction.atomic
+    def handle(self, *args: Any, **options: Any) -> None:
+        today = timezone.localdate()
+        rng = random.Random(2026)  # noqa: S311 - fixed seed for repeatable FAKE data, not security
+        self._places(today)
+        self._hospitals_and_demo_request(today)
+        for group, units in STOCK.items():
+            StockLevel.objects.update_or_create(blood_group=group, defaults={"units_available": units})
+        if settings.DEBUG or options["demo_users"]:
+            self._demo_users()
+        created = self._donors(rng, today, options["donors"])
+        self.stdout.write(self.style.SUCCESS(f"Seed done. New synthetic donors: {created}."))
+
+    def _places(self, today: date) -> None:
+        Centre.objects.update_or_create(name_en=CENTRE["name_en"], defaults=CENTRE)
+        units = {}
+        for code, plate, leader_en, leader_ar in VANS:
+            units[code], _ = MobileUnit.objects.update_or_create(
+                code=code,
+                defaults={
+                    "plate": plate,
+                    "team_leader_en": leader_en,
+                    "team_leader_ar": leader_ar,
+                    "registration_valid_until": today + timedelta(days=365),
+                    "is_active": True,
+                },
+            )
+        for code, offset, opens, closes, name, address, gov, lat, lng in VISITS:
+            UnitVisit.objects.update_or_create(
+                unit=units[code],
+                date=today + timedelta(days=offset),
+                defaults={
+                    "opens": time(opens),
+                    "closes": time(closes),
+                    "name_en": name[0],
+                    "name_ar": name[1],
+                    "address_en": address[0],
+                    "address_ar": address[1],
+                    "governorate": gov,
+                    "latitude": Decimal(lat),
+                    "longitude": Decimal(lng),
+                },
+            )
+
+    def _hospitals_and_demo_request(self, today: date) -> None:
+        for slug, name_en, name_ar in HOSPITALS:
+            Hospital.objects.update_or_create(slug=slug, defaults={"name_en": name_en, "name_ar": name_ar})
+        code = f"UR-{today.year}-{DEMO_REQUEST_SUFFIX}"
+        request, created = UrgentRequest.objects.get_or_create(
+            code=code,
+            defaults={
+                "hospital": Hospital.objects.get(slug="kasr-alainy"),
+                "ward": "ICU",
+                "blood_group": BloodGroup.O_NEG,
+                "component": UrgentRequest.Component.RBC,
+                "units": 4,
+                "urgency": UrgentRequest.Urgency.CRITICAL,
+                "needed_by": timezone.now() + timedelta(hours=5),
+                "patient_ref": "KA-2291",
+                "contact_name": "Dr. Demo",
+                "contact_phone": "01000000000",
+                "doctor_confirmed": True,
+                "stage": UrgentRequest.Stage.MATCHING,
+                "units_ready": 2,
+            },
+        )
+        if created:
+            for stage in (UrgentRequest.Stage.RECEIVED, UrgentRequest.Stage.VERIFIED, UrgentRequest.Stage.MATCHING):
+                UrgentRequestEvent.objects.create(request=request, stage=stage)
+
+    def _demo_users(self) -> None:
+        for username, first, last, role in DEMO_USERS:
+            user, created = User.objects.get_or_create(
+                username=username,
+                defaults={"first_name": first, "last_name": last, "role": role, "email": f"{username}@example.com"},
+            )
+            if created:
+                user.set_password(DEMO_PASSWORD)
+                user.is_staff = user.is_superuser = role == User.Role.ADMIN
+                user.save()
+        self.stdout.write(f"Demo logins: {', '.join(u[0] for u in DEMO_USERS)} / {DEMO_PASSWORD}")
+
+    def _donors(self, rng: random.Random, today: date, target: int) -> int:
+        existing = Donor.objects.count()
+        groups, group_w = zip(*GROUP_WEIGHTS.items(), strict=True)
+        govs, gov_w = zip(*GOVERNORATE_WEIGHTS.items(), strict=True)
+        created = 0
+        for index in range(existing, target):
+            female = rng.random() < 0.45
+            first = rng.choice(FIRST_NAMES_F if female else FIRST_NAMES_M)
+            last = rng.choice(LAST_NAMES)
+            birth = today - timedelta(days=rng.randrange(19 * 365, 58 * 365))
+            national_id = synthetic_national_id(rng, birth, female)
+            id_hash = crypto.lookup_hash(national_id)
+            if Donor.objects.filter(national_id_hash=id_hash).exists():
+                continue
+            user = User.objects.create(
+                username=f"donor{index:04d}",
+                first_name=first,
+                last_name=last,
+                role=User.Role.DONOR,
+                phone=f"010{rng.randrange(10**7, 10**8)}",
+            )
+            user.set_unusable_password()  # synthetic donors cannot log in
+            user.save(update_fields=["password"])
+            donor = Donor.objects.create(
+                user=user,
+                donor_code=f"D-{50000 + index}",
+                national_id_encrypted=crypto.encrypt(national_id),
+                national_id_hash=id_hash,
+                national_id_last4=national_id[-4:],
+                birth_date=birth,
+                sex=Donor.Sex.FEMALE if female else Donor.Sex.MALE,
+                governorate=rng.choices(govs, gov_w)[0],
+                blood_group=rng.choices(groups, group_w)[0],
+                channel=Donor.Channel.WHATSAPP if rng.random() < 0.8 else Donor.Channel.EMAIL,
+                consent_messages=True,
+                consent_updated_at=timezone.now(),
+            )
+            # 0-4 past donations, at least 90 days apart.
+            day = today - timedelta(days=rng.randrange(5, 120))
+            for _ in range(rng.randrange(0, 5)):
+                place = rng.choice([CENTRE["name_en"], *[visit[4][0] for visit in VISITS]])
+                Donation.objects.create(donor=donor, donated_on=day, place_label=place)
+                day -= timedelta(days=rng.randrange(95, 200))
+            created += 1
+        return created

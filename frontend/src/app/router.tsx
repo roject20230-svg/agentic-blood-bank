@@ -32,6 +32,7 @@ const EligibilityPage = lazyPage(() => import("@/features/eligibility"), "Eligib
 const DonorSignupPage = lazyPage(() => import("@/features/donor-signup"), "DonorSignupPage");
 const LoginPage = lazyPage(() => import("@/features/auth"), "LoginPage");
 const ForgotPasswordPage = lazyPage(() => import("@/features/auth"), "ForgotPasswordPage");
+const ResetPasswordPage = lazyPage(() => import("@/features/auth"), "ResetPasswordPage");
 const WhereToDonatePage = lazyPage(() => import("@/features/where-to-donate"), "WhereToDonatePage");
 const VerifyVanPage = lazyPage(() => import("@/features/verify-van"), "VerifyVanPage");
 const UrgentRequestPage = lazyPage(() => import("@/features/urgent-request"), "UrgentRequestPage");
@@ -45,6 +46,7 @@ const PAGES: Record<Exclude<RouteKey, "home">, ComponentType> = {
   donorSignup: DonorSignupPage, // S-03
   login: LoginPage, // S-04
   forgotPassword: ForgotPasswordPage, // S-05
+  resetPassword: ResetPasswordPage, // S-05 email link
   whereToDonate: WhereToDonatePage, // S-06
   verifyVan: VerifyVanPage, // S-07
   urgentRequest: UrgentRequestPage, // S-08

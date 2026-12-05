@@ -51,7 +51,7 @@ export const INITIAL_SIGNUP: SignupValues = {
   privacy: false,
 };
 
-/** All sign-up rules in one place (mirrored by the backend serializer in Phase 3). */
+/** All sign-up rules in one place (enforced again by apps/donors/services.py). */
 export function validateSignup(v: SignupValues): FormErrors<SignupValues> {
   const errors: FormErrors<SignupValues> = {};
   const set = (field: keyof SignupValues, code: string | null) => {

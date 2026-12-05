@@ -1,6 +1,6 @@
 /**
  * Van verification API (S-07).
- * http -> GET /api/mobile-units/verify/?code= and POST /api/van-reports/ (Phase 3).
+ * http -> GET /api/mobile-units/verify/?code= and POST /api/van-reports/.
  * mock -> the synthetic registry in src/mocks/vans.ts.
  */
 import { apiClient } from "@/lib/api";
@@ -27,13 +27,13 @@ const mock: VanApi = {
     mockRespond(() => {
       const code = normalizeCode(raw);
       const van = MOCK_VANS.find((v) => v.code === code);
-      if (!van) return { status: "not_registered", code };
+      if (!van) return { status: "not_registered", code, van: null };
       const today = toIsoDay(new Date());
       const nextVisit =
         MOCK_PLACES.filter((p) => p.code === code && (p.date ?? today) >= today).sort((a, b) =>
           (a.date ?? "").localeCompare(b.date ?? ""),
         )[0] ?? null;
-      return { status: "verified", van: { ...van, nextVisit } };
+      return { status: "verified", code, van: { ...van, next_visit: nextVisit } };
     }, 600),
   report: () => mockRespond(() => ({ reference: `VR-${Date.now().toString().slice(-6)}` }), 700),
 };

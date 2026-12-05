@@ -1,6 +1,6 @@
 /**
  * Places API (S-06, home preview). One interface, two implementations:
- *   http  -> GET /api/places/  (built in Phase 3)
+ *   http  -> GET /api/places/
  *   mock  -> src/mocks/places.ts (Phase 2 default, VITE_USE_MOCKS)
  */
 import { apiClient } from "@/lib/api";

@@ -1,4 +1,4 @@
-/** English strings: S-04 Log in and S-05 Forgot password. */
+/** English strings: S-04 Log in, S-05 Forgot password and the reset-password link page. */
 export const auth = {
   login: {
     title: "Log in",
@@ -28,5 +28,20 @@ export const auth = {
     sentTitle: "Check your email",
     sentText: "If an account exists for {email}, a reset link is on its way. The link works for 30 minutes.",
     back: "Back to log in",
+  },
+  reset: {
+    title: "Choose a new password",
+    lead: "Pick a password you have not used here before.",
+    password: "New password",
+    passwordHint: "At least 10 characters, with letters and numbers.",
+    confirm: "Confirm new password",
+    submit: "Save new password",
+    submitting: "Saving…",
+    doneTitle: "Password changed",
+    doneText: "You can now log in with your new password. For your safety, you were logged out on all devices.",
+    login: "Log in",
+    invalidTitle: "This link is invalid or has expired",
+    invalidText: "Reset links work once and only for 30 minutes. Request a new one.",
+    requestNew: "Request a new link",
   },
 } as const;

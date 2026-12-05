@@ -6,23 +6,34 @@ themselves, what gets audited) live here and are unit-tested directly.
 """
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from typing import Any
 
+from django.conf import settings
 from django.contrib.auth import authenticate
 from django.contrib.auth.models import update_last_login
+from django.contrib.auth.password_validation import validate_password
+from django.contrib.auth.tokens import default_token_generator
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.core.mail import send_mail
 from django.db import transaction
+from django.utils.encoding import force_bytes, force_str
+from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from rest_framework import exceptions as drf_exceptions
 from rest_framework import status
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.serializers import TokenRefreshSerializer
 from rest_framework_simplejwt.settings import api_settings as jwt_settings
+from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from apps.core.exceptions import Forbidden, ServiceError
+from apps.core.exceptions import Forbidden, ServiceError, ValidationFailed
 from apps.core.services import BaseService
 
 from .models import User
+
+logger = logging.getLogger(__name__)
 
 
 class AuditAction:
@@ -32,6 +43,8 @@ class AuditAction:
     LOGIN_FAILED = "auth.login_failed"
     LOGOUT = "auth.logout"
     PROFILE_UPDATED = "account.profile_updated"
+    PASSWORD_RESET_REQUESTED = "auth.password_reset_requested"  # noqa: S105 - audit action name, not a secret
+    PASSWORD_RESET_DONE = "auth.password_reset_done"  # noqa: S105 - audit action name, not a secret
 
 
 class InvalidCredentials(ServiceError):
@@ -166,4 +179,71 @@ class ProfileService(BaseService):
             user.save(update_fields=changed)
             # Field names only: the values may be personal data.
             self.audit(AuditAction.PROFILE_UPDATED, target=user, fields=changed)
+        return user
+
+
+class InvalidResetLink(ServiceError):
+    """The reset link is malformed, expired (30 min) or already used."""
+
+    code = "invalid_reset_link"
+    status_code = status.HTTP_400_BAD_REQUEST
+    default_message = "This reset link is invalid or has expired. Please request a new one."
+
+
+_RESET_EMAIL = {
+    "en": (
+        "Reset your Blood Bank password",
+        "Hello {name},\n\nUse this link to choose a new password (valid for 30 minutes):\n{link}\n\n"
+        "If you did not ask for this, you can ignore this email.",
+    ),
+    "ar": (
+        "إعادة تعيين كلمة مرور بنك الدم",
+        "مرحبًا {name}،\n\nاستخدم هذا الرابط لاختيار كلمة مرور جديدة (صالح لمدة 30 دقيقة):\n{link}\n\n"
+        "إذا لم تطلب ذلك، يمكنك تجاهل هذه الرسالة.",
+    ),
+}
+
+
+class PasswordResetService(BaseService):
+    """S-05: email a one-time link; set a new password from it."""
+
+    def request_reset(self, *, email: str) -> None:
+        """Email a reset link to active accounts with this email. Silent when none match,
+        so the endpoint cannot be used to discover who has an account."""
+        for user in User.objects.filter(email__iexact=email.strip(), is_active=True):
+            uid = urlsafe_base64_encode(force_bytes(user.pk))
+            token = default_token_generator.make_token(user)
+            lang = user.preferred_language if user.preferred_language in _RESET_EMAIL else "ar"
+            link = f"{settings.FRONTEND_URL}/{lang}/reset-password?uid={uid}&token={token}"
+            subject, body = _RESET_EMAIL[lang]
+            try:
+                send_mail(subject, body.format(name=user.first_name or user.username, link=link), None, [user.email])
+            except Exception:  # noqa: BLE001 - a mail outage must not turn into a 500
+                # Answering 500 here (and 204 for unknown emails) would reveal which emails have accounts.
+                logger.exception("Password reset email could not be sent (user id %s).", user.pk)
+            BaseService(actor=None).audit(AuditAction.PASSWORD_RESET_REQUESTED, target=user)
+
+    @transaction.atomic
+    def confirm(self, *, uid: str, token: str, new_password: str) -> User:
+        """Set the new password and log the user out everywhere (all refresh tokens blacklisted).
+
+        Raises:
+            InvalidResetLink: bad uid/token.
+            ValidationFailed: the password fails the password policy.
+        """
+        try:
+            user = User.objects.get(pk=force_str(urlsafe_base64_decode(uid)), is_active=True)
+        except (User.DoesNotExist, ValueError, TypeError, OverflowError) as exc:
+            raise InvalidResetLink() from exc
+        if not default_token_generator.check_token(user, token):
+            raise InvalidResetLink()
+        try:
+            validate_password(new_password, user=user)
+        except DjangoValidationError as exc:
+            raise ValidationFailed(details={"fields": {"password": list(exc.messages)}}) from exc
+        user.set_password(new_password)  # also invalidates the token (it hashes the password)
+        user.save(update_fields=["password"])
+        for outstanding in OutstandingToken.objects.filter(user=user):
+            BlacklistedToken.objects.get_or_create(token=outstanding)
+        BaseService(actor=user).audit(AuditAction.PASSWORD_RESET_DONE, target=user)
         return user

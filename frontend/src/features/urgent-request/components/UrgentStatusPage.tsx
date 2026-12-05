@@ -67,7 +67,7 @@ export function UrgentStatusPage() {
                   {s.submit}
                 </Button>
               </form>
-              {env.useMocks && !code && (
+              {(env.useMocks || import.meta.env.DEV) && !code && (
                 <p className="mt-3 text-sm text-muted">
                   {s.demo}{" "}
                   <button

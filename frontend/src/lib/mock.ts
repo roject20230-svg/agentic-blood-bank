@@ -1,5 +1,5 @@
 /**
- * Helpers for the mock API layer (Phase 2).
+ * Helpers for the optional mock API layer (VITE_USE_MOCKS=true).
  *
  * Every feature's `api/` module exposes one interface with two implementations:
  * `http` (real Django endpoints) and `mock` (this helper + data in src/mocks).

@@ -1,1 +1,103 @@
-"""Models for this module are added in its sprint (see the GitHub Project board)."""
+"""Hospitals and their urgent blood requests (S-08/S-09; FR-45–48).
+
+A request moves through fixed stages; every change adds an UrgentRequestEvent,
+which is both the audit history and the timeline shown on the live status page.
+No patient name is ever stored: only the hospital's file number.
+"""
+from __future__ import annotations
+
+from django.conf import settings
+from django.db import models
+from django.db.models import F, Q
+
+from apps.core.models import TimeStampedModel
+from apps.core.reference import BloodGroup
+
+
+class Hospital(TimeStampedModel):
+    """A hospital allowed to send urgent requests. `slug` is the public id used by the API."""
+
+    slug = models.SlugField(max_length=40, unique=True)
+    name_en = models.CharField(max_length=120)
+    name_ar = models.CharField(max_length=120)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["name_en"]
+
+    def __str__(self) -> str:
+        return self.name_en
+
+
+class UrgentRequest(TimeStampedModel):
+    """One urgent request for blood components."""
+
+    class Component(models.TextChoices):
+        WHOLE = "whole", "Whole blood"
+        RBC = "rbc", "Red cells"
+        PLATELETS = "platelets", "Platelets"
+        PLASMA = "plasma", "Plasma"
+
+    class Urgency(models.TextChoices):
+        CRITICAL = "critical", "Critical (6 h)"
+        URGENT = "urgent", "Urgent (24 h)"
+        PLANNED = "planned", "Planned (3 days)"
+
+    class Stage(models.TextChoices):
+        """Order matters: a request only moves forward (see services.UrgentRequestWorkflow)."""
+
+        RECEIVED = "received", "Received"
+        VERIFIED = "verified", "Verified with hospital"
+        MATCHING = "matching", "Preparing units"
+        READY = "ready", "Units ready"
+        DELIVERED = "delivered", "Delivered"
+
+    MAX_UNITS = 10
+
+    code = models.CharField(max_length=16, unique=True)
+    hospital = models.ForeignKey(Hospital, on_delete=models.PROTECT, related_name="urgent_requests")
+    ward = models.CharField(max_length=80)
+    blood_group = models.CharField(max_length=3, choices=BloodGroup.choices, db_index=True)
+    component = models.CharField(max_length=10, choices=Component.choices)
+    units = models.PositiveSmallIntegerField()
+    urgency = models.CharField(max_length=10, choices=Urgency.choices)
+    needed_by = models.DateTimeField()
+    patient_ref = models.CharField(max_length=40, help_text="Hospital file number. Never a patient name.")
+    notes = models.TextField(blank=True, max_length=1000)
+    contact_name = models.CharField(max_length=80)
+    contact_phone = models.CharField(max_length=20)
+    doctor_confirmed = models.BooleanField()
+    stage = models.CharField(max_length=10, choices=Stage.choices, default=Stage.RECEIVED, db_index=True)
+    rejected = models.BooleanField(default=False)
+    units_ready = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [
+            models.CheckConstraint(condition=Q(units__gte=1, units__lte=10), name="urgent_units_1_to_10"),
+            models.CheckConstraint(condition=Q(units_ready__lte=F("units")), name="urgent_ready_not_above_requested"),
+            models.CheckConstraint(condition=Q(doctor_confirmed=True), name="urgent_doctor_confirmed"),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.code} {self.blood_group} x{self.units} ({self.stage})"
+
+
+class UrgentRequestEvent(models.Model):
+    """A step in a request's life: a stage reached, or the rejection. Append-only."""
+
+    REJECTED = "rejected"
+
+    request = models.ForeignKey(UrgentRequest, on_delete=models.CASCADE, related_name="events")
+    stage = models.CharField(max_length=10)  # a Stage value or "rejected"
+    actor = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    note = models.CharField(max_length=500, blank=True)
+    at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ["at", "pk"]
+
+    def __str__(self) -> str:
+        return f"{self.request.code}: {self.stage}"

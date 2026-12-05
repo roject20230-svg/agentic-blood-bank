@@ -6,6 +6,7 @@ daily jobs in production.
 """
 from __future__ import annotations
 
+from django.utils import timezone
 from drf_spectacular.utils import extend_schema
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -15,7 +16,8 @@ from apps.accounts.permissions import HasJobsToken, IsPublic
 
 from .jobs import run_daily
 from .selectors import database_is_up
-from .serializers import DailyJobsResultSerializer, HealthSerializer
+from .serializers import DailyJobsResultSerializer, HealthSerializer, PublicStatsSerializer
+from .stats import public_stats
 
 
 class HealthView(APIView):
@@ -42,3 +44,14 @@ class RunDailyJobsView(APIView):
     def post(self, request: Request) -> Response:
         """Run every daily job and return their short report."""
         return Response({"status": "done", "report": run_daily()})
+
+
+class PublicStatsView(APIView):
+    """GET /api/stats/public/ — anonymous counts for the home page stats band."""
+
+    permission_classes = [IsPublic]
+
+    @extend_schema(responses={200: PublicStatsSerializer}, tags=["platform"])
+    def get(self, request: Request) -> Response:
+        """Return the four public numbers."""
+        return Response(public_stats(today=timezone.localdate()))

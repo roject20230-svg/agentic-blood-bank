@@ -76,10 +76,10 @@ export function validateStep(step: StepId, draft: EligibilityDraft): DraftErrors
 export function toAnswers(draft: EligibilityDraft): EligibilityAnswers {
   return {
     age: Number(toLatinDigits(draft.age)),
-    weightKg: Number(toLatinDigits(draft.weight)),
-    lastDonation: draft.donatedBefore === "yes" ? draft.lastDonation : null,
-    feelsWell: draft.feelsWell === "yes",
-    antibioticsLast7Days: draft.antibiotics === "yes",
+    weight_kg: Number(toLatinDigits(draft.weight)),
+    last_donation: draft.donatedBefore === "yes" ? draft.lastDonation : null,
+    feels_well: draft.feelsWell === "yes",
+    antibiotics_last_7_days: draft.antibiotics === "yes",
     recent: draft.recent.filter((v): v is RecentEvent => v !== NONE),
     conditions: draft.conditions.filter((v): v is Condition => v !== NONE),
   };

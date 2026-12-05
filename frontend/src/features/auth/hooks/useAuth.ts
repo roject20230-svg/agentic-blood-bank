@@ -1,6 +1,7 @@
 /** Login/logout mutations that keep the token store and session profile in sync. */
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { tokenStore } from "@/lib/api";
+import { refreshTokens, tokenStore } from "@/lib/api";
+import { env } from "@/lib/env";
 import { authApi } from "../api";
 import { session } from "../session";
 
@@ -23,6 +24,11 @@ export function useLogout() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async () => {
+      // After a reload only the refresh token exists. Refresh FIRST (rotation replaces the
+      // refresh token), then send the current one: sending the old one would leave the
+      // new token valid on the server after logout.
+      // (Mock tokens cannot be refreshed: skip in mock mode.)
+      if (!env.useMocks && !tokenStore.getAccess()) await refreshTokens();
       const refresh = tokenStore.getRefresh();
       if (refresh) await authApi.logout(refresh).catch(() => undefined);
     },
@@ -30,6 +36,14 @@ export function useLogout() {
       tokenStore.clear();
       queryClient.clear();
     },
+  });
+}
+
+/** Set a new password from the emailed link. */
+export function usePasswordResetConfirm() {
+  return useMutation({
+    mutationFn: ({ uid, token, password }: { uid: string; token: string; password: string }) =>
+      authApi.confirmPasswordReset(uid, token, password),
   });
 }
 

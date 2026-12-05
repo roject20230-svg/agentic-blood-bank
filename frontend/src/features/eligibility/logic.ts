@@ -1,6 +1,6 @@
 /**
  * Donor eligibility rules (S-02). Pure function so the same rules can be
- * unit-tested and ported 1:1 to the backend service in Phase 3.
+ * unit-tested; apps/donors/eligibility.py implements exactly the same rules.
  *
  * Simplified public guidance only; staff do the medical check on the day:
  * - age 18-60, weight ≥ 50 kg;
@@ -37,24 +37,24 @@ export function evaluateEligibility(answers: EligibilityAnswers, today: Date = n
   if (answers.conditions.length > 0) never.push("condition");
   if (answers.age > MAX_AGE) never.push("overAge");
   if (answers.age < MIN_AGE) waits.push({ reason: "underAge", until: null });
-  if (answers.weightKg < MIN_WEIGHT_KG) waits.push({ reason: "underWeight", until: null });
+  if (answers.weight_kg < MIN_WEIGHT_KG) waits.push({ reason: "underWeight", until: null });
 
-  if (answers.lastDonation) {
-    const nextDonation = addDays(new Date(`${answers.lastDonation}T00:00:00`), DAYS_BETWEEN_DONATIONS);
+  if (answers.last_donation) {
+    const nextDonation = addDays(new Date(`${answers.last_donation}T00:00:00`), DAYS_BETWEEN_DONATIONS);
     if (nextDonation > today) waits.push({ reason: "recentDonation", until: nextDonation });
   }
-  if (!answers.feelsWell) waits.push({ reason: "notWell", until: null });
-  if (answers.antibioticsLast7Days) waits.push({ reason: "antibiotics", until: addDays(today, DAYS_AFTER_ANTIBIOTICS) });
+  if (!answers.feels_well) waits.push({ reason: "notWell", until: null });
+  if (answers.antibiotics_last_7_days) waits.push({ reason: "antibiotics", until: addDays(today, DAYS_AFTER_ANTIBIOTICS) });
   answers.recent.forEach((event) => waits.push({ reason: event, until: null }));
 
-  if (never.length > 0) return { status: "ineligible", reasons: never, nextEligibleDate: null };
-  if (waits.length === 0) return { status: "eligible", reasons: [], nextEligibleDate: null };
+  if (never.length > 0) return { status: "ineligible", reasons: never, next_eligible_date: null };
+  if (waits.length === 0) return { status: "eligible", reasons: [], next_eligible_date: null };
 
   const allDated = waits.every((wait) => wait.until !== null);
   const latest = allDated ? new Date(Math.max(...waits.map((wait) => wait.until?.getTime() ?? 0))) : null;
   return {
     status: "temporary",
     reasons: waits.map((wait) => wait.reason),
-    nextEligibleDate: latest ? toIsoDay(latest) : null,
+    next_eligible_date: latest ? toIsoDay(latest) : null,
   };
 }
