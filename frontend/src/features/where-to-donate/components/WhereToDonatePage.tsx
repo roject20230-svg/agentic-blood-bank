@@ -4,7 +4,8 @@
  * them. Selecting a card flies the map to it; clicking a marker highlights the card.
  */
 import { lazy, Suspense, useState } from "react";
-import { Alert, Button, PageHeader, SegmentedControl, Skeleton, Stagger, StaggerItem } from "@/design-system";
+import { useSearchParams } from "react-router-dom";
+import { Alert, BLOOD_GROUPS, Button, Icon, PageHeader, SegmentedControl, Skeleton, Stagger, StaggerItem, type BloodGroup } from "@/design-system";
 import { formatNumber, interpolate, useI18n } from "@/i18n";
 import { cn } from "@/lib/cn";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
@@ -23,6 +24,10 @@ export function WhereToDonatePage() {
   const { t, lang } = useI18n();
   useDocumentTitle(t.places.title, t.meta.siteName);
   const [filters, setFilters, clearFilters] = usePlaceFilters();
+  // Blood group chosen on the home quick-start card (?group=O-): shown as a reassurance note.
+  const [params] = useSearchParams();
+  const groupParam = params.get("group");
+  const group = BLOOD_GROUPS.includes(groupParam as BloodGroup) ? (groupParam as BloodGroup) : null;
   const query = usePlaces();
   const places = useFilteredPlaces(query.data, filters, lang);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -41,6 +46,13 @@ export function WhereToDonatePage() {
       <PageHeader title={t.places.title} lead={t.places.lead} />
       <div className="container-site flex flex-col gap-6 py-10 md:py-14">
         <PlaceFiltersBar filters={filters} onChange={(patch) => { setSelectedId(null); setFilters(patch); }} />
+
+        {group && (
+          <p className="flex items-start gap-2 rounded-md bg-blush px-4 py-3 text-sm text-brand-deep">
+            <Icon name="drop" size={18} className="mt-0.5 shrink-0 text-brand" />
+            {interpolate(t.places.groupNote, { group: `⁦${group.replace("-", "−")}⁩` })}
+          </p>
+        )}
 
         <div className="flex flex-wrap items-center justify-between gap-4">
           <p className="font-semibold text-ink" aria-live="polite">

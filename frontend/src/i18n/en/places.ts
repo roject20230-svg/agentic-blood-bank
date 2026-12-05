@@ -19,6 +19,7 @@ export const places = {
     clear: "Clear filters",
   },
   results: "{count} places found",
+  groupNote: "Your blood group: {group}. Every official place accepts all blood groups. Bring your national ID.",
   empty: {
     title: "No places match these filters",
     text: "Try another day or governorate, or clear the filters.",

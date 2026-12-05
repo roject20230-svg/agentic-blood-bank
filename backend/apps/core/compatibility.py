@@ -57,3 +57,18 @@ def compatible_donor_groups(recipient: str, component: Component) -> tuple[str, 
 def donor_groups_for_shortage(short_group: str) -> tuple[str, ...]:
     """Donors to contact when `short_group` stock is low: exact group first, then compatible ones."""
     return compatible_donor_groups(short_group, "rbc")
+
+
+def red_cell_table() -> dict[str, object]:
+    """The red-cell rule as a public table (home page "who can you give to?" widget).
+
+    Returns:
+        {"groups": [...], "receive_from": {group: [...]}, "give_to": {group: [...]}},
+        where give_to is derived from RED_CELL_DONORS, so both views come from one rule.
+    """
+    give_to = {donor: [r for r in GROUPS if donor in RED_CELL_DONORS[r]] for donor in GROUPS}
+    return {
+        "groups": list(GROUPS),
+        "receive_from": {r: list(RED_CELL_DONORS[r]) for r in GROUPS},
+        "give_to": give_to,
+    }

@@ -1,51 +1,90 @@
 /**
- * S-01 "How it works": four numbered steps (header → content gap 40px).
- * On scroll the cards reveal one by one, and on wide screens a thin red line
- * draws behind them from the first step to the last (visible in the gaps,
- * like a path). Transform/opacity only; reduced motion shows everything at once.
+ * S-01 "How it works" (lazy chunk, loaded near the viewport).
+ * A segmented toggle switches between two journeys:
+ * - "I want to donate": register → get verified → donate at an official place → get reminded;
+ * - "I need blood": urgent request → hospital confirms → compatible donors alerted →
+ *   donors go to the hospital blood bank (donors are never listed publicly).
+ * Switching cross-fades and slides the steps (in the reading direction). On
+ * wide screens an ECG line runs above the cards, one heartbeat per step,
+ * then a dot travels along it. Big outlined step numbers. Transform/opacity only.
  */
-import { m } from "motion/react";
-import { Card, Icon, Section, SectionHeader, Stagger, StaggerItem, type IconName } from "@/design-system";
+import { AnimatePresence, m, type Variants } from "motion/react";
+import { useState } from "react";
+import { Card, Icon, PulseLine, Section, SectionHeader, SegmentedControl, type IconName } from "@/design-system";
 import { formatNumber, useI18n } from "@/i18n";
 
-const ICONS: readonly IconName[] = ["check-circle", "user", "phone", "drop"];
+type Mode = "donate" | "need";
 
-/** Seconds between two cards; the line draws while the cards appear. */
-const CARD_GAP = 0.15;
+const ICONS: Record<Mode, readonly IconName[]> = {
+  donate: ["user", "shield-check", "drop", "calendar"],
+  need: ["alert-triangle", "check-circle", "mail", "hospital"],
+};
 
-export function HowItWorks() {
-  const { t, lang } = useI18n();
+/** One heartbeat above each of the 4 steps (centres of the columns). */
+const STEP_BEATS = [0.125, 0.375, 0.625, 0.875] as const;
+
+export default function HowItWorks() {
+  const { t, lang, dir } = useI18n();
+  const h = t.home.how;
+  const [mode, setMode] = useState<Mode>("donate");
+  const steps = h[mode];
+  // Slide in from the end side, out to the start side (mirrored in Arabic).
+  const shift = dir === "rtl" ? -28 : 28;
+  const list: Variants = { hidden: {}, shown: { transition: { staggerChildren: 0.12 } }, exit: { opacity: 0, x: -shift, transition: { duration: 0.18 } } };
+  const item: Variants = { hidden: { opacity: 0, x: shift }, shown: { opacity: 1, x: 0, transition: { duration: 0.35, ease: [0.16, 1, 0.3, 1] } } };
+
   return (
     <Section labelledBy="how-title">
-      <SectionHeader id="how-title" eyebrow={t.home.how.eyebrow} title={t.home.how.title} lead={t.home.how.lead} gap={40} />
+      <SectionHeader
+        id="how-title"
+        eyebrow={h.eyebrow}
+        title={h.title}
+        lead={h.lead}
+        gap={32}
+        action={
+          <SegmentedControl<Mode>
+            label={h.modeLabel}
+            hideLabel
+            options={[
+              { value: "donate", label: h.modes.donate },
+              { value: "need", label: h.modes.need },
+            ]}
+            value={mode}
+            onChange={setMode}
+          />
+        }
+      />
       <div className="relative">
-        {/* Connector: from the centre of the first column to the centre of the last, at icon height (card padding 24 + half icon 24). */}
-        <m.span
-          aria-hidden="true"
-          className="absolute inset-x-[12.5%] top-12 hidden h-0.5 origin-left rounded-full bg-linear-to-r from-artery via-brand to-artery lg:block rtl:origin-right"
-          initial={{ scaleX: 0 }}
-          whileInView={{ scaleX: 1 }}
-          viewport={{ once: true, amount: 0.3 }}
-          transition={{ duration: 1.1, delay: 0.15, ease: [0.65, 0, 0.35, 1] }}
-        />
-        <Stagger as="ol" gap={CARD_GAP} className="relative grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {t.home.how.steps.map((step, index) => (
-            <StaggerItem as="li" key={step.title}>
-              <Card interactive className="flex h-full flex-col gap-4">
-                <div className="flex items-center justify-between">
-                  <span className="flex size-12 items-center justify-center rounded-md bg-blush text-brand">
-                    <Icon name={ICONS[index] ?? "drop"} size={24} />
-                  </span>
-                  <span className="text-h3 font-extrabold text-brand/75" aria-hidden="true">
-                    {formatNumber(index + 1, lang, { minimumIntegerDigits: lang === "en" ? 2 : 1 })}
-                  </span>
-                </div>
-                <h3 className="text-lg font-semibold text-ink">{step.title}</h3>
-                <p className="text-muted">{step.text}</p>
-              </Card>
-            </StaggerItem>
-          ))}
-        </Stagger>
+        {/* ECG connector above the cards: a heartbeat over each step, then a dot travels along it. */}
+        <PulseLine beats={STEP_BEATS} className="mb-3 hidden lg:block" />
+        <AnimatePresence mode="wait" initial={false}>
+          <m.ol
+            key={mode}
+            className="relative grid gap-6 sm:grid-cols-2 lg:grid-cols-4"
+            variants={list}
+            initial="hidden"
+            whileInView="shown"
+            exit="exit"
+            viewport={{ once: true, amount: 0.2 }}
+          >
+            {steps.map((step, index) => (
+              <m.li key={step.title} variants={item}>
+                <Card interactive className="flex h-full flex-col gap-4">
+                  <div className="flex items-start justify-between">
+                    <span className="flex size-12 items-center justify-center rounded-md bg-blush text-brand">
+                      <Icon name={ICONS[mode][index] ?? "drop"} size={24} />
+                    </span>
+                    <span className="text-outline text-[3.25rem] leading-none font-extrabold" aria-hidden="true">
+                      {formatNumber(index + 1, lang, { minimumIntegerDigits: lang === "en" ? 2 : 1 })}
+                    </span>
+                  </div>
+                  <h3 className="text-lg font-semibold text-ink">{step.title}</h3>
+                  <p className="text-muted">{step.text}</p>
+                </Card>
+              </m.li>
+            ))}
+          </m.ol>
+        </AnimatePresence>
       </div>
     </Section>
   );

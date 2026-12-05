@@ -15,10 +15,16 @@ from rest_framework.views import APIView
 
 from apps.accounts.permissions import HasJobsToken, IsPublic, IsStaff
 
+from .compatibility import red_cell_table
 from .dashboards import staff_today
 from .jobs import run_daily
 from .selectors import database_is_up
-from .serializers import DailyJobsResultSerializer, HealthSerializer, PublicStatsSerializer
+from .serializers import (
+    CompatibilityTableSerializer,
+    DailyJobsResultSerializer,
+    HealthSerializer,
+    PublicStatsSerializer,
+)
 from .stats import public_stats
 
 
@@ -68,3 +74,20 @@ class StaffTodayView(APIView):
     def get(self, request: Request) -> Response:
         """Counts and short lists for the staff home screen."""
         return Response(staff_today(today=timezone.localdate()))
+
+
+class CompatibilityView(APIView):
+    """GET /api/compatibility/ — the red-cell ABO/Rh table for the public home page widget.
+
+    Single source of truth: the same rule the inventory and outreach use
+    (core/compatibility.py). Static, so browsers and CDNs may cache it for a day.
+    """
+
+    permission_classes = [IsPublic]
+
+    @extend_schema(responses={200: CompatibilityTableSerializer}, tags=["platform"])
+    def get(self, request: Request) -> Response:
+        """Return, for each group, who it can receive red cells from and give them to."""
+        response = Response(red_cell_table())
+        response["Cache-Control"] = "public, max-age=86400"
+        return response

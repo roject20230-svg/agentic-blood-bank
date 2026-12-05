@@ -1,5 +1,7 @@
 /**
  * Filters stored in the URL (?type=mobile&when=today&gov=cairo&q=nasr),
+ * plus an optional ?group=O- from the home quick-start card (kept while the
+ * other filters change; places themselves accept every group),
  * so a filtered view can be shared, bookmarked, and survives the language switch.
  */
 import { useCallback, useMemo } from "react";
@@ -36,9 +38,11 @@ export function usePlaceFilters(): [PlaceFilters, (patch: Partial<PlaceFilters>)
       if (next.when !== DEFAULT_FILTERS.when) query.set("when", next.when);
       if (next.governorate) query.set("gov", next.governorate);
       if (next.query) query.set("q", next.query);
+      const group = params.get("group");
+      if (group) query.set("group", group);
       setParams(query, { replace: true });
     },
-    [filters, setParams],
+    [filters, params, setParams],
   );
 
   const clear = useCallback(() => setParams(new URLSearchParams(), { replace: true }), [setParams]);

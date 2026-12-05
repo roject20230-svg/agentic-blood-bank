@@ -11,3 +11,8 @@ export function usePublicStats() {
 export function useBloodNeeds() {
   return useQuery({ queryKey: ["home", "needs"], queryFn: homeApi.needs, staleTime: FIVE_MINUTES });
 }
+
+/** The compatibility table never changes while the page is open. */
+export function useCompatibilityTable() {
+  return useQuery({ queryKey: ["home", "compatibility"], queryFn: homeApi.compatibility, staleTime: Infinity });
+}

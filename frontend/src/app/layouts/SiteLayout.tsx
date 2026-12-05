@@ -11,6 +11,8 @@ import { Link, Outlet, ScrollRestoration, useLocation } from "react-router-dom";
 import { useRoutePath } from "@/app/paths";
 import { Footer, Logo, Navbar, Skeleton, SkeletonText, usePageEnter, type FooterColumn, type NavItem } from "@/design-system";
 import { interpolate, useI18n } from "@/i18n";
+import { AnnouncementBar } from "./AnnouncementBar";
+import { BackToTop } from "./BackToTop";
 import { HeaderActions } from "./HeaderActions";
 import { LanguageSwitch } from "./LanguageSwitch";
 
@@ -66,6 +68,8 @@ export function SiteLayout() {
         {t.a11y.skipToContent}
       </a>
 
+      <AnnouncementBar />
+
       <Navbar
         brand={
           <Link to={to("home")} className="rounded-sm">
@@ -98,6 +102,7 @@ export function SiteLayout() {
         columns={columns}
         bottom={interpolate(t.footer.rights, { year: new Date().getFullYear() })}
       />
+      <BackToTop />
       <ScrollRestoration />
     </div>
   );

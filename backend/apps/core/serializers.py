@@ -23,3 +23,11 @@ class PublicStatsSerializer(serializers.Serializer):
     units_this_year = serializers.IntegerField()
     mobile_units = serializers.IntegerField()
     hospitals = serializers.IntegerField()
+
+
+class CompatibilityTableSerializer(serializers.Serializer):
+    """Body of GET /api/compatibility/ (red-cell rule, from core/compatibility.py)."""
+
+    groups = serializers.ListField(child=serializers.CharField())
+    receive_from = serializers.DictField(child=serializers.ListField(child=serializers.CharField()))
+    give_to = serializers.DictField(child=serializers.ListField(child=serializers.CharField()))
