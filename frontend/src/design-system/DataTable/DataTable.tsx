@@ -105,7 +105,7 @@ export function DataTable<T>({
           />
         </div>
       ) : (
-        <div className="relative overflow-x-auto">
+        <div className="relative overflow-x-auto" tabIndex={0} role="region" aria-label={caption}>
           <table className="w-full min-w-[40rem] border-collapse text-sm" aria-busy={isLoading || undefined}>
             <caption className="sr-only">{caption}</caption>
             <thead className="bg-page text-start text-xs font-bold tracking-wide text-muted">

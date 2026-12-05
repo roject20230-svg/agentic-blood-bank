@@ -2,6 +2,7 @@
 import { useState, type ReactNode } from "react";
 import { PageHeading } from "@/app/dashboard/PageHeading";
 import {
+  Code,
   Badge,
   BloodGroupTag,
   Button,
@@ -32,7 +33,7 @@ export function RequestsPage() {
   const code = state.get("code") || null;
 
   const columns: Column<HospitalRequestRow>[] = [
-    { key: "code", header: s.columns.code, render: (r) => <span className="font-semibold" dir="ltr">{r.code}</span> },
+    { key: "code", header: s.columns.code, render: (r) => <Code>{r.code}</Code> },
     { key: "hospital", header: s.columns.hospital, render: (r) => r.hospital[lang] },
     { key: "need", header: s.columns.need, render: (r) => <NeedCell units={r.units} group={r.blood_group} component={r.component} /> },
     { key: "urgency", header: s.columns.urgency, render: (r) => <UrgencyBadge urgency={r.urgency} /> },

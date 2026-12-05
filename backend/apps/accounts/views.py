@@ -60,6 +60,8 @@ class LoginView(_AuthThrottledView):
 class RefreshView(_AuthThrottledView):
     """Swap a refresh token for a new pair (the old refresh token is blacklisted)."""
 
+    throttle_scope = "token_refresh"
+
     @extend_schema(request=RefreshInputSerializer, responses={200: TokenPairSerializer}, tags=["auth"])
     def post(self, request: Request) -> Response:
         """Return a new access + refresh token."""

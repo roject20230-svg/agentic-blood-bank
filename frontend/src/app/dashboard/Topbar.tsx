@@ -3,7 +3,7 @@
  * language switch (keeps the same page) and the avatar menu.
  */
 import { useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Icon, Input } from "@/design-system";
 import { useSessionUser } from "@/features/auth/session";
 import { useI18n } from "@/i18n";
@@ -45,7 +45,11 @@ export function Topbar({ onOpenMenu, menuOpen, menuId }: TopbarProps) {
         <Icon name="menu" size={22} />
       </button>
       {canSearchDonors ? (
-        <form role="search" onSubmit={onSearch} className="max-w-md flex-1">
+        <>
+        <Link to={dash(STAFF_PATHS.donors)} aria-label={t.dashboard.topbar.search} className="rounded-sm p-2 text-ink hover:bg-blush sm:hidden">
+          <Icon name="search" size={22} />
+        </Link>
+        <form role="search" onSubmit={onSearch} className="hidden max-w-md flex-1 sm:block">
           <label className="sr-only" htmlFor="topbar-search">
             {t.dashboard.topbar.search}
           </label>
@@ -58,9 +62,11 @@ export function Topbar({ onOpenMenu, menuOpen, menuId }: TopbarProps) {
             onChange={(event) => setQuery(event.target.value)}
           />
         </form>
+        </>
       ) : (
         <div className="flex-1" />
       )}
+      {canSearchDonors && <div className="flex-1 sm:hidden" />}
       <div className="ms-auto flex items-center gap-2">
         <LanguageSwitch className="hidden sm:inline-flex" />
         <NotificationBell />

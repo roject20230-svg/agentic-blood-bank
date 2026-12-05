@@ -109,3 +109,12 @@ def test_cannot_log_out_someone_elses_session(api_client, make_user, auth_client
 
     res = client.post(reverse("logout"), {"refresh": victim_refresh}, format="json")
     assert res.status_code == 403
+
+
+def test_refresh_has_its_own_rate_limit_so_busy_sessions_survive(api_client, make_user):
+    make_user(username="sara")
+    refresh = _login(api_client, "sara").json()["refresh"]
+    for _ in range(15):  # more than the 10/min login limit
+        res = api_client.post(reverse("token-refresh"), {"refresh": refresh}, format="json")
+        assert res.status_code == 200
+        refresh = res.json()["refresh"]

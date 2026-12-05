@@ -1,11 +1,10 @@
 /**
  * S-01 hero (Figma 1440 frame): 88/104px vertical padding, min-height 700,
  * two columns 48px apart. Start: eyebrow, H1, lead, calls to action, trust
- * points. End: the red-cell cluster on a soft pink radial glow, with two glass
+ * points. End: red blood cells (3D on capable devices, see hero3d/) on a soft pink radial glow, with two glass
  * cards ON the image ("Blood needed now", hospital emergency). On phones the
  * cards flow under the image so nothing covers the picture.
  */
-import { images } from "@/assets/images";
 import { useRoutePath } from "@/app/paths";
 import {
   BloodGroupTag,
@@ -13,13 +12,13 @@ import {
   Card,
   FloatingDecor,
   Icon,
-  Picture,
   Section,
   Skeleton,
   type IconName,
 } from "@/design-system";
 import { useI18n } from "@/i18n";
 import { useBloodNeeds } from "../hooks/useHomeData";
+import { HeroCells } from "./hero3d/HeroCells";
 
 const TRUST: readonly { icon: IconName; key: "tested" | "official" | "messages" }[] = [
   { icon: "shield-check", key: "tested" },
@@ -124,15 +123,9 @@ export function Hero() {
 
       <div className="relative mx-auto flex w-full max-w-[34rem] flex-col items-center gap-4 sm:block sm:aspect-square">
         <div aria-hidden="true" className="absolute inset-[4%] rounded-full bg-glow max-sm:hidden" />
-        <div className="animate-enter relative z-0 flex justify-center sm:absolute sm:inset-0 sm:items-center">
-          <Picture
-            image={images.cellCluster}
-            alt={t.home.heroImageAlt}
-            sizes="(min-width: 640px) 291px, 240px"
-            priority
-            className="w-60 drop-shadow-2xl sm:w-[62%] sm:max-w-[291px]"
-            wrapperClassName="contents"
-          />
+        {/* No entrance fade here: on phones this image is the LCP element (preloaded in index.html). */}
+        <div className="relative z-0 flex justify-center sm:absolute sm:inset-0">
+          <HeroCells alt={t.home.heroImageAlt} />
         </div>
         <div className="animate-enter relative z-10 w-full sm:absolute sm:start-0 sm:top-[6%] sm:w-auto" style={enterDelay(200)}>
           <NeedCard />

@@ -33,8 +33,8 @@ export const places = {
     upcoming: "Upcoming",
     closed: "Closed now",
   },
-  everyDay: "Every day {from}–{to}",
-  schedule: "{date} · {from}–{to}",
+  everyDay: "Every day {hours}",
+  schedule: "{date} · {hours}",
   code: "Van code",
   view: {
     label: "View",

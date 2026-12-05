@@ -49,7 +49,6 @@ export function UserMenu() {
       <button
         ref={buttonRef}
         type="button"
-        aria-label={t.dashboard.topbar.account}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={menuId}
@@ -59,10 +58,11 @@ export function UserMenu() {
         <span className="flex size-9 items-center justify-center rounded-full bg-brand text-sm font-bold text-surface" aria-hidden="true">
           {initials}
         </span>
-        <span className="hidden text-start leading-tight md:block">
+        <span className="sr-only md:not-sr-only md:block md:text-start md:leading-tight">
           <span className="block text-sm font-semibold text-ink">{user.first_name || user.username}</span>
           <span className="block text-xs text-muted">{t.dashboard.roles[user.role]}</span>
         </span>
+        <span className="sr-only">{t.dashboard.topbar.account}</span>
       </button>
       <AnimatePresence>
         {open && (

@@ -98,7 +98,7 @@ export function UrgentStatusPage() {
                     {s.live}
                   </Badge>
                   <div className="flex items-center gap-2 text-sm text-muted">
-                    <span aria-live="polite">{interpolate(s.updated, { time: formatRelative(data.updated_at, lang, now) })}</span>
+                    <span aria-live="polite">{interpolate(s.updated, { time: formatRelative(new Date(status.dataUpdatedAt), lang, now) })}</span>
                     <button
                       type="button"
                       onClick={() => status.refetch()}

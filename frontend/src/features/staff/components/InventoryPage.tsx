@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { PageHeading } from "@/app/dashboard/PageHeading";
 import { unitLabelPath, useDashPath } from "@/app/dashboard/paths";
 import {
+  Code,
   BLOOD_GROUPS,
   BloodGroupTag,
   Button,
@@ -42,7 +43,7 @@ export function InventoryPage() {
   const [target, setTarget] = useState<BloodUnit | null>(null);
 
   const columns: Column<BloodUnit>[] = [
-    { key: "unit", header: s.columns.unit, sortKey: "unit_number", render: (u) => <span className="font-semibold" dir="ltr">{u.unit_number}</span> },
+    { key: "unit", header: s.columns.unit, sortKey: "unit_number", render: (u) => <Code>{u.unit_number}</Code> },
     { key: "group", header: s.columns.group, sortKey: "blood_group", render: (u) => <BloodGroupTag group={u.blood_group} size="sm" /> },
     { key: "component", header: s.columns.component, render: (u) => c.components[u.component] },
     { key: "collected", header: s.columns.collected, sortKey: "collected_on", render: (u) => shortDate(u.collected_on, lang) },

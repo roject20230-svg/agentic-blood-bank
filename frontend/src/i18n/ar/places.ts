@@ -36,8 +36,8 @@ export const places: DeepStrings<typeof en> = {
     upcoming: "قريبًا",
     closed: "مغلق الآن",
   },
-  everyDay: "يوميًا {from}–{to}",
-  schedule: "{date} · {from}–{to}",
+  everyDay: "يوميًا {hours}",
+  schedule: "{date} · {hours}",
   code: "رمز العربة",
   view: {
     label: "طريقة العرض",

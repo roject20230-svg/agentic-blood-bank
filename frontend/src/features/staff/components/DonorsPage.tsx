@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { PageHeading } from "@/app/dashboard/PageHeading";
 import { STAFF_PATHS, useDashPath } from "@/app/dashboard/paths";
 import {
+  Code,
   BLOOD_GROUPS,
   Badge,
   BloodGroupTag,
@@ -47,7 +48,7 @@ export function DonorsPage() {
   };
 
   const columns: Column<DonorRow>[] = [
-    { key: "code", header: s.columns.code, sortKey: "donor_code", render: (d) => <span className="font-semibold" dir="ltr">{d.donor_code}</span> },
+    { key: "code", header: s.columns.code, sortKey: "donor_code", render: (d) => <Code>{d.donor_code}</Code> },
     { key: "name", header: s.columns.name, render: (d) => d.full_name },
     { key: "group", header: s.columns.group, render: (d) => (d.blood_group ? <BloodGroupTag group={d.blood_group} size="sm" /> : t.dashboard.common.none) },
     { key: "gov", header: s.columns.governorate, render: (d) => governorateById(d.governorate)?.name[lang] ?? d.governorate },

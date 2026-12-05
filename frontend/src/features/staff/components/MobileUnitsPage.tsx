@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { PageHeading } from "@/app/dashboard/PageHeading";
 import {
+  Code,
   Badge,
   Button,
   Checkbox,
@@ -64,7 +65,7 @@ function UnitsTab() {
   const verifyUrl = (code: string) => `${window.location.origin}/ar/verify-a-van?code=${code}`;
 
   const columns: Column<MobileUnit>[] = [
-    { key: "code", header: s.code, render: (u) => <span className="font-semibold" dir="ltr">{u.code}</span> },
+    { key: "code", header: s.code, render: (u) => <Code>{u.code}</Code> },
     { key: "plate", header: s.plate, render: (u) => <span dir="rtl">{u.plate}</span> },
     { key: "leader", header: t.van.verified.team, render: (u) => (lang === "ar" ? u.team_leader_ar : u.team_leader_en) },
     { key: "valid", header: s.validUntil, render: (u) => shortDate(u.registration_valid_until, lang) },
@@ -180,7 +181,7 @@ function ScheduleTab() {
 
   const columns: Column<UnitVisit>[] = [
     { key: "date", header: s.date, render: (v) => shortDate(v.date, lang) },
-    { key: "van", header: s.van, render: (v) => <span className="font-semibold" dir="ltr">{v.unit}</span> },
+    { key: "van", header: s.van, render: (v) => <Code>{v.unit}</Code> },
     { key: "place", header: s.place, render: (v) => <span>{lang === "ar" ? v.name_ar : v.name_en}<span className="block text-xs text-muted">{lang === "ar" ? v.address_ar : v.address_en}</span></span> },
     { key: "hours", header: s.hours, render: (v) => <span dir="ltr">{v.opens.slice(0, 5)}–{v.closes.slice(0, 5)}</span> },
     { key: "gov", header: s.governorate, render: (v) => governorateById(v.governorate)?.name[lang] ?? v.governorate },
@@ -305,7 +306,7 @@ function ReportsTab() {
   const [pending, setPending] = useState<{ report: VanReport; status: "reviewed" | "dismissed" } | null>(null);
 
   const columns: Column<VanReport>[] = [
-    { key: "ref", header: s.reference, render: (r) => <span className="font-semibold" dir="ltr">{r.reference}</span> },
+    { key: "ref", header: s.reference, render: (r) => <Code>{r.reference}</Code> },
     { key: "code", header: s.code, render: (r) => <span dir="ltr">{r.reported_code || t.dashboard.common.none}</span> },
     { key: "location", header: s.location, render: (r) => r.location },
     { key: "details", header: s.details, className: "max-w-xs", render: (r) => <span className="line-clamp-2">{r.details}</span> },

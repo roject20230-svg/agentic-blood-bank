@@ -2,7 +2,7 @@
 import { m } from "motion/react";
 import type { ReactNode } from "react";
 import { Button, Icon } from "@/design-system";
-import { interpolate, useI18n } from "@/i18n";
+import { interpolate, timeRange, useI18n } from "@/i18n";
 import { formatDate } from "@/lib/dates";
 import type { VanVerification } from "../types";
 
@@ -88,8 +88,7 @@ export function VanResult({ result, onReport }: VanResultProps) {
             <Row label={v.verified.schedule}>
               {interpolate(t.places.schedule, {
                 date: formatDate(visit.date ?? new Date(), lang),
-                from: visit.opens,
-                to: visit.closes,
+                hours: timeRange(visit.opens, visit.closes),
               })}
             </Row>
           </>

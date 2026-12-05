@@ -146,6 +146,9 @@ REST_FRAMEWORK = {
         "anon": "60/min",
         "user": "300/min",
         "auth": "10/min",
+        # Token refresh happens on every reload/tab; it only accepts a valid refresh token,
+        # so it gets its own, higher limit (sharing "auth" logged busy staff out).
+        "token_refresh": "60/min",
         # Public forms that create rows (donor sign-up, van reports, urgent requests): anti-spam.
         "public_forms": "30/hour",
     },

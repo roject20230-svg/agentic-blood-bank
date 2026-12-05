@@ -66,7 +66,7 @@ export function WhereToDonatePage() {
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
           <div className={cn(view === "map" && "hidden lg:block")}>
             {query.isPending ? (
-              <div className="grid gap-4 sm:grid-cols-2" role="status" aria-busy="true" aria-label={t.a11y.loading}>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2" role="status" aria-busy="true" aria-label={t.a11y.loading}>
                 {[0, 1, 2, 3].map((key) => (
                   <Skeleton key={key} className="h-52" />
                 ))}
@@ -80,7 +80,7 @@ export function WhereToDonatePage() {
                 </Button>
               </div>
             ) : (
-              <Stagger as="ul" className="grid gap-4 sm:grid-cols-2" key={places.map((p) => p.id).join()}>
+              <Stagger as="ul" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2" key={places.map((p) => p.id).join()}>
                 {places.map((place) => (
                   <StaggerItem as="li" key={place.id}>
                     <PlaceCard place={place} selected={place.id === selectedId} onShowOnMap={showOnMap} headingLevel="h2" />

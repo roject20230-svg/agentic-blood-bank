@@ -48,7 +48,7 @@ export function Sidebar({ items, collapsed, onToggleCollapsed, onNavigate, layou
                     cn(
                       "relative flex h-11 items-center gap-3 rounded-sm px-3 text-nav transition-colors duration-150",
                       collapsed && "justify-center px-0",
-                      isActive ? "bg-blush font-bold text-brand" : "font-medium text-ink hover:bg-page hover:text-brand",
+                      isActive ? "bg-blush font-bold text-brand-deep" : "font-medium text-ink hover:bg-page hover:text-brand",
                     )
                   }
                 >

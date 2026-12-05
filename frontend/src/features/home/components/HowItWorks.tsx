@@ -17,8 +17,8 @@ export function HowItWorks() {
                 <span className="flex size-12 items-center justify-center rounded-md bg-blush text-brand">
                   <Icon name={ICONS[index] ?? "drop"} size={24} />
                 </span>
-                <span className="text-h3 font-extrabold text-artery" aria-hidden="true">
-                  {formatNumber(index + 1, lang, { minimumIntegerDigits: 2 })}
+                <span className="text-h3 font-extrabold text-brand/75" aria-hidden="true">
+                  {formatNumber(index + 1, lang, { minimumIntegerDigits: lang === "en" ? 2 : 1 })}
                 </span>
               </div>
               <h3 className="text-lg font-semibold text-ink">{step.title}</h3>

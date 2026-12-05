@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { PageHeading } from "@/app/dashboard/PageHeading";
 import { STAFF_PATHS, useDashPath } from "@/app/dashboard/paths";
-import { Button, ConfirmDialog, DataTable, SegmentedControl, useToast, type Column } from "@/design-system";
+import { Button, Code, ConfirmDialog, DataTable, SegmentedControl, useToast, type Column } from "@/design-system";
 import { interpolate, useI18n } from "@/i18n";
 import { apiErrorText } from "@/lib/apiErrorText";
 import { useUrlState } from "@/lib/useUrlState";
@@ -25,7 +25,7 @@ export function UrgentPage() {
   const [pending, setPending] = useState<{ kind: "verify" | "reject"; row: UrgentStaffRow } | null>(null);
 
   const columns: Column<UrgentStaffRow>[] = [
-    { key: "code", header: s.columns.code, render: (r) => <span className="font-semibold" dir="ltr">{r.code}</span> },
+    { key: "code", header: s.columns.code, render: (r) => <Code>{r.code}</Code> },
     { key: "hospital", header: s.columns.hospital, render: (r) => <span>{r.hospital[lang]}<span className="block text-xs text-muted">{r.ward}</span></span> },
     { key: "need", header: s.columns.need, render: (r) => <span className="flex flex-col gap-1"><NeedCell units={r.units} group={r.blood_group} component={r.component} /><UrgencyBadge urgency={r.urgency} /></span> },
     { key: "needed", header: s.columns.neededBy, render: (r) => dateTime(r.needed_by, lang) },
