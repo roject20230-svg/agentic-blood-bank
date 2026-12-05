@@ -38,7 +38,12 @@ function buildUrl(path: string, query?: RequestOptions["query"]): string {
 }
 
 async function send(method: Method, path: string, options: RequestOptions): Promise<Response> {
-  const headers: Record<string, string> = { Accept: "application/json" };
+  // The page language (set on <html> by I18nProvider): Django then returns any
+  // server-written message (e.g. password policy) in Arabic or English to match.
+  const headers: Record<string, string> = {
+    Accept: "application/json",
+    "Accept-Language": document.documentElement.lang || "ar",
+  };
   if (options.body !== undefined) headers["Content-Type"] = "application/json";
   const access = options.auth === false ? null : tokenStore.getAccess();
   if (access) headers.Authorization = `Bearer ${access}`;

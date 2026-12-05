@@ -1,5 +1,5 @@
 /**
- * Home page data. Planned public endpoints (Phase 3, no personal data):
+ * Home page data. Public endpoints (no personal data):
  * GET /api/stats/public/ and GET /api/stock/needs/.
  */
 import type { BloodGroup, BloodStatus } from "@/design-system";

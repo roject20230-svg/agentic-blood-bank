@@ -1,5 +1,5 @@
 /**
- * Eligibility API. http -> POST /api/eligibility/check/ (Phase 3); mock -> the
+ * Eligibility API. http -> POST /api/eligibility/check/; mock -> the
  * same pure rules locally. Anonymous: answers are not stored.
  */
 import { apiClient } from "@/lib/api";

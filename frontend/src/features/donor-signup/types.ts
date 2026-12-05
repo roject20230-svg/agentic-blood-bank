@@ -1,7 +1,7 @@
 /**
  * Donor registration contract (S-03; FR-07 one donor per national ID,
  * FR-10 channel choice, FR-11 messaging consent). Matches the planned
- * POST /api/donors/register/ endpoint (Phase 3).
+ * POST /api/donors/register/ endpoint.
  */
 import type { BloodGroup } from "@/design-system";
 

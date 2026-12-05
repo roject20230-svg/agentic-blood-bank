@@ -53,9 +53,9 @@ export function EligibilityResultView({ result, onRestart }: EligibilityResultVi
         {title}
       </h2>
       <p className="max-w-xl text-lead text-muted">{text}</p>
-      {result.nextEligibleDate && (
+      {result.next_eligible_date && (
         <p className="rounded-full bg-gold-soft px-4 py-2 font-semibold text-gold-strong">
-          {interpolate(r.nextDate, { date: formatDate(result.nextEligibleDate, lang, { year: "numeric" }) })}
+          {interpolate(r.nextDate, { date: formatDate(result.next_eligible_date, lang, { year: "numeric" }) })}
         </p>
       )}
       {result.reasons.length > 0 && (

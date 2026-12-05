@@ -1,7 +1,74 @@
-"""Donor models are built in Sprint 1 (BE-03): Donor, consent, channels, eligibility.
+"""Donors and their donations (FR-07 one donor per national ID, FR-10 channel, FR-11 consent).
 
-Rules already decided (Chapter 2):
-- one donor per national ID (FR-07) — store it encrypted, never show it in lists;
-- channels: WhatsApp / e-mail, with consent on/off (FR-10, FR-11);
-- next eligible date is calculated from the last donation.
+The national ID is never stored in clear text: `national_id_encrypted` holds the
+ciphertext, `national_id_hash` (keyed HMAC) enforces uniqueness, and only the
+last 4 digits are kept readable for staff screens.
 """
+from __future__ import annotations
+
+from django.conf import settings
+from django.db import models
+from django.db.models import Q
+
+from apps.core.models import TimeStampedModel
+from apps.core.reference import GOVERNORATES, BloodGroup
+
+
+class Donor(TimeStampedModel):
+    """The donor profile attached to a user account with role "donor"."""
+
+    class Channel(models.TextChoices):
+        """How the donor wants to be contacted (FR-10)."""
+
+        WHATSAPP = "whatsapp", "WhatsApp"
+        EMAIL = "email", "Email"
+
+    class Sex(models.TextChoices):
+        MALE = "male", "Male"
+        FEMALE = "female", "Female"
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="donor_profile")
+    donor_code = models.CharField(max_length=12, unique=True)
+    national_id_encrypted = models.TextField()
+    national_id_hash = models.CharField(max_length=64, unique=True)  # FR-07
+    national_id_last4 = models.CharField(max_length=4)
+    birth_date = models.DateField()
+    sex = models.CharField(max_length=6, choices=Sex.choices)
+    governorate = models.CharField(max_length=30, choices=GOVERNORATES, db_index=True)
+    blood_group = models.CharField(max_length=3, choices=BloodGroup.choices, blank=True, db_index=True)
+    channel = models.CharField(max_length=10, choices=Channel.choices, default=Channel.WHATSAPP)
+    consent_messages = models.BooleanField(default=False)
+    consent_updated_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [
+            # Consent must always have a timestamp, so we can prove when it was given (FR-11).
+            models.CheckConstraint(
+                condition=Q(consent_messages=False) | Q(consent_updated_at__isnull=False),
+                name="donor_consent_has_timestamp",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return self.donor_code
+
+    @property
+    def masked_national_id(self) -> str:
+        """What staff may see: "••••••••••1234"."""
+        return f"{'•' * 10}{self.national_id_last4}"
+
+
+class Donation(TimeStampedModel):
+    """One whole-blood donation by a donor (history, next eligible date, public stats)."""
+
+    donor = models.ForeignKey(Donor, on_delete=models.PROTECT, related_name="donations")
+    donated_on = models.DateField(db_index=True)
+    place_label = models.CharField(max_length=120)
+    volume_ml = models.PositiveSmallIntegerField(default=450)
+
+    class Meta:
+        ordering = ["-donated_on"]
+
+    def __str__(self) -> str:
+        return f"{self.donor.donor_code} on {self.donated_on}"

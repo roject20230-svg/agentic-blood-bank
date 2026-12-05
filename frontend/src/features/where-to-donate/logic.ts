@@ -25,7 +25,7 @@ export function placeStatus(place: Place, now: Date = new Date()): PlaceStatus {
 /** True when the place matches every active filter. */
 export function matchesFilters(place: Place, filters: PlaceFilters, lang: Lang, now: Date = new Date()): boolean {
   if (filters.type !== "all" && place.kind !== filters.type) return false;
-  if (filters.governorate && place.governorateId !== filters.governorate) return false;
+  if (filters.governorate && place.governorate !== filters.governorate) return false;
 
   const today = toIsoDay(now);
   if (place.date !== null) {

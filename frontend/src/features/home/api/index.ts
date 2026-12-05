@@ -1,4 +1,4 @@
-/** Home API: public stats and current blood needs (mock until Phase 3). */
+/** Home API: public stats and current blood needs (or mock). */
 import { apiClient } from "@/lib/api";
 import { env } from "@/lib/env";
 import { mockRespond } from "@/lib/mock";

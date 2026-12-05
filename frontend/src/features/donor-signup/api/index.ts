@@ -1,5 +1,5 @@
 /**
- * Donor registration API. http -> POST /api/donors/register/ (Phase 3).
+ * Donor registration API. http -> POST /api/donors/register/.
  * mock -> simulates the duplicate national ID rule (FR-07): any ID ending in
  * 0000 is "already registered", and the username "donor" is taken.
  */

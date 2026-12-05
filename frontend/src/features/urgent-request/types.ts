@@ -1,7 +1,7 @@
 /**
  * Urgent blood request contract (S-08 form, S-09 live status; FR-45 submit,
  * FR-46 staff verification before any alert, FR-47 tracking code, FR-48 live status).
- * Planned endpoints: GET /api/hospitals/, POST /api/urgent-requests/,
+ * Endpoints: GET /api/hospitals/, POST /api/urgent-requests/,
  * GET /api/urgent-requests/{code}/status/.
  */
 import type { BloodGroup } from "@/design-system";

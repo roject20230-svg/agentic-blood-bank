@@ -53,4 +53,5 @@ jobs:
         with:
           node-version: "22"
       - run: npm install
+      - run: npm test        # Vitest: eligibility rules, validators, place logic
       - run: npm run build

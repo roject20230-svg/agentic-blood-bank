@@ -6,6 +6,8 @@ here; see services.py. Endpoints:
     POST /api/auth/login/    -> tokens + profile           (public, throttled)
     POST /api/auth/refresh/  -> new rotated tokens          (public, throttled)
     POST /api/auth/logout/   -> blacklist refresh token     (logged in)
+    POST /api/auth/password-reset/          -> always 204       (public, throttled)
+    POST /api/auth/password-reset/confirm/  -> new password     (public, throttled)
     GET/PATCH /api/me/       -> own profile                 (logged in)
 """
 from __future__ import annotations
@@ -25,10 +27,12 @@ from .serializers import (
     LoginSerializer,
     MeSerializer,
     MeUpdateSerializer,
+    PasswordResetConfirmSerializer,
+    PasswordResetRequestSerializer,
     RefreshInputSerializer,
     TokenPairSerializer,
 )
-from .services import AuthService, ProfileService
+from .services import AuthService, PasswordResetService, ProfileService
 
 
 class _AuthThrottledView(APIView):
@@ -63,6 +67,29 @@ class RefreshView(_AuthThrottledView):
         payload.is_valid(raise_exception=True)
         pair = AuthService().refresh(refresh_token=payload.validated_data["refresh"])
         return Response({"access": pair.access, "refresh": pair.refresh})
+
+
+class PasswordResetRequestView(_AuthThrottledView):
+    """S-05: email a reset link. Same answer whether or not the email exists."""
+
+    @extend_schema(request=PasswordResetRequestSerializer, responses={204: None}, tags=["auth"])
+    def post(self, request: Request) -> Response:
+        payload = PasswordResetRequestSerializer(data=request.data)
+        payload.is_valid(raise_exception=True)
+        PasswordResetService().request_reset(email=payload.validated_data["email"])
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class PasswordResetConfirmView(_AuthThrottledView):
+    """Set a new password from the emailed link."""
+
+    @extend_schema(request=PasswordResetConfirmSerializer, responses={204: None}, tags=["auth"])
+    def post(self, request: Request) -> Response:
+        payload = PasswordResetConfirmSerializer(data=request.data)
+        payload.is_valid(raise_exception=True)
+        data = payload.validated_data
+        PasswordResetService().confirm(uid=data["uid"], token=data["token"], new_password=data["password"])
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class LogoutView(APIView):

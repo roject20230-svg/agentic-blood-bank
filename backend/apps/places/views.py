@@ -1,0 +1,127 @@
+"""Places endpoints (S-06, S-07; FR-41–44).
+
+    GET   /api/places/                  public: centre + upcoming mobile visits
+    GET   /api/mobile-units/verify/     public: is this van official? (?code=BB-MU-014)
+    POST  /api/van-reports/             public, throttled: report an unregistered van
+    GET   /api/van-reports/             staff: review queue
+    PATCH /api/van-reports/<id>/        staff: mark reviewed / dismissed
+"""
+from __future__ import annotations
+
+from django.shortcuts import get_object_or_404
+from django.utils import timezone
+from drf_spectacular.utils import OpenApiParameter, extend_schema
+from rest_framework import generics, status
+from rest_framework.request import Request
+from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
+from rest_framework.views import APIView
+
+from apps.accounts.permissions import IsPublic, IsStaff
+
+from . import selectors
+from .models import VanReport
+from .serializers import (
+    PlaceSerializer,
+    VanReportCreateSerializer,
+    VanReportReceiptSerializer,
+    VanReportReviewSerializer,
+    VanReportSerializer,
+    VerificationSerializer,
+    VerifyQuerySerializer,
+)
+from .services import VanReportService
+
+
+class PlaceListView(APIView):
+    """All public donation places for the next 30 days (small, bounded list: not paginated)."""
+
+    permission_classes = [IsPublic]
+
+    @extend_schema(responses={200: PlaceSerializer(many=True)}, tags=["places"])
+    def get(self, request: Request) -> Response:
+        """Return the centre and scheduled visits."""
+        rows = selectors.place_list(today=timezone.localdate())
+        return Response(PlaceSerializer(rows, many=True).data)
+
+
+class UnitVerifyView(APIView):
+    """FR-41/42: say whether a van code belongs to an official, currently registered unit."""
+
+    permission_classes = [IsPublic]
+
+    @extend_schema(
+        parameters=[OpenApiParameter("code", str, required=True, description="Van code, e.g. BB-MU-014")],
+        responses={200: VerificationSerializer},
+        tags=["places"],
+    )
+    def get(self, request: Request) -> Response:
+        """Verified → unit details + next visit; otherwise `not_registered` (never a 404, so no guessing)."""
+        query = VerifyQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        code: str = query.validated_data["code"]
+        today = timezone.localdate()
+        unit = selectors.registered_unit(code=code, today=today)
+        if unit is None:
+            return Response({"status": "not_registered", "code": code, "van": None})
+        van = {
+            "code": unit.code,
+            "plate": unit.plate,
+            "team_leader": {"en": unit.team_leader_en, "ar": unit.team_leader_ar},
+            "valid_until": unit.registration_valid_until,
+            "next_visit": selectors.next_visit(unit=unit, today=today),
+        }
+        return Response(VerificationSerializer({"status": "verified", "code": code, "van": van}).data)
+
+
+class VanReportListCreateView(generics.ListAPIView):
+    """POST: public report (FR-43, throttled). GET: staff review queue (FR-44), paginated."""
+
+    serializer_class = VanReportSerializer
+    throttle_scope = "public_forms"
+
+    def get_permissions(self):  # type: ignore[no-untyped-def]
+        """Anyone may report; only staff may read reports."""
+        return [IsPublic()] if self.request.method == "POST" else [IsStaff()]
+
+    def get_throttles(self):  # type: ignore[no-untyped-def]
+        """Rate-limit only the public POST."""
+        return [ScopedRateThrottle()] if self.request.method == "POST" else super().get_throttles()
+
+    @extend_schema(request=VanReportCreateSerializer, responses={201: VanReportReceiptSerializer}, tags=["places"])
+    def post(self, request: Request) -> Response:
+        """Store the report and return its reference."""
+        payload = VanReportCreateSerializer(data=request.data)
+        payload.is_valid(raise_exception=True)
+        report = VanReportService().create(**payload.validated_data)
+        return Response({"reference": report.reference}, status=status.HTTP_201_CREATED)
+
+    @extend_schema(
+        parameters=[OpenApiParameter("status", str, enum=[s.value for s in VanReport.Status])],
+        responses={200: VanReportSerializer(many=True)},
+        tags=["places"],
+    )
+    def get(self, request: Request, *args: object, **kwargs: object) -> Response:
+        """Paginated reports, optionally filtered by ?status=new."""
+        return super().get(request, *args, **kwargs)
+
+    def get_queryset(self):  # type: ignore[no-untyped-def]
+        """Reports from the selector (filter + select_related live there)."""
+        return selectors.van_report_list(status=self.request.query_params.get("status"))
+
+
+class VanReportReviewView(APIView):
+    """FR-44: staff close a report."""
+
+    permission_classes = [IsStaff]
+
+    @extend_schema(request=VanReportReviewSerializer, responses={200: VanReportSerializer}, tags=["places"])
+    def patch(self, request: Request, pk: int) -> Response:
+        """Mark one report reviewed or dismissed, with an optional note."""
+        report = get_object_or_404(VanReport, pk=pk)
+        payload = VanReportReviewSerializer(data=request.data)
+        payload.is_valid(raise_exception=True)
+        updated = VanReportService(actor=request.user).review(  # type: ignore[arg-type]
+            report, status=payload.validated_data["status"], note=payload.validated_data["note"]
+        )
+        return Response(VanReportSerializer(updated).data)

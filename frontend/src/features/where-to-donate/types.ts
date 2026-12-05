@@ -1,6 +1,6 @@
 /**
  * Donation places (S-06): the main centre and the official mobile units' visits.
- * Field names mirror the planned API (GET /api/places/), see api/index.ts.
+ * Same shape as GET /api/places/ (backend: apps/places/selectors.PlaceRow).
  */
 import type { Localized } from "@/i18n";
 
@@ -13,7 +13,8 @@ export interface Place {
   code: string | null;
   name: Localized;
   address: Localized;
-  governorateId: string;
+  /** Governorate slug, e.g. "cairo". */
+  governorate: string;
   lat: number;
   lng: number;
   /** Opening time "HH:MM" (daily for the centre, on `date` for a mobile visit). */

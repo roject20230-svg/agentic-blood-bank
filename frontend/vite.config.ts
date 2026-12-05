@@ -2,7 +2,9 @@
  * Vite build config.
  * - `@/` points to `src/` so imports stay short and stable when files move.
  * - Every page is split by React.lazy in src/app/router.tsx.
+ * - `test`: Vitest runs the pure-logic unit tests (every `*.test.ts` under src) in Node.
  */
+/// <reference types="vitest/config" />
 import { fileURLToPath, URL } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
@@ -26,6 +28,10 @@ export default defineConfig({
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },
   server: { port: 5173 },
+  test: {
+    environment: "node",
+    include: ["src/**/*.test.ts"],
+  },
   build: {
     target: "es2022",
     rollupOptions: {

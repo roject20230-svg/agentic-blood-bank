@@ -1,6 +1,6 @@
 /**
  * Urgent request API (S-08/S-09).
- * http -> /api/hospitals/, /api/urgent-requests/ (Phase 3). mock -> src/mocks/urgentRequests.ts.
+ * http -> /api/hospitals/, /api/urgent-requests/. mock -> src/mocks/urgentRequests.ts.
  */
 import { apiClient } from "@/lib/api";
 import { env } from "@/lib/env";

@@ -59,6 +59,7 @@ INSTALLED_APPS = [
     "apps.blood_requests",
     "apps.notifications",
     "apps.ai_agents",
+    "apps.places",
 ]
 
 MIDDLEWARE = [
@@ -138,7 +139,13 @@ REST_FRAMEWORK = {
         "rest_framework.throttling.UserRateThrottle",
     ],
     # "auth" guards login/refresh against password guessing.
-    "DEFAULT_THROTTLE_RATES": {"anon": "60/min", "user": "300/min", "auth": "10/min"},
+    "DEFAULT_THROTTLE_RATES": {
+        "anon": "60/min",
+        "user": "300/min",
+        "auth": "10/min",
+        # Public forms that create rows (donor sign-up, van reports, urgent requests): anti-spam.
+        "public_forms": "30/hour",
+    },
     # One error shape for the whole API: {"error": {"code", "message", "details"}}.
     "EXCEPTION_HANDLER": "apps.core.exceptions.api_exception_handler",
 }
@@ -165,6 +172,19 @@ CELERY_TIMEZONE = TIME_ZONE
 
 # --- Integrations (read from env, never hard-coded) ---
 JOBS_TOKEN = os.environ.get("JOBS_TOKEN", "")
+# Fernet key for national IDs. Generate one with:
+#   python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+FIELD_ENCRYPTION_KEY = os.environ.get("FIELD_ENCRYPTION_KEY", "")
+
+# --- Email (password reset). Console in development; any SMTP/API provider in production. ---
+EMAIL_BACKEND = os.environ.get(
+    "EMAIL_BACKEND",
+    "django.core.mail.backends.console.EmailBackend" if DEBUG else "django.core.mail.backends.smtp.EmailBackend",
+)
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "no-reply@bloodbank.example")
+# Public website address, used to build links in emails (e.g. password reset).
+FRONTEND_URL = os.environ.get("FRONTEND_URL", "http://localhost:5173").rstrip("/")
+PASSWORD_RESET_TIMEOUT = 30 * 60  # 30 minutes, as promised on S-05
 LLM_PROVIDER = os.environ.get("LLM_PROVIDER", "groq")
 GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "")
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")

@@ -1,6 +1,6 @@
 /**
- * Eligibility check (S-02) contract, shared by the mock and the planned
- * POST /api/eligibility/check/ endpoint (Phase 3).
+ * Eligibility check (S-02) contract, shared by the mock and
+ * POST /api/eligibility/check/ (backend: apps/donors/eligibility.py, same rules).
  */
 
 export type RecentEvent = "tattoo" | "surgery" | "pregnancy" | "travel";
@@ -9,11 +9,11 @@ export type Condition = "heart" | "hepatitis" | "hiv" | "cancer" | "bleeding";
 /** What the donor told us. No identity data: the check is anonymous. */
 export interface EligibilityAnswers {
   age: number;
-  weightKg: number;
+  weight_kg: number;
   /** Last whole-blood donation "YYYY-MM-DD", or null if never. */
-  lastDonation: string | null;
-  feelsWell: boolean;
-  antibioticsLast7Days: boolean;
+  last_donation: string | null;
+  feels_well: boolean;
+  antibiotics_last_7_days: boolean;
   recent: RecentEvent[];
   conditions: Condition[];
 }
@@ -34,5 +34,5 @@ export interface EligibilityResult {
   status: EligibilityStatus;
   reasons: ReasonCode[];
   /** When every waiting reason has a known end date, the first day they may donate. */
-  nextEligibleDate: string | null;
+  next_eligible_date: string | null;
 }

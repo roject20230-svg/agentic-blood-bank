@@ -1,7 +1,7 @@
 /**
  * MOCK DATA (synthetic) for Phase 2: the main centre and this week's mobile-unit
  * visits. Dates are generated relative to today so the demo always looks live.
- * Phase 3 replaces this with GET /api/places/ (seeded by `manage.py seed`).
+ * Used only with VITE_USE_MOCKS=true; the real data is GET /api/places/ (`manage.py seed`).
  */
 import type { Place } from "@/features/where-to-donate/types";
 import { addDays, toIsoDay } from "@/lib/dates";
@@ -15,7 +15,7 @@ export const MOCK_PLACES: readonly Place[] = [
     code: null,
     name: { en: "Main Blood Bank Centre", ar: "المركز الرئيسي لبنك الدم" },
     address: { en: "Makram Ebeid St, Nasr City, Cairo", ar: "شارع مكرم عبيد، مدينة نصر، القاهرة" },
-    governorateId: "cairo",
+    governorate: "cairo",
     lat: 30.0561,
     lng: 31.3401,
     opens: "09:00",
@@ -28,7 +28,7 @@ export const MOCK_PLACES: readonly Place[] = [
     code: "BB-MU-014",
     name: { en: "Cairo University, main gate", ar: "جامعة القاهرة، البوابة الرئيسية" },
     address: { en: "University St, Giza", ar: "شارع الجامعة، الجيزة" },
-    governorateId: "giza",
+    governorate: "giza",
     lat: 30.0262,
     lng: 31.2081,
     opens: "10:00",
@@ -41,7 +41,7 @@ export const MOCK_PLACES: readonly Place[] = [
     code: "BB-MU-021",
     name: { en: "City Stars mall, gate 3", ar: "سيتي ستارز، البوابة 3" },
     address: { en: "Omar Ibn El Khattab St, Nasr City, Cairo", ar: "شارع عمر بن الخطاب، مدينة نصر، القاهرة" },
-    governorateId: "cairo",
+    governorate: "cairo",
     lat: 30.0726,
     lng: 31.346,
     opens: "12:00",
@@ -54,7 +54,7 @@ export const MOCK_PLACES: readonly Place[] = [
     code: "BB-MU-007",
     name: { en: "Ain Shams University", ar: "جامعة عين شمس" },
     address: { en: "El Khalifa El Maamoun St, Abbassia, Cairo", ar: "شارع الخليفة المأمون، العباسية، القاهرة" },
-    governorateId: "cairo",
+    governorate: "cairo",
     lat: 30.0766,
     lng: 31.2845,
     opens: "09:00",
@@ -67,7 +67,7 @@ export const MOCK_PLACES: readonly Place[] = [
     code: "BB-MU-033",
     name: { en: "Maadi Sporting Club", ar: "نادي المعادي الرياضي" },
     address: { en: "Road 15, Maadi, Cairo", ar: "شارع 15، المعادي، القاهرة" },
-    governorateId: "cairo",
+    governorate: "cairo",
     lat: 29.959,
     lng: 31.2585,
     opens: "16:00",
@@ -80,7 +80,7 @@ export const MOCK_PLACES: readonly Place[] = [
     code: "BB-MU-018",
     name: { en: "Arkan Plaza, Sheikh Zayed", ar: "أركان بلازا، الشيخ زايد" },
     address: { en: "26th of July Corridor, Sheikh Zayed, Giza", ar: "محور 26 يوليو، الشيخ زايد، الجيزة" },
-    governorateId: "giza",
+    governorate: "giza",
     lat: 30.027,
     lng: 30.993,
     opens: "13:00",
@@ -93,7 +93,7 @@ export const MOCK_PLACES: readonly Place[] = [
     code: "BB-MU-042",
     name: { en: "Alexandria University", ar: "جامعة الإسكندرية" },
     address: { en: "El Shatby, Alexandria", ar: "الشاطبي، الإسكندرية" },
-    governorateId: "alexandria",
+    governorate: "alexandria",
     lat: 31.2096,
     lng: 29.9093,
     opens: "10:00",
@@ -106,7 +106,7 @@ export const MOCK_PLACES: readonly Place[] = [
     code: "BB-MU-009",
     name: { en: "Suez Canal University", ar: "جامعة قناة السويس" },
     address: { en: "Ring Road, Ismailia", ar: "الطريق الدائري، الإسماعيلية" },
-    governorateId: "ismailia",
+    governorate: "ismailia",
     lat: 30.6198,
     lng: 32.2717,
     opens: "10:00",
@@ -119,7 +119,7 @@ export const MOCK_PLACES: readonly Place[] = [
     code: "BB-MU-027",
     name: { en: "Sinai University, Arish campus", ar: "جامعة سيناء، فرع العريش" },
     address: { en: "El Masaeed, Arish, North Sinai", ar: "المساعيد، العريش، شمال سيناء" },
-    governorateId: "north-sinai",
+    governorate: "north-sinai",
     lat: 31.131,
     lng: 33.798,
     opens: "09:00",
