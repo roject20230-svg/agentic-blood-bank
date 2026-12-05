@@ -14,7 +14,7 @@ def test_health_is_public():
 def test_daily_jobs_need_token():
     client = APIClient()
     assert client.post(reverse("run-daily-jobs")).status_code == 403
-    ok = client.post(reverse("run-daily-jobs"), HTTP_X_JOBS_TOKEN="test-token")
+    ok = client.post(reverse("run-daily-jobs"), HTTP_X_JOBS_TOKEN="test-token")  # noqa: S106
     assert ok.status_code == 200
 
 

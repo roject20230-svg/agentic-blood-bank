@@ -4,7 +4,10 @@ from .serializers import MeSerializer
 
 
 class MeView(generics.RetrieveUpdateAPIView):
-    """GET/PATCH /api/me/ — the logged-in user's own profile. The frontend uses `role` to route to the right dashboard."""
+    """GET/PATCH /api/me/ — the logged-in user's own profile.
+
+    The frontend uses `role` to route to the right dashboard.
+    """
 
     serializer_class = MeSerializer
 
