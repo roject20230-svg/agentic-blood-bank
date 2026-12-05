@@ -28,6 +28,7 @@ function vendorChunk(id: string): string | undefined {
  * This build-only plugin adds a tiny inline script to index.html that preloads
  * them while the JS downloads:
  * - the Cairo Latin font on every page, plus the Arabic subset on Arabic pages;
+ * - the dictionary chunk of the page's language (src/i18n/en.ts or ar.ts);
  * - the hero blood-cell image (the LCP element on phones) on the home page only
  *   (/, /en, /ar), so other pages do not pay for it.
  * It runs after the lang/dir script, so `documentElement.lang` is already set.
@@ -39,19 +40,30 @@ function preloadCritical(): Plugin {
     transformIndexHtml: {
       order: "post",
       handler(html, ctx) {
-        const files = Object.keys(ctx.bundle ?? {});
+        const bundle = ctx.bundle ?? {};
+        const files = Object.keys(bundle);
         const find = (part: string, ext: string) => files.find((f) => f.includes(part) && f.endsWith(ext));
+        const chunkOf = (source: string) =>
+          Object.values(bundle).find(
+            (item) => item.type === "chunk" && (item.facadeModuleId ?? "").replaceAll("\\", "/").endsWith(source),
+          )?.fileName;
         const latin = find("cairo-latin-wght-normal", ".woff2");
         const arabic = find("cairo-arabic-wght-normal", ".woff2");
         const small = find("cell-cluster-240-", ".webp");
         const large = find("cell-cluster-291-", ".webp");
-        if (!latin || !arabic || !small || !large) return html;
+        const dictEn = chunkOf("/src/i18n/en.ts");
+        const dictAr = chunkOf("/src/i18n/ar.ts");
+        if (!latin || !arabic || !small || !large || !dictEn || !dictAr) {
+          throw new Error("preload-critical: a font, hero image or dictionary chunk was not found in the build.");
+        }
         const script =
           `<script>(function(){function p(a){var l=document.createElement("link");l.rel="preload";` +
           `for(var k in a)l[k]=a[k];document.head.appendChild(l)}` +
           `var f={as:"font",type:"font/woff2",crossOrigin:"anonymous"};` +
+          `var ar=document.documentElement.lang==="ar";` +
+          `p({rel:"modulepreload",href:ar?"/${dictAr}":"/${dictEn}"});` +
           `p(Object.assign({href:"/${latin}"},f));` +
-          `if(document.documentElement.lang==="ar")p(Object.assign({href:"/${arabic}"},f));` +
+          `if(ar)p(Object.assign({href:"/${arabic}"},f));` +
           `if(/^\\/(en|ar)?\\/?$/.test(location.pathname))p({as:"image",type:"image/webp",fetchPriority:"high",` +
           `imageSrcset:"/${small} 240w, /${large} 291w",imageSizes:"(min-width: 640px) 291px, 240px"})})()</script>`;
         return html.replace("</title>", `</title>\n    ${script}`);

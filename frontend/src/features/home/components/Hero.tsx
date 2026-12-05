@@ -17,6 +17,7 @@ import {
   type IconName,
 } from "@/design-system";
 import { useI18n } from "@/i18n";
+import { Fragment } from "react";
 import { useBloodNeeds } from "../hooks/useHomeData";
 import { HeroCells } from "./hero3d/HeroCells";
 
@@ -31,6 +32,34 @@ const TRUST: readonly { icon: IconName; key: "tested" | "official" | "messages" 
  * above the fold: content must paint immediately, not after animation code loads.
  */
 const enterDelay = (ms: number) => ({ ["--enter-delay" as string]: `${ms}ms` });
+
+/** Milliseconds between two headline words, and when the first word starts. */
+const WORD_STEP = 70;
+const WORDS_START = 80;
+
+/** When the last headline word has started (the lead and buttons follow it). */
+const afterWords = (text: string) => WORDS_START + text.split(" ").length * WORD_STEP;
+
+/**
+ * The headline, word by word: each word rises softly into place (CSS, so it
+ * runs from first paint). The words stay plain text separated by real spaces,
+ * so screen readers, search engines and copy-paste get the sentence once.
+ */
+function HeroTitle({ text }: { text: string }) {
+  const words = text.split(" ");
+  return (
+    <h1 className="text-h1 font-extrabold text-ink">
+      {words.map((word, index) => (
+        <Fragment key={index}>
+          <span className="animate-word" style={enterDelay(WORDS_START + index * WORD_STEP)}>
+            {word}
+          </span>
+          {index < words.length - 1 && " "}
+        </Fragment>
+      ))}
+    </h1>
+  );
+}
 
 function NeedCard() {
   const { t } = useI18n();
@@ -49,7 +78,17 @@ function NeedCard() {
       <div className="mt-3 flex min-h-9 flex-wrap gap-2" aria-busy={needs.isPending}>
         {needs.isPending
           ? [0, 1, 2].map((key) => <Skeleton key={key} className="h-9 w-12" />)
-          : needs.data?.map((need) => <BloodGroupTag key={need.group} group={need.group} status={need.status} variant={need.status === "critical" ? "solid" : "soft"} />)}
+          : needs.data?.map((need, index) => (
+              <BloodGroupTag
+                key={need.group}
+                group={need.group}
+                status={need.status}
+                variant={need.status === "critical" ? "solid" : "soft"}
+                // Critical groups swell softly once every few seconds (global.css), staggered.
+                className={need.status === "critical" ? "animate-pulse-soft" : undefined}
+                style={{ ["--pulse-delay" as string]: `${1 + index * 0.25}s` }}
+              />
+            ))}
       </div>
       <ButtonLink to={to("whereToDonate")} variant="ghost" size="sm" trailingIcon="arrow-right" className="-ms-3 mt-2">
         {t.home.needCard.cta}
@@ -96,14 +135,17 @@ export function Hero() {
         />
       }
     >
-      <div className="animate-enter flex flex-col items-start gap-6">
-        <p className="inline-flex items-center gap-2 rounded-full border border-artery bg-surface/70 px-3 py-1 text-sm font-semibold text-brand-deep">
+      <div className="flex flex-col items-start gap-6">
+        <p className="animate-enter inline-flex items-center gap-2 rounded-full border border-artery bg-surface/70 px-3 py-1 text-sm font-semibold text-brand-deep">
           <Icon name="shield-check" size={16} className="text-brand" />
           {t.home.eyebrow}
         </p>
-        <h1 className="text-h1 font-extrabold text-ink">{t.home.heroTitle}</h1>
-        <p className="max-w-xl text-lead text-muted">{t.home.heroText}</p>
-        <div className="flex flex-wrap gap-3">
+        <HeroTitle text={t.home.heroTitle} />
+        <p className="animate-enter max-w-xl text-lead text-muted" style={enterDelay(afterWords(t.home.heroTitle))}>
+          {t.home.heroText}
+        </p>
+        {/* Buttons and trust points fade in after the headline. */}
+        <div className="animate-enter flex flex-wrap gap-3" style={enterDelay(afterWords(t.home.heroTitle) + 120)}>
           <ButtonLink to={to("donorSignup")} size="lg" trailingIcon="arrow-right">
             {t.home.primaryCta}
           </ButtonLink>
@@ -111,7 +153,10 @@ export function Hero() {
             {t.home.secondaryCta}
           </ButtonLink>
         </div>
-        <ul className="flex flex-wrap gap-x-6 gap-y-2 pt-2 text-sm font-semibold text-ink">
+        <ul
+          className="animate-enter flex flex-wrap gap-x-6 gap-y-2 pt-2 text-sm font-semibold text-ink"
+          style={enterDelay(afterWords(t.home.heroTitle) + 220)}
+        >
           {TRUST.map((item) => (
             <li key={item.key} className="flex items-center gap-2">
               <Icon name={item.icon} size={18} className="text-brand" />

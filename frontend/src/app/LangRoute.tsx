@@ -4,8 +4,11 @@
  * - Anything else (e.g. `/donate`) is redirected to the preferred language,
  *   keeping the rest of the path: `/donate` -> `/ar/donate`.
  * Toasts live here because they need the language for their labels.
+ * The language's dictionary loads as its own chunk (preloaded by index.html);
+ * <Suspense> covers the brief moment before it is ready. Route changes run as
+ * transitions, so switching language keeps the old page until the new text is in.
  */
-import { useEffect } from "react";
+import { Suspense, useEffect } from "react";
 import { Navigate, Outlet, useLocation, useParams } from "react-router-dom";
 import { ToastProvider } from "@/design-system";
 import { I18nProvider, isLang, preferredLang, rememberLang, type Lang } from "@/i18n";
@@ -24,11 +27,13 @@ export function LangRoute() {
 function LanguageScope({ lang }: { lang: Lang }) {
   useEffect(() => rememberLang(lang), [lang]);
   return (
-    <I18nProvider lang={lang}>
-      <ToastProvider>
-        <Outlet />
-      </ToastProvider>
-    </I18nProvider>
+    <Suspense fallback={null}>
+      <I18nProvider lang={lang}>
+        <ToastProvider>
+          <Outlet />
+        </ToastProvider>
+      </I18nProvider>
+    </Suspense>
   );
 }
 

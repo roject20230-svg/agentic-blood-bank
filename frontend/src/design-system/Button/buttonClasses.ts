@@ -2,7 +2,8 @@
  * Button look, shared by <Button> (actions) and <ButtonLink> (navigation),
  * so a link styled as a button is pixel-identical to a real button.
  *
- * Interactions: hover darkens and lifts 1px, press scales to .98, keyboard
+ * Interactions: hover darkens and lifts 1px (primary and gold also get a
+ * light "shine" sweep, see global.css), press scales to .98, keyboard
  * focus shows the global focus ring. Only transform, opacity and colors
  * transition (no layout properties), for smoothness on weak devices.
  */
@@ -18,13 +19,13 @@ const BASE =
   "disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50";
 
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary: "bg-brand text-surface hover:bg-brand-deep",
+  primary: "shine bg-brand text-surface hover:bg-brand-deep",
   secondary: "bg-blush text-brand-deep hover:bg-artery/45",
   outline: "border border-brand text-brand hover:bg-blush",
   // For red/dark bands (urgent band, footer): light outline.
   "outline-light": "border border-surface/70 text-surface hover:bg-surface/10",
   ghost: "text-ink hover:bg-blush hover:text-brand-deep",
-  gold: "bg-gold text-ink hover:bg-gold-light",
+  gold: "shine bg-gold text-ink hover:bg-gold-light",
   danger: "bg-danger text-surface hover:bg-brand-deep",
 };
 

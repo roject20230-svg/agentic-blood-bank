@@ -1,5 +1,5 @@
 /** Public surface of the i18n module. */
-export { I18nProvider, type I18nValue } from "./I18nProvider";
+export { I18nProvider, loadDictionary, type I18nValue } from "./I18nProvider";
 export { useI18n } from "./useI18n";
 export { formatNumber, interpolate, timeRange } from "./format";
 export {

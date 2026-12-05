@@ -1,4 +1,4 @@
-/** S-01 urgent band: deep red gradient, the 3D drop, and links to S-08 / S-09. */
+/** S-01 urgent band: deep red gradient, the 3D drop (with a soft heartbeat), and links to S-08 / S-09. */
 import { images } from "@/assets/images";
 import { useRoutePath } from "@/app/paths";
 import { ButtonLink, Picture, Reveal, Section } from "@/design-system";
@@ -28,7 +28,10 @@ export function UrgentBand() {
         </div>
       </Reveal>
       <div className="flex size-56 shrink-0 items-center justify-center rounded-full bg-surface/10 md:size-64" aria-hidden="true">
-        <Picture image={images.bloodDrop3d} alt="" sizes="120px" className="h-40 w-auto drop-shadow-2xl md:h-48" />
+        {/* Gentle heartbeat (CSS, transform only; off for reduced motion). */}
+        <span className="animate-heartbeat">
+          <Picture image={images.bloodDrop3d} alt="" sizes="120px" className="h-40 w-auto drop-shadow-2xl md:h-48" />
+        </span>
       </div>
     </Section>
   );

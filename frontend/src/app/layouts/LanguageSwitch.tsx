@@ -1,11 +1,13 @@
 /**
  * LanguageSwitch: EN ⇄ AR toggle that keeps the user on the same page
  * (path, query string and #hash are preserved; only /en <-> /ar changes).
+ * The other language's dictionary is prefetched on hover/focus/touch, so the
+ * switch feels instant.
  */
 import { Link, useLocation } from "react-router-dom";
 import { Icon } from "@/design-system";
 import { cn } from "@/lib/cn";
-import { otherLang, switchLangPath, useI18n } from "@/i18n";
+import { loadDictionary, otherLang, switchLangPath, useI18n } from "@/i18n";
 
 interface LanguageSwitchProps {
   className?: string;
@@ -22,6 +24,9 @@ export function LanguageSwitch({ className }: LanguageSwitchProps) {
     <Link
       to={to}
       hrefLang={target}
+      onPointerEnter={() => void loadDictionary(target)}
+      onFocus={() => void loadDictionary(target)}
+      onTouchStart={() => void loadDictionary(target)}
       className={cn(
         "inline-flex h-9 items-center gap-1.5 rounded-full border border-border px-3 text-sm font-bold text-ink",
         "transition-[color,border-color,transform] duration-150 ease-out hover:-translate-y-px hover:border-brand hover:text-brand",

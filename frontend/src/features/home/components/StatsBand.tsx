@@ -1,5 +1,5 @@
-/** S-01 stats band (40px vertical padding): four public numbers, Arabic digits in /ar. */
-import { Section, Skeleton, Stagger, StaggerItem } from "@/design-system";
+/** S-01 stats band (40px vertical padding): four public numbers that count up into view, Arabic digits in /ar. */
+import { CountUp, Section, Skeleton, Stagger, StaggerItem } from "@/design-system";
 import { formatNumber, useI18n } from "@/i18n";
 import { usePublicStats } from "../hooks/useHomeData";
 import type { PublicStats } from "../types";
@@ -25,7 +25,7 @@ export function StatsBand() {
             className={`flex flex-col items-center gap-1 text-center ${index > 0 ? "lg:border-s lg:border-border" : ""}`}
           >
             {stats.data ? (
-              <span className="text-stat font-extrabold text-brand">{formatNumber(stats.data[item.key], lang)}</span>
+              <CountUp value={stats.data[item.key]} format={(n) => formatNumber(n, lang)} className="text-stat font-extrabold text-brand" />
             ) : (
               <Skeleton className="h-10 w-24" />
             )}

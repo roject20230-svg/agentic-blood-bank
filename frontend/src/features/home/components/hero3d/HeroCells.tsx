@@ -1,7 +1,7 @@
 /**
  * Hero visual (S-01): the static cell image appears instantly (it is the LCP
- * candidate), then on capable devices the 3D scene is loaded after first paint
- * and cross-faded in. Rendering pauses when the hero is off screen or the tab
+ * candidate), then on capable devices the 3D scene (CellsScene) loads after first paint
+ * and cross-fades in. Rendering pauses when the hero is off screen or the tab
  * is hidden. Phones / low-end / reduced motion keep the image with a slow float.
  */
 import { useEffect, useRef, useState, type ComponentType, type RefObject } from "react";
@@ -68,8 +68,15 @@ export function HeroCells({ alt }: { alt: string }) {
           wrapperClassName="contents"
         />
       </div>
+      {/* Soft round mask: cells drifting in or out fade at the edges instead of being cut. */}
       {Scene && (
-        <div aria-hidden="true" className={cn("absolute -inset-[12%] transition-opacity duration-700 ease-out", ready ? "opacity-100" : "opacity-0")}>
+        <div
+          aria-hidden="true"
+          className={cn(
+            "absolute -inset-[12%] transition-opacity duration-700 ease-out [mask-image:radial-gradient(closest-side,black_68%,transparent)]",
+            ready ? "opacity-100" : "opacity-0",
+          )}
+        >
           <Scene active={inView && pageVisible} onReady={() => setReady(true)} />
         </div>
       )}

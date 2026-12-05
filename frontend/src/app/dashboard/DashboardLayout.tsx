@@ -5,7 +5,7 @@
 import { AnimatePresence, m } from "motion/react";
 import { Suspense, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Outlet, ScrollRestoration, useLocation } from "react-router-dom";
-import { Skeleton, SkeletonText } from "@/design-system";
+import { Skeleton, SkeletonText, usePageEnter } from "@/design-system";
 import { useDialogBehavior } from "@/design-system/Modal/useDialogBehavior";
 import { useSessionUser } from "@/features/auth/session";
 import { useMe } from "@/features/profile/api";
@@ -40,6 +40,7 @@ function DashboardFrame() {
   const user = useSessionUser();
   useMe(); // refresh the cached profile (role changes apply on next load)
   const location = useLocation();
+  const pageEnter = usePageEnter(location.pathname);
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const drawerId = useId();
@@ -87,7 +88,7 @@ function DashboardFrame() {
         <Topbar onOpenMenu={() => setDrawerOpen(true)} menuOpen={drawerOpen} menuId={drawerId} />
         <main id="dashboard-main" tabIndex={-1} className="flex-1 px-4 py-6 outline-none sm:px-6 lg:px-8">
           <Suspense fallback={<ScreenFallback label={t.a11y.loading} />}>
-            <div key={location.pathname} className="animate-enter mx-auto max-w-[90rem]">
+            <div key={location.pathname} className={cn(pageEnter, "mx-auto max-w-[90rem]")}>
               <Outlet />
             </div>
           </Suspense>
