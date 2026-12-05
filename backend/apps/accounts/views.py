@@ -1,15 +1,107 @@
-from rest_framework import generics
+"""HTTP endpoints for authentication and the current user's profile.
 
-from .serializers import MeSerializer
+Why it exists: translates HTTP to service calls and back. No business rules
+here; see services.py. Endpoints:
+
+    POST /api/auth/login/    -> tokens + profile           (public, throttled)
+    POST /api/auth/refresh/  -> new rotated tokens          (public, throttled)
+    POST /api/auth/logout/   -> blacklist refresh token     (logged in)
+    GET/PATCH /api/me/       -> own profile                 (logged in)
+"""
+from __future__ import annotations
+
+from drf_spectacular.utils import extend_schema
+from rest_framework import status
+from rest_framework.exceptions import NotAuthenticated
+from rest_framework.request import Request
+from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
+from rest_framework.views import APIView
+
+from .models import User
+from .permissions import IsAuthenticatedUser, IsPublic
+from .serializers import (
+    LoginResultSerializer,
+    LoginSerializer,
+    MeSerializer,
+    MeUpdateSerializer,
+    RefreshInputSerializer,
+    TokenPairSerializer,
+)
+from .services import AuthService, ProfileService
 
 
-class MeView(generics.RetrieveUpdateAPIView):
-    """GET/PATCH /api/me/ — the logged-in user's own profile.
+class _AuthThrottledView(APIView):
+    """Shared settings for login/refresh: public, no session auth, strict rate limit (brute-force guard)."""
 
-    The frontend uses `role` to route to the right dashboard.
-    """
+    permission_classes = [IsPublic]
+    authentication_classes: list[type] = []
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "auth"
 
-    serializer_class = MeSerializer
 
-    def get_object(self):
-        return self.request.user
+class LoginView(_AuthThrottledView):
+    """Log in with username + password (FR-01)."""
+
+    @extend_schema(request=LoginSerializer, responses={200: LoginResultSerializer}, tags=["auth"])
+    def post(self, request: Request) -> Response:
+        """Validate input, ask AuthService for tokens, return tokens + profile."""
+        payload = LoginSerializer(data=request.data)
+        payload.is_valid(raise_exception=True)
+        pair = AuthService().login(**payload.validated_data)
+        body = {"access": pair.access, "refresh": pair.refresh, "user": MeSerializer(pair.user).data}
+        return Response(body)
+
+
+class RefreshView(_AuthThrottledView):
+    """Swap a refresh token for a new pair (the old refresh token is blacklisted)."""
+
+    @extend_schema(request=RefreshInputSerializer, responses={200: TokenPairSerializer}, tags=["auth"])
+    def post(self, request: Request) -> Response:
+        """Return a new access + refresh token."""
+        payload = RefreshInputSerializer(data=request.data)
+        payload.is_valid(raise_exception=True)
+        pair = AuthService().refresh(refresh_token=payload.validated_data["refresh"])
+        return Response({"access": pair.access, "refresh": pair.refresh})
+
+
+class LogoutView(APIView):
+    """End the session by blacklisting its refresh token."""
+
+    permission_classes = [IsAuthenticatedUser]
+
+    @extend_schema(request=RefreshInputSerializer, responses={204: None}, tags=["auth"])
+    def post(self, request: Request) -> Response:
+        """Blacklist the given refresh token; always 204 if it was ours or already unusable."""
+        payload = RefreshInputSerializer(data=request.data)
+        payload.is_valid(raise_exception=True)
+        AuthService(actor=_current_user(request)).logout(refresh_token=payload.validated_data["refresh"])
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class MeView(APIView):
+    """Read or edit the logged-in user's own profile (FR-03). The frontend routes by `role`."""
+
+    permission_classes = [IsAuthenticatedUser]
+
+    @extend_schema(responses={200: MeSerializer}, tags=["account"])
+    def get(self, request: Request) -> Response:
+        """Return the current user's profile."""
+        return Response(MeSerializer(request.user).data)
+
+    @extend_schema(request=MeUpdateSerializer, responses={200: MeSerializer}, tags=["account"])
+    def patch(self, request: Request) -> Response:
+        """Update editable profile fields and return the new profile."""
+        user = _current_user(request)
+        payload = MeUpdateSerializer(user, data=request.data, partial=True)
+        payload.is_valid(raise_exception=True)
+        updated = ProfileService(actor=user).update(user, dict(payload.validated_data))
+        return Response(MeSerializer(updated).data)
+
+
+def _current_user(request: Request) -> User:
+    """Return `request.user` typed as our User (permissions already guarantee it is authenticated)."""
+    user = request.user
+    if not isinstance(user, User):  # defensive: also narrows the type for readers and type checkers
+        raise NotAuthenticated()
+    return user

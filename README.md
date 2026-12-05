@@ -81,7 +81,7 @@ Details: `docs/hosting.md`.
 ## 🎨 Design
 
 - Figma (UX + UI, EN + AR): https://www.figma.com/design/nwUpWIbuRQfnC4e3ZU9muw
-- Design tokens: `frontend/src/styles/tokens.css` (Cairo font, blood red `#C8404B`, gold `#D4A24A`).
+- Design tokens: `frontend/src/design-system/tokens/tokens.css` (Cairo font, blood red `#C8404B`, gold `#D4A24A`).
 
 ## 🧑‍🤝‍🧑 Team
 
