@@ -16,6 +16,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.accounts.permissions import IsPublic, IsStaff
+from apps.core.http import edge_cached
 
 from . import selectors
 from .models import BloodUnit
@@ -30,7 +31,8 @@ class BloodNeedsView(APIView):
 
     @extend_schema(responses={200: BloodNeedSerializer(many=True)}, tags=["stock"])
     def get(self, request: Request) -> Response:
-        return Response(BloodNeedSerializer(selectors.blood_needs(), many=True).data)
+        # Short edge cache: needs change during the day; a minute of delay is fine for a public banner.
+        return edge_cached(Response(BloodNeedSerializer(selectors.blood_needs(), many=True).data), seconds=60)
 
 
 class StockSummaryView(APIView):

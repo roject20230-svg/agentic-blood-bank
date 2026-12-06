@@ -15,6 +15,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.accounts.permissions import HasJobsToken, IsPublic, IsStaff
+from apps.core.http import edge_cached
 
 from .compatibility import red_cell_table
 from .dashboards import staff_today
@@ -65,7 +66,7 @@ class PublicStatsView(APIView):
     @extend_schema(responses={200: PublicStatsSerializer}, tags=["platform"])
     def get(self, request: Request) -> Response:
         """Return the four public numbers."""
-        return Response(public_stats(today=timezone.localdate()))
+        return edge_cached(Response(public_stats(today=timezone.localdate())), seconds=300)
 
 
 class StaffTodayView(APIView):
@@ -93,4 +94,4 @@ class CompatibilityView(APIView):
         """Return, for each group, who it can receive red cells from and give them to."""
         response = Response(red_cell_table())
         response["Cache-Control"] = "public, max-age=86400"
-        return response
+        return edge_cached(response, seconds=86400, stale_seconds=86400)

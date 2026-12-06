@@ -23,6 +23,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from apps.accounts.permissions import IsPublic, IsStaff
+from apps.core.http import edge_cached
 
 from . import selectors
 from .models import MobileUnit, UnitVisit, VanReport
@@ -49,7 +50,7 @@ class PlaceListView(APIView):
     def get(self, request: Request) -> Response:
         """Return the centre and scheduled visits."""
         rows = selectors.place_list(today=timezone.localdate())
-        return Response(PlaceSerializer(rows, many=True).data)
+        return edge_cached(Response(PlaceSerializer(rows, many=True).data), seconds=300)
 
 
 class UnitVerifyView(APIView):
