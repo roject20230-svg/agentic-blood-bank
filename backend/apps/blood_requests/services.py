@@ -107,6 +107,17 @@ class UrgentRequestService(BaseService):
             ),
             link="/dashboard/staff/urgent",
         )
+        # S-23: the named hospital is asked to confirm it really sent the request.
+        NotificationService.notify_users(
+            User.objects.filter(hospital_profile__hospital=data.hospital, is_active=True),
+            kind="urgent_request",
+            title=(f"Please confirm urgent request {request.code}", f"يُرجى تأكيد الطلب العاجل {request.code}"),
+            body=(
+                f"{request.units} × {request.blood_group} for {request.ward}. Confirm only if your hospital sent it.",
+                f"{request.units} × {request.blood_group} لقسم {request.ward}. أكّد الطلب فقط إذا أرسله مستشفاكم.",
+            ),
+            link="/dashboard/hospital/urgent",
+        )
         return request
 
     @transaction.atomic

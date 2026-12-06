@@ -221,6 +221,9 @@ class Command(BaseCommand):
             self._stock(rng, today)
             self._work_queue(today)
             propose_shortage_outreach()
+        if settings.DEBUG or options["demo_users"]:
+            # Demo data for each role's dashboard (idempotent, safe on an already-seeded database).
+            self._hospital_demo(today)
         self.stdout.write(self.style.SUCCESS(f"Seed done. New synthetic donors: {created}."))
 
     def _places(self, today: date) -> None:
@@ -303,6 +306,57 @@ class Command(BaseCommand):
             self.stdout.write(f"Demo logins: {names} (passwords from {passwords_file})")
         else:
             self.stdout.write(f"Demo logins: {names} / {DEMO_PASSWORD}")
+
+    def _hospital_demo(self, today: date) -> None:
+        """S-20…S-23: the demo hospital user sees requests in every state and one urgent request to confirm."""
+        user = User.objects.filter(username="hospital").first()
+        if user is None:
+            return
+        kasr = Hospital.objects.get(slug="kasr-alainy")
+        service = RequestProcessingService(actor=user)
+        now = timezone.now()
+
+        def ensure(ref: str, group: str, units: int, urgency: str, hours: int) -> HospitalRequest:
+            existing = HospitalRequest.objects.filter(hospital=kasr, patient_ref=ref).first()
+            return existing or service.create(
+                hospital=kasr,
+                blood_group=group,
+                component="rbc",
+                units=units,
+                urgency=urgency,
+                needed_by=now + timedelta(hours=hours),
+                patient_ref=ref,
+            )
+
+        issued = ensure("KA-0907", "O+", 1, "planned", 48)
+        if issued.status == HospitalRequest.Status.PENDING:
+            unit = BloodUnit.objects.filter(status="available", blood_group="O+", component="rbc").first()
+            if unit:
+                staff = User.objects.filter(username="staff").first()
+                RequestProcessingService(actor=staff).reserve(issued, unit_ids=[unit.pk])
+                RequestProcessingService(actor=staff).issue(issued)
+        cancelled = ensure("KA-0815", "B+", 1, "planned", 72)
+        if cancelled.status == HospitalRequest.Status.PENDING:
+            service.cancel(cancelled)
+        ensure("KA-1302", "AB+", 1, "critical", 5)
+        urgent, created = UrgentRequest.objects.get_or_create(
+            code=f"UR-{today.year}-00088",
+            defaults={
+                "hospital": kasr,
+                "ward": "Surgery",
+                "blood_group": BloodGroup.B_NEG,
+                "component": UrgentRequest.Component.RBC,
+                "units": 2,
+                "urgency": UrgentRequest.Urgency.URGENT,
+                "needed_by": now + timedelta(hours=20),
+                "patient_ref": "KA-3310",
+                "contact_name": "Dr. Hany Saleh",
+                "contact_phone": "01000000001",
+                "doctor_confirmed": True,
+            },
+        )
+        if created:
+            UrgentRequestEvent.objects.create(request=urgent, stage=UrgentRequest.Stage.RECEIVED)
 
     def _donors(self, rng: random.Random, today: date, target: int) -> int:
         existing = Donor.objects.count()

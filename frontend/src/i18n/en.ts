@@ -9,6 +9,7 @@ import { dashboard } from "./en/dashboard";
 import { donor } from "./en/donor";
 import { eligibility } from "./en/eligibility";
 import { home } from "./en/home";
+import { hospital } from "./en/hospital";
 import { places } from "./en/places";
 import { privacy } from "./en/privacy";
 import { staff } from "./en/staff";
@@ -28,5 +29,6 @@ export const en = {
   privacy,
   dashboard,
   staff,
+  hospital,
   styleGuide,
 } as const;

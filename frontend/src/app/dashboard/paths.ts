@@ -27,6 +27,16 @@ export const STAFF_PATHS = {
   outreach: "dashboard/staff/outreach",
 } as const;
 
+/** Hospital requester screens S-20 … S-23. */
+export const HOSPITAL_PATHS = {
+  requests: "dashboard/hospital",
+  newRequest: "dashboard/hospital/requests/new",
+  urgent: "dashboard/hospital/urgent",
+} as const;
+
+/** S-22 detail of one of the hospital's requests. */
+export const hospitalRequestPath = (code: string) => `dashboard/hospital/requests/${encodeURIComponent(code)}`;
+
 export const SHARED_PATHS = {
   notifications: "dashboard/notifications",
   profile: "dashboard/profile",

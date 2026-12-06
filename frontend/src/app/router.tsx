@@ -58,6 +58,11 @@ const RequestsPage = lazyPage(staff, "RequestsPage");
 const UrgentPage = lazyPage(staff, "UrgentPage");
 const MobileUnitsPage = lazyPage(staff, "MobileUnitsPage");
 const OutreachPage = lazyPage(staff, "OutreachPage");
+const hospital = () => import("@/features/hospital");
+const MyRequestsPage = lazyPage(hospital, "MyRequestsPage");
+const NewRequestPage = lazyPage(hospital, "NewRequestPage");
+const RequestDetailPage = lazyPage(hospital, "RequestDetailPage");
+const UrgentConfirmPage = lazyPage(hospital, "UrgentConfirmPage");
 const NotificationsPage = lazyPage(() => import("@/features/notifications"), "NotificationsPage");
 const ProfilePage = lazyPage(() => import("@/features/profile"), "ProfilePage");
 
@@ -75,6 +80,14 @@ const staffRoutes: RouteObject[] = [
   { path: "outreach", element: <OutreachPage /> },
 ];
 
+/** Hospital requester screens S-20 … S-23 (own hospital only, enforced by the API). */
+const hospitalRoutes: RouteObject[] = [
+  { index: true, element: <MyRequestsPage /> },
+  { path: "requests/new", element: <NewRequestPage /> },
+  { path: "requests/:code", element: <RequestDetailPage /> },
+  { path: "urgent", element: <UrgentConfirmPage /> },
+];
+
 const dashboardRoutes: RouteObject = {
   path: "dashboard",
   element: (
@@ -89,7 +102,7 @@ const dashboardRoutes: RouteObject = {
         { index: true, element: <DashboardHome /> },
         { path: "staff", element: <RequireRole roles={["staff", "admin"]} />, children: staffRoutes },
         // Built in the next Phase 4 steps:
-        { path: "hospital/*", element: <RequireRole roles={["requester"]}><PlaceholderPage /></RequireRole> },
+        { path: "hospital", element: <RequireRole roles={["requester"]} />, children: hospitalRoutes },
         { path: "donor/*", element: <RequireRole roles={["donor"]}><PlaceholderPage /></RequireRole> },
         { path: "lab/*", element: <RequireRole roles={["lab", "admin"]}><PlaceholderPage /></RequireRole> },
         { path: "admin/*", element: <RequireRole roles={["admin"]}><PlaceholderPage /></RequireRole> },

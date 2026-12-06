@@ -9,6 +9,7 @@ import { dashboard } from "./ar/dashboard";
 import { donor } from "./ar/donor";
 import { eligibility } from "./ar/eligibility";
 import { home } from "./ar/home";
+import { hospital } from "./ar/hospital";
 import { places } from "./ar/places";
 import { privacy } from "./ar/privacy";
 import { staff } from "./ar/staff";
@@ -29,5 +30,6 @@ export const ar: Dictionary = {
   privacy,
   dashboard,
   staff,
+  hospital,
   styleGuide,
 };
