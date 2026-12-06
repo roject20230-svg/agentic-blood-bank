@@ -1,4 +1,5 @@
 """Urgent request use-cases (FR-45 submit, FR-46 staff verification, FR-48 progress)."""
+
 from __future__ import annotations
 
 import secrets
@@ -8,11 +9,17 @@ from datetime import datetime
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
+from apps.accounts.models import User
+from apps.core.compatibility import compatible_donor_groups
 from apps.core.exceptions import Conflict, ValidationFailed
 from apps.core.services import BaseService
 from apps.core.validators import is_egyptian_mobile, normalize_egyptian_mobile
+from apps.inventory.models import BloodUnit
+from apps.notifications.models import OutreachCampaign
+from apps.notifications.services import NotificationService, OutreachService
 
 from .models import Hospital, UrgentRequest, UrgentRequestEvent
+from .processing import RequestProcessingService
 
 Stage = UrgentRequest.Stage
 STAGE_ORDER: tuple[str, ...] = tuple(Stage.values)
@@ -20,6 +27,7 @@ STAGE_ORDER: tuple[str, ...] = tuple(Stage.values)
 
 class AuditAction:
     CREATED = "urgent_request.created"
+    VERIFIED = "urgent_request.verified"
     ADVANCED = "urgent_request.advanced"
     REJECTED = "urgent_request.rejected"
 
@@ -89,6 +97,60 @@ class UrgentRequestService(BaseService):
         else:  # pragma: no cover
             raise RuntimeError("Could not allocate a request code.")
         self.audit(AuditAction.CREATED, target=request, code=request.code, urgency=request.urgency)
+        NotificationService.notify_roles(
+            [User.Role.STAFF],
+            kind="urgent_request",
+            title=(f"Urgent request {request.code}", f"طلب عاجل {request.code}"),
+            body=(
+                f"{data.hospital.name_en}: {request.units} × {request.blood_group}. Verify with the hospital.",
+                f"{data.hospital.name_ar}: {request.units} × {request.blood_group}. تحقّق مع المستشفى.",
+            ),
+            link="/dashboard/staff/urgent",
+        )
+        return request
+
+    @transaction.atomic
+    def verify(self, request: UrgentRequest) -> UrgentRequest:
+        """FR-46: staff confirmed the request with the hospital.
+
+        Creates the HospitalRequest that staff process (reserve/issue). If compatible
+        stock cannot cover it, drafts an urgent donor-alert list; it is only sent
+        after a human approves it on the outreach screen.
+        """
+        request = UrgentRequest.objects.select_for_update().get(pk=request.pk)
+        if request.rejected or request.stage != Stage.RECEIVED:
+            raise Conflict("Only new requests can be verified.", code="request_closed")
+        request.stage = Stage.VERIFIED
+        request.save(update_fields=["stage", "updated_at"])
+        UrgentRequestEvent.objects.create(request=request, stage=Stage.VERIFIED, actor=self.actor)
+        RequestProcessingService(actor=self.actor).create(
+            hospital=request.hospital,
+            blood_group=request.blood_group,
+            component=request.component,
+            units=request.units,
+            urgency=request.urgency,
+            needed_by=request.needed_by,
+            patient_ref=request.patient_ref,
+            notes=request.notes,
+            source_urgent=request,
+        )
+        available = BloodUnit.objects.filter(
+            status=BloodUnit.Status.AVAILABLE,
+            component=request.component,
+            blood_group__in=compatible_donor_groups(request.blood_group, request.component),  # type: ignore[arg-type]
+            expires_on__gte=timezone.localdate(),
+        ).count()
+        if available < request.units:
+            OutreachService(actor=self.actor).propose(
+                blood_group=request.blood_group,
+                kind=OutreachCampaign.Kind.URGENT_ALERT,
+                reason=(
+                    f"{request.code}: {request.units} needed, {available} compatible in stock",
+                    f"{request.code}: المطلوب {request.units}، والمتوفر المتوافق {available}",
+                ),
+                urgent_request=request,
+            )
+        self.audit(AuditAction.VERIFIED, target=request, stock_available=available)
         return request
 
     @staticmethod
@@ -104,6 +166,15 @@ class UrgentRequestService(BaseService):
             Conflict: the request is rejected or already delivered.
             ValidationFailed: units_ready out of range.
         """
+        if request.stage == Stage.RECEIVED and not request.rejected:
+            return self.verify(request)  # the first step is always a proper verification
+        if hasattr(request, "hospital_request"):
+            # Once verified, the public stage follows reserve/issue (processing.py), so it can
+            # never claim "units ready" while no unit is reserved.
+            raise Conflict(
+                "Progress now follows the processing of " + request.hospital_request.code + ".",
+                code="progress_follows_processing",
+            )
         request = UrgentRequest.objects.select_for_update().get(pk=request.pk)
         if request.rejected or request.stage == Stage.DELIVERED:
             raise Conflict("This request is closed.", code="request_closed")

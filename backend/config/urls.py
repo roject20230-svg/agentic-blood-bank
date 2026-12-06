@@ -10,7 +10,8 @@ urlpatterns = [
     path("api/", include("apps.donors.urls")),  # donors/register, eligibility/check
     path("api/", include("apps.places.urls")),  # places, mobile-units/verify, van-reports
     path("api/", include("apps.blood_requests.urls")),  # hospitals, urgent-requests
-    path("api/", include("apps.inventory.urls")),  # stock/needs
+    path("api/", include("apps.inventory.urls")),  # stock/needs, stock/summary, units
+    path("api/", include("apps.notifications.urls")),  # notifications, outreach
     # API docs
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="docs"),

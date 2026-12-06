@@ -9,8 +9,10 @@
 import { Suspense, useEffect, useRef } from "react";
 import { Link, Outlet, ScrollRestoration, useLocation } from "react-router-dom";
 import { useRoutePath } from "@/app/paths";
-import { Footer, Logo, Navbar, Skeleton, SkeletonText, type FooterColumn, type NavItem } from "@/design-system";
+import { Footer, Logo, Navbar, Skeleton, SkeletonText, usePageEnter, type FooterColumn, type NavItem } from "@/design-system";
 import { interpolate, useI18n } from "@/i18n";
+import { AnnouncementBar } from "./AnnouncementBar";
+import { BackToTop } from "./BackToTop";
 import { HeaderActions } from "./HeaderActions";
 import { LanguageSwitch } from "./LanguageSwitch";
 
@@ -20,6 +22,7 @@ export function SiteLayout() {
   const to = useRoutePath();
   const location = useLocation();
   const mainRef = useFocusOnNavigate(location.pathname);
+  const pageEnter = usePageEnter(location.pathname);
 
   const items: NavItem[] = [
     { to: to("home"), label: t.nav.home, end: true },
@@ -65,6 +68,8 @@ export function SiteLayout() {
         {t.a11y.skipToContent}
       </a>
 
+      <AnnouncementBar />
+
       <Navbar
         brand={
           <Link to={to("home")} className="rounded-sm">
@@ -84,8 +89,8 @@ export function SiteLayout() {
 
       <main id="main" ref={mainRef} tabIndex={-1} className="min-h-dvh flex-1 outline-none">
         <Suspense fallback={<PageFallback label={t.a11y.loading} />}>
-          {/* CSS fade (not motion): the page is visible on first paint, before animation code loads. */}
-          <div key={location.pathname} className="animate-enter">
+          {/* Route transition: CSS 200 ms fade (not motion), skipped on the first page so it paints at once. */}
+          <div key={location.pathname} className={pageEnter}>
             <Outlet />
           </div>
         </Suspense>
@@ -97,6 +102,7 @@ export function SiteLayout() {
         columns={columns}
         bottom={interpolate(t.footer.rights, { year: new Date().getFullYear() })}
       />
+      <BackToTop />
       <ScrollRestoration />
     </div>
   );

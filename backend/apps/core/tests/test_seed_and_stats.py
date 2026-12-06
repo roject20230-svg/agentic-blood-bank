@@ -1,6 +1,8 @@
 """Tests for `manage.py seed` (idempotent, synthetic) and GET /api/stats/public/."""
 from __future__ import annotations
 
+import json
+
 import pytest
 from django.core.management import call_command
 from django.urls import reverse
@@ -39,3 +41,13 @@ def test_public_stats(api_client):
     assert body["mobile_units"] == 10
     assert body["hospitals"] == 6
     assert set(body) == {"donors", "units_this_year", "mobile_units", "hospitals"}
+
+
+def test_seed_sets_demo_passwords_from_private_file(settings, tmp_path, capsys):
+    settings.DEBUG = False
+    secret = "Strong-Random-Pass-9f3k2"  # noqa: S105 - test value
+    path = tmp_path / "pw.json"
+    path.write_text(json.dumps({"staff": secret}), encoding="utf-8")
+    call_command("seed", donors=0, demo_users=True, passwords_file=str(path))
+    assert User.objects.get(username="staff").check_password(secret)
+    assert secret not in capsys.readouterr().out

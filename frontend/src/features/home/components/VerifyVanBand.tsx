@@ -33,7 +33,8 @@ export function VerifyVanBand() {
             <h2 id="van-title" className="text-h3 font-semibold text-ink">
               {t.home.van.title}
             </h2>
-            <p className="text-muted">{t.home.van.text}</p>
+            {/* muted grey on blush is below AA; ink at 80% stays soft and readable */}
+            <p className="text-ink/80">{t.home.van.text}</p>
           </div>
         </div>
         <form onSubmit={onSubmit} className="flex w-full gap-2 lg:w-auto">

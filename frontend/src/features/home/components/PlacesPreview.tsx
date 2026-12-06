@@ -31,13 +31,13 @@ export function PlacesPreview() {
         }
       />
       {places.isPending ? (
-        <div className="grid gap-6 md:grid-cols-3">
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {[0, 1, 2].map((key) => (
             <Skeleton key={key} className="h-56" />
           ))}
         </div>
       ) : (
-        <Stagger as="ul" className="grid gap-6 md:grid-cols-3">
+        <Stagger as="ul" className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {preview.map((place) => (
             <StaggerItem as="li" key={place.id}>
               <PlaceCard place={place} />

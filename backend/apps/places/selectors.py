@@ -1,11 +1,12 @@
 """Read queries for places (S-06) and van verification (S-07)."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
 
-from django.db.models import QuerySet
+from django.db.models import Count, Q, QuerySet
 
 from .models import Centre, MobileUnit, UnitVisit, VanReport
 
@@ -101,4 +102,25 @@ def next_visit(*, unit: MobileUnit, today: date) -> PlaceRow | None:
 def van_report_list(*, status: str | None = None) -> QuerySet[VanReport]:
     """Reports for staff review, newest first (FR-44)."""
     qs = VanReport.objects.select_related("reviewed_by")
-    return qs.filter(status=status) if status else qs
+    return qs.filter(status=status) if status and status != "all" else qs
+
+
+def mobile_unit_list(*, today: date) -> QuerySet[MobileUnit]:
+    """All units with the number of upcoming visits."""
+    return MobileUnit.objects.annotate(upcoming_visits=Count("visits", filter=Q(visits__date__gte=today))).order_by(
+        "code"
+    )
+
+
+def visit_list(
+    *, date_from: date | None = None, date_to: date | None = None, unit_code: str | None = None
+) -> QuerySet[UnitVisit]:
+    """Visits for the schedule table."""
+    qs = UnitVisit.objects.select_related("unit")
+    if date_from:
+        qs = qs.filter(date__gte=date_from)
+    if date_to:
+        qs = qs.filter(date__lte=date_to)
+    if unit_code:
+        qs = qs.filter(unit__code=unit_code)
+    return qs.order_by("date", "opens")

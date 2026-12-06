@@ -11,6 +11,7 @@
  */
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { HighlightedText } from "../Highlight";
 import { Reveal } from "../motion";
 
 export type SectionSpacing = "default" | "stats" | "band" | "none";
@@ -68,6 +69,7 @@ export interface SectionHeaderProps {
   /** id for the <h2>, so the <section> can be labelled by it. */
   id?: string;
   eyebrow?: ReactNode;
+  /** A string may mark one word as [highlighted] (red, hand-drawn underline). */
   title: ReactNode;
   lead?: ReactNode;
   /** Optional link/button on the end side ("See all places"). */
@@ -105,10 +107,19 @@ export function SectionHeader({
     >
       <div className={cn("flex max-w-2xl flex-col gap-3", align === "center" && "items-center")}>
         {eyebrow && (
-          <p className={cn("text-sm font-bold", inverted ? "text-gold-light" : "text-brand")}>{eyebrow}</p>
+          // Small pill label above the title.
+          <p
+            className={cn(
+              "inline-flex w-fit items-center gap-2 rounded-full border px-3 py-1 text-sm font-bold",
+              inverted ? "border-surface/30 bg-surface/10 text-gold-light" : "border-artery bg-blush/70 text-brand-deep",
+            )}
+          >
+            <span aria-hidden="true" className={cn("size-1.5 rounded-full", inverted ? "bg-gold-light" : "bg-brand")} />
+            {eyebrow}
+          </p>
         )}
         <h2 id={id} className={cn("text-h2 font-bold", inverted ? "text-surface" : "text-ink")}>
-          {title}
+          {typeof title === "string" ? <HighlightedText text={title} inverted={inverted} /> : title}
         </h2>
         {lead && <p className={cn("text-lead", inverted ? "text-surface/85" : "text-muted")}>{lead}</p>}
       </div>

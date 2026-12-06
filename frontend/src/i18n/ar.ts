@@ -5,11 +5,13 @@
  */
 import { auth } from "./ar/auth";
 import { common } from "./ar/common";
+import { dashboard } from "./ar/dashboard";
 import { donor } from "./ar/donor";
 import { eligibility } from "./ar/eligibility";
 import { home } from "./ar/home";
 import { places } from "./ar/places";
 import { privacy } from "./ar/privacy";
+import { staff } from "./ar/staff";
 import { styleGuide } from "./ar/styleGuide";
 import { urgent } from "./ar/urgent";
 import { van } from "./ar/van";
@@ -25,5 +27,7 @@ export const ar: Dictionary = {
   van,
   urgent,
   privacy,
+  dashboard,
+  staff,
   styleGuide,
 };

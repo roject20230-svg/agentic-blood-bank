@@ -66,6 +66,9 @@ class Donation(TimeStampedModel):
     donated_on = models.DateField(db_index=True)
     place_label = models.CharField(max_length=120)
     volume_ml = models.PositiveSmallIntegerField(default=450)
+    recorded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
 
     class Meta:
         ordering = ["-donated_on"]

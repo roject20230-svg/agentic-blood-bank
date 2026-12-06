@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+Disallow: /en/dashboard
+Disallow: /ar/dashboard

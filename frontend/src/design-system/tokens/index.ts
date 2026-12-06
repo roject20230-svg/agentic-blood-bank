@@ -5,7 +5,7 @@
 
 /** Color token names, grouped the way the style guide shows them. */
 export const COLOR_TOKENS = {
-  brand: ["brand", "brand-deep", "artery", "blush", "gold", "gold-light", "gold-soft", "gold-strong", "cream"],
+  brand: ["brand", "brand-deep", "artery", "cell", "blush", "gold", "gold-light", "gold-soft", "gold-strong", "cream"],
   neutral: ["ink", "muted", "page", "surface", "border", "border-strong"],
   status: [
     "success",

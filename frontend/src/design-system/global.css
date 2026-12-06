@@ -118,6 +118,118 @@
   animation-delay: var(--enter-delay, 0ms);
 }
 
+/* Route change: a quick 200 ms fade + small rise (see usePageEnter). */
+@keyframes page-enter {
+  from { opacity: 0; transform: translate3d(0, 8px, 0); }
+  to { opacity: 1; transform: none; }
+}
+@utility animate-page {
+  animation: page-enter 200ms var(--ease-out) both;
+}
+
+/*
+ * Headline words: each word rises softly into place, one after another
+ * (stagger with --enter-delay). Words are inline-block so they can move.
+ */
+@keyframes word-rise {
+  from { opacity: 0; transform: translate3d(0, 0.45em, 0); }
+  to { opacity: 1; transform: none; }
+}
+@utility animate-word {
+  display: inline-block;
+  animation: word-rise 520ms var(--ease-out) both;
+  animation-delay: var(--enter-delay, 0ms);
+}
+
+/*
+ * Soft attention pulse for critical items (e.g. a blood group in short supply):
+ * one gentle swell, then a long rest; the cycle repeats every 4 s.
+ */
+@keyframes pulse-soft {
+  0%, 82%, 100% { transform: scale(1); }
+  88% { transform: scale(1.08); }
+  94% { transform: scale(0.98); }
+}
+@utility animate-pulse-soft {
+  animation: pulse-soft 4s var(--ease-out) infinite;
+  animation-delay: var(--pulse-delay, 0s);
+}
+
+/* Heartbeat: two soft beats, then a pause (urgent band icon). */
+@keyframes heartbeat {
+  0%, 36%, 100% { transform: scale(1); }
+  9% { transform: scale(1.07); }
+  18% { transform: scale(1); }
+  27% { transform: scale(1.04); }
+}
+@utility animate-heartbeat {
+  animation: heartbeat 2.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+/*
+ * Shine sweep on hover (primary buttons): a soft light band crosses the
+ * button once. Transform only; resets instantly when the pointer leaves.
+ */
+@utility shine {
+  overflow: hidden;
+  isolation: isolate;
+  &::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    width: 45%;
+    background: linear-gradient(100deg, transparent, rgb(255 255 255 / 0.32), transparent);
+    transform: translate3d(-130%, 0, 0) skewX(-20deg);
+    pointer-events: none;
+  }
+  @media (hover: hover) {
+    &:hover::after {
+      transform: translate3d(330%, 0, 0) skewX(-20deg);
+      transition: transform 700ms var(--ease-out);
+    }
+  }
+}
+
+/*
+ * Self-drawing SVG strokes (hand-drawn underlines, ECG line). The path uses
+ * pathLength="1"; it draws when an ancestor gets data-shown (useInViewOnce).
+ * Tune per element with --draw-duration / --draw-delay. Reduced motion: drawn at once.
+ */
+@utility draw-path {
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset var(--draw-duration, 900ms) var(--ease-out) var(--draw-delay, 150ms);
+  [data-shown] & {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Big outlined numbers (how-it-works steps): transparent fill, brand stroke. */
+@utility text-outline {
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--color-brand);
+  paint-order: stroke fill;
+}
+
+/*
+ * Soft rings that grow and fade around an emblem (final call to action).
+ * Paused unless the section is on screen (data-active="true" on an ancestor).
+ */
+@keyframes ring-out {
+  from { transform: scale(0.75); opacity: 0.55; }
+  to { transform: scale(1.6); opacity: 0; }
+}
+@utility animate-ring {
+  animation: ring-out 3.6s var(--ease-out) infinite;
+  animation-delay: var(--ring-delay, 0s);
+  animation-play-state: paused;
+  [data-active="true"] & {
+    animation-play-state: running;
+  }
+}
+
 /*
  * Slow floating decor (transform only). Paused unless its section is on screen:
  * FloatingDecor sets data-active="true" from an IntersectionObserver.
@@ -133,5 +245,21 @@
   will-change: transform;
   [data-active="true"] & {
     animation-play-state: running;
+  }
+}
+
+/* Printing (unit labels, van QR codes): only the element marked .print-area is printed. */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .print-area,
+  .print-area * {
+    visibility: visible;
+  }
+  .print-area {
+    position: absolute;
+    inset-inline-start: 0;
+    top: 0;
   }
 }

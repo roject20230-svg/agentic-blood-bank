@@ -18,3 +18,12 @@ export const INTL_LOCALE: Record<Lang, string> = { en: "en-GB", ar: "ar-EG" };
 export function formatNumber(value: number, lang: Lang, options?: Intl.NumberFormatOptions): string {
   return new Intl.NumberFormat(INTL_LOCALE[lang], options).format(value);
 }
+
+/**
+ * "09:00–21:00" wrapped in a Unicode left-to-right isolate (LRI … PDI), so the
+ * range keeps its order inside Arabic sentences instead of being flipped by the
+ * bidi algorithm ("21:00–09:00").
+ */
+export function timeRange(from: string, to: string): string {
+  return `⁦${from.slice(0, 5)}–${to.slice(0, 5)}⁩`;
+}

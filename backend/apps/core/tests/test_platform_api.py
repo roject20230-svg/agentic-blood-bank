@@ -10,7 +10,12 @@ pytestmark = pytest.mark.django_db
 def test_health_is_public_and_reports_database(api_client):
     res = api_client.get(reverse("health"))
     assert res.status_code == 200
-    assert res.json() == {"status": "ok", "database": "ok"}
+    assert res.json() == {"status": "ok", "database": "ok", "demo": False}
+
+
+def test_health_reports_demo_mode(api_client, settings):
+    settings.DEMO_MODE = True
+    assert api_client.get(reverse("health")).json()["demo"] is True
 
 
 def test_daily_jobs_reject_missing_or_wrong_token(api_client):

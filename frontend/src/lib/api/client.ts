@@ -73,10 +73,11 @@ export function refreshTokens(): Promise<boolean> {
   refreshing = (async () => {
     try {
       const res = await send("POST", "/auth/refresh/", { body: { refresh }, auth: false });
-      if (!res.ok) {
-        tokenStore.clear();
+      if (res.status === 401) {
+        tokenStore.clear(); // the session really ended (expired, blacklisted, user disabled)
         return false;
       }
+      if (!res.ok) return false; // 429/5xx: temporary, keep the session and let the caller fail
       tokenStore.set((await res.json()) as TokenPair);
       return true;
     } catch {

@@ -1,0 +1,36 @@
+/** Sidebar items per role. Admins also see the staff tools (the backend lets them act as staff). */
+import type { IconName } from "@/design-system";
+import type { Role } from "@/features/auth/types";
+import type { Dictionary } from "@/i18n";
+import { ROLE_HOME, SHARED_PATHS, STAFF_PATHS } from "./paths";
+
+export interface NavEntry {
+  path: string;
+  label: string;
+  icon: IconName;
+  /** Exact match only (role homes). */
+  end?: boolean;
+}
+
+export function navigationFor(role: Role, t: Dictionary): NavEntry[] {
+  const s = t.dashboard.sections;
+  const staff: NavEntry[] = [
+    { path: STAFF_PATHS.today, label: s.today, icon: "clock", end: true },
+    { path: STAFF_PATHS.donors, label: s.donors, icon: "user" },
+    { path: STAFF_PATHS.record, label: s.recordDonation, icon: "drop" },
+    { path: STAFF_PATHS.inventory, label: s.inventory, icon: "shield-check" },
+    { path: STAFF_PATHS.requests, label: s.requests, icon: "hospital" },
+    { path: STAFF_PATHS.urgent, label: s.urgent, icon: "alert-triangle" },
+    { path: STAFF_PATHS.mobile, label: s.mobileUnits, icon: "truck" },
+    { path: STAFF_PATHS.outreach, label: s.outreach, icon: "mail" },
+  ];
+  const shared: NavEntry[] = [{ path: SHARED_PATHS.notifications, label: s.notifications, icon: "info" }];
+  switch (role) {
+    case "staff":
+      return [...staff, ...shared];
+    case "admin":
+      return [{ path: ROLE_HOME.admin, label: s.home, icon: "globe", end: true }, ...staff, ...shared];
+    default:
+      return [{ path: ROLE_HOME[role], label: s.home, icon: "heart", end: true }, ...shared];
+  }
+}

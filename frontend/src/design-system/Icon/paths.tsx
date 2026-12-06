@@ -119,6 +119,17 @@ export const ICON_PATHS = {
       <path d="M12 7v6M9 10h6M10 21v-4h4v4" />
     </>
   ),
+  // Weighing scale (eligibility: 50 kg or more).
+  scale: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="3" />
+      <path d="M8 9.5a4 4 0 0 1 8 0M12 9.5l1.5-2" />
+    </>
+  ),
+  // Heartbeat line (good health, ECG motif).
+  activity: <path d="M3 12h4l2-5 4 10 2-5h6" />,
+  // Arrow up (back to top).
+  "arrow-up": <path d="M12 19V5M6 11l6-6 6 6" />,
 } satisfies Record<string, ReactNode>;
 
 /** Every available icon name. */

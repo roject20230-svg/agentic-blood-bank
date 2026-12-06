@@ -14,7 +14,7 @@ export function PlaceFiltersBar({ filters, onChange }: PlaceFiltersBarProps) {
   const { t, lang } = useI18n();
   const f = t.places.filters;
   return (
-    <form role="search" aria-label={f.label} onSubmit={(event) => event.preventDefault()} className="grid gap-5 rounded-md border border-border bg-surface p-5 shadow-card lg:grid-cols-[auto_auto_1fr_1fr] lg:items-end">
+    <form role="search" aria-label={f.label} onSubmit={(event) => event.preventDefault()} className="grid gap-5 rounded-md border border-border bg-surface p-5 shadow-card md:grid-cols-2 md:items-end xl:grid-cols-[auto_auto_1fr_1fr]">
       <SegmentedControl
         label={f.type}
         value={filters.type}

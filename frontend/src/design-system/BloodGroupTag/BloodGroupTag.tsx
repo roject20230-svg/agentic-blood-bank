@@ -3,6 +3,7 @@
  * The group is always written in Latin letters (it is a medical code, the
  * same in Arabic), isolated with `dir="ltr"` so "+"/"−" never jump sides.
  */
+import type { CSSProperties } from "react";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/cn";
 
@@ -26,6 +27,8 @@ export interface BloodGroupTagProps {
   size?: "sm" | "md" | "lg";
   status?: BloodStatus;
   className?: string;
+  /** Inline style, e.g. an animation delay variable. */
+  style?: CSSProperties;
 }
 
 const SIZES = { sm: "h-7 min-w-10 px-2 text-sm", md: "h-9 min-w-12 px-2.5 text-base", lg: "h-12 min-w-16 px-3 text-xl" };
@@ -36,10 +39,11 @@ function displayGroup(group: BloodGroup): string {
 }
 
 /** Blood group chip with optional status dot (status is also given as text for screen readers). */
-export function BloodGroupTag({ group, variant = "soft", size = "md", status, className }: BloodGroupTagProps) {
+export function BloodGroupTag({ group, variant = "soft", size = "md", status, className, style }: BloodGroupTagProps) {
   const { t } = useI18n();
   return (
     <span
+      style={style}
       className={cn(
         "inline-flex items-center justify-center gap-1.5 rounded-sm font-extrabold tracking-wide",
         variant === "solid" ? "bg-brand text-surface" : "bg-blush text-brand-deep",

@@ -16,6 +16,7 @@
   --color-brand: #c8404b;        /* blood red: primary actions, active nav */
   --color-brand-deep: #8b2a33;   /* hover/pressed red, headings on blush */
   --color-artery: #f2a3ac;       /* artery pink: decor, illustrations */
+  --color-cell: #8f1d28;         /* 3D blood cells: dark centre (the rim uses brand) */
   --color-blush: #fde8ea;        /* soft red background */
   --color-gold: #d4a24a;         /* accent; text on gold must be ink */
   --color-gold-light: #f3c969;   /* link hover on dark surfaces (footer) */

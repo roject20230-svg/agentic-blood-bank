@@ -3,7 +3,8 @@
  *
  * - Sticky; once the page scrolls, a soft shadow fades in (an IntersectionObserver
  *   watches a 1px sentinel, so there is no scroll listener and no shadow animation).
- * - Desktop (lg+): logo | links with sliding underline | actions.
+ * - Desktop (xl+, 1280px): logo | links with sliding underline | actions.
+ *   (At 1024px five links + three actions wrapped, so tablets use the menu.)
  * - Mobile: logo | menu button; the menu panel fades/slides in, closes on
  *   navigation, Escape, or the button.
  *
@@ -67,10 +68,10 @@ export function Navbar({ brand, items, actions, mobileActions = actions, mobileQ
             scrolled.value ? "opacity-100" : "opacity-0",
           )}
         />
-        <div className="container-site relative flex h-16 items-center justify-between gap-6 lg:h-20">
+        <div className="container-site relative flex h-16 items-center justify-between gap-6 xl:h-20">
           <div className="shrink-0">{brand}</div>
 
-          <nav aria-label={t.a11y.mainNav} className="hidden lg:block">
+          <nav aria-label={t.a11y.mainNav} className="hidden xl:block">
             <LayoutGroup id="navbar-desktop">
               <ul className="flex items-center gap-5 xl:gap-8">
                 {items.map((item) => (
@@ -84,9 +85,9 @@ export function Navbar({ brand, items, actions, mobileActions = actions, mobileQ
             </LayoutGroup>
           </nav>
 
-          <div className="hidden items-center gap-3 lg:flex">{actions}</div>
+          <div className="hidden items-center gap-3 xl:flex">{actions}</div>
 
-          <div className="flex items-center gap-2 lg:hidden">
+          <div className="flex items-center gap-2 xl:hidden">
             {mobileQuickActions}
             <button
               type="button"
@@ -105,7 +106,7 @@ export function Navbar({ brand, items, actions, mobileActions = actions, mobileQ
           {menuOpen && (
             <m.div
               id={panelId}
-              className="absolute inset-x-0 top-full border-b border-border bg-page shadow-raised lg:hidden"
+              className="absolute inset-x-0 top-full border-b border-border bg-page shadow-raised xl:hidden"
               initial={{ opacity: 0, y: -8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}

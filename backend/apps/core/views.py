@@ -6,22 +6,32 @@ daily jobs in production.
 """
 from __future__ import annotations
 
+from django.conf import settings
 from django.utils import timezone
+from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.accounts.permissions import HasJobsToken, IsPublic
+from apps.accounts.permissions import HasJobsToken, IsPublic, IsStaff
+from apps.core.http import edge_cached
 
+from .compatibility import red_cell_table
+from .dashboards import staff_today
 from .jobs import run_daily
 from .selectors import database_is_up
-from .serializers import DailyJobsResultSerializer, HealthSerializer, PublicStatsSerializer
+from .serializers import (
+    CompatibilityTableSerializer,
+    DailyJobsResultSerializer,
+    HealthSerializer,
+    PublicStatsSerializer,
+)
 from .stats import public_stats
 
 
 class HealthView(APIView):
-    """GET /api/health/ — `{"status": "ok", "database": "ok" | "down"}`."""
+    """GET /api/health/ — `{"status": "ok", "database": "ok" | "down", "demo": bool}`."""
 
     permission_classes = [IsPublic]
     authentication_classes: list[type] = []
@@ -30,7 +40,9 @@ class HealthView(APIView):
     @extend_schema(responses={200: HealthSerializer}, tags=["platform"])
     def get(self, request: Request) -> Response:
         """Report API and database status."""
-        return Response({"status": "ok", "database": "ok" if database_is_up() else "down"})
+        return Response(
+            {"status": "ok", "database": "ok" if database_is_up() else "down", "demo": settings.DEMO_MODE}
+        )
 
 
 class RunDailyJobsView(APIView):
@@ -54,4 +66,32 @@ class PublicStatsView(APIView):
     @extend_schema(responses={200: PublicStatsSerializer}, tags=["platform"])
     def get(self, request: Request) -> Response:
         """Return the four public numbers."""
-        return Response(public_stats(today=timezone.localdate()))
+        return edge_cached(Response(public_stats(today=timezone.localdate())), seconds=300)
+
+
+class StaffTodayView(APIView):
+    """GET /api/dashboard/staff/ — the S-30 "today" work queue in one request."""
+
+    permission_classes = [IsStaff]
+
+    @extend_schema(responses={200: OpenApiTypes.OBJECT}, tags=["dashboards"])
+    def get(self, request: Request) -> Response:
+        """Counts and short lists for the staff home screen."""
+        return Response(staff_today(today=timezone.localdate()))
+
+
+class CompatibilityView(APIView):
+    """GET /api/compatibility/ — the red-cell ABO/Rh table for the public home page widget.
+
+    Single source of truth: the same rule the inventory and outreach use
+    (core/compatibility.py). Static, so browsers and CDNs may cache it for a day.
+    """
+
+    permission_classes = [IsPublic]
+
+    @extend_schema(responses={200: CompatibilityTableSerializer}, tags=["platform"])
+    def get(self, request: Request) -> Response:
+        """Return, for each group, who it can receive red cells from and give them to."""
+        response = Response(red_cell_table())
+        response["Cache-Control"] = "public, max-age=86400"
+        return edge_cached(response, seconds=86400, stale_seconds=86400)

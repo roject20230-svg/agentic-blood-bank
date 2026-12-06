@@ -24,7 +24,7 @@ export function Footer({ brand, about, columns, bottom }: FooterProps) {
   const { t } = useI18n();
   return (
     <footer className="bg-ink text-cream">
-      <div className="container-site grid gap-10 py-14 md:grid-cols-[1.4fr_3fr] md:py-20">
+      <div className="container-site grid gap-10 py-14 md:py-20 lg:grid-cols-[1.4fr_3fr]">
         <div className="flex max-w-sm flex-col gap-4">
           {brand}
           <p className="text-sm leading-relaxed text-cream/75">{about}</p>

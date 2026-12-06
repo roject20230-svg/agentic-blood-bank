@@ -22,6 +22,7 @@ export const places: DeepStrings<typeof en> = {
     clear: "مسح عوامل التصفية",
   },
   results: "عدد الأماكن: {count}",
+  groupNote: "فصيلة دمك: {group}. تستقبل جميع الأماكن الرسمية كل الفصائل. أحضِر بطاقة الرقم القومي.",
   empty: {
     title: "لا توجد أماكن تطابق عوامل التصفية",
     text: "جرّب يومًا أو محافظة أخرى، أو امسح عوامل التصفية.",
@@ -36,8 +37,8 @@ export const places: DeepStrings<typeof en> = {
     upcoming: "قريبًا",
     closed: "مغلق الآن",
   },
-  everyDay: "يوميًا {from}–{to}",
-  schedule: "{date} · {from}–{to}",
+  everyDay: "يوميًا {hours}",
+  schedule: "{date} · {hours}",
   code: "رمز العربة",
   view: {
     label: "طريقة العرض",

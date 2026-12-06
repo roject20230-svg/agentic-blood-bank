@@ -7,6 +7,7 @@ class HealthSerializer(serializers.Serializer):
 
     status = serializers.CharField()
     database = serializers.ChoiceField(choices=["ok", "down"])
+    demo = serializers.BooleanField(help_text="True when the deployment holds only synthetic demo data.")
 
 
 class DailyJobsResultSerializer(serializers.Serializer):
@@ -23,3 +24,11 @@ class PublicStatsSerializer(serializers.Serializer):
     units_this_year = serializers.IntegerField()
     mobile_units = serializers.IntegerField()
     hospitals = serializers.IntegerField()
+
+
+class CompatibilityTableSerializer(serializers.Serializer):
+    """Body of GET /api/compatibility/ (red-cell rule, from core/compatibility.py)."""
+
+    groups = serializers.ListField(child=serializers.CharField())
+    receive_from = serializers.DictField(child=serializers.ListField(child=serializers.CharField()))
+    give_to = serializers.DictField(child=serializers.ListField(child=serializers.CharField()))

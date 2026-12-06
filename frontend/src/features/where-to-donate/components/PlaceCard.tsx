@@ -5,7 +5,7 @@
 import { Link } from "react-router-dom";
 import { useRoutePath } from "@/app/paths";
 import { Badge, Card, Icon, type BadgeTone } from "@/design-system";
-import { interpolate, useI18n } from "@/i18n";
+import { interpolate, timeRange, useI18n } from "@/i18n";
 import { formatDate } from "@/lib/dates";
 import { cn } from "@/lib/cn";
 import { directionsUrl, placeStatus } from "../logic";
@@ -33,8 +33,8 @@ export function PlaceCard({ place, selected = false, onShowOnMap, headingLevel: 
   const to = useRoutePath();
   const status = placeStatus(place);
   const when = place.date
-    ? interpolate(t.places.schedule, { date: formatDate(place.date, lang), from: place.opens, to: place.closes })
-    : interpolate(t.places.everyDay, { from: place.opens, to: place.closes });
+    ? interpolate(t.places.schedule, { date: formatDate(place.date, lang), hours: timeRange(place.opens, place.closes) })
+    : interpolate(t.places.everyDay, { hours: timeRange(place.opens, place.closes) });
 
   return (
     <Card
@@ -60,7 +60,7 @@ export function PlaceCard({ place, selected = false, onShowOnMap, headingLevel: 
         </li>
         <li className="flex items-start gap-2">
           <Icon name="clock" size={16} className="mt-0.5 text-brand" />
-          <span dir="auto">{when}</span>
+          <span>{when}</span>
         </li>
         {place.code && (
           <li className="flex items-center gap-2">

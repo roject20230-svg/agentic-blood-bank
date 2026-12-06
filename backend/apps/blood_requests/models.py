@@ -1,4 +1,4 @@
-"""Hospitals and their urgent blood requests (S-08/S-09; FR-45–48).
+"""Hospitals, their staff, routine requests and public urgent requests (S-08/S-09, S-20…S-23, S-35/S-36; FR-45–48).
 
 A request moves through fixed stages; every change adds an UrgentRequestEvent,
 which is both the audit history and the timeline shown on the live status page.
@@ -27,6 +27,16 @@ class Hospital(TimeStampedModel):
 
     def __str__(self) -> str:
         return self.name_en
+
+
+class HospitalStaffProfile(models.Model):
+    """Links a "requester" user to the hospital they work for (they only see that hospital's data)."""
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="hospital_profile")
+    hospital = models.ForeignKey(Hospital, on_delete=models.PROTECT, related_name="staff")
+
+    def __str__(self) -> str:
+        return f"{self.user} @ {self.hospital}"
 
 
 class UrgentRequest(TimeStampedModel):
@@ -101,3 +111,55 @@ class UrgentRequestEvent(models.Model):
 
     def __str__(self) -> str:
         return f"{self.request.code}: {self.stage}"
+
+
+class HospitalRequest(TimeStampedModel):
+    """A request the blood bank processes: suggest units, reserve them, issue them (S-35).
+
+    Created by a hospital requester (S-21) or by staff verifying a public urgent request
+    (then `source_urgent` is set and its public status follows this request).
+    """
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Waiting"
+        PARTIAL = "partial", "Partly reserved"
+        RESERVED = "reserved", "Units reserved"
+        ISSUED = "issued", "Issued"
+        REJECTED = "rejected", "Rejected"
+        CANCELLED = "cancelled", "Cancelled"
+
+    OPEN = (Status.PENDING, Status.PARTIAL, Status.RESERVED)
+
+    code = models.CharField(max_length=16, unique=True)
+    hospital = models.ForeignKey(Hospital, on_delete=models.PROTECT, related_name="requests")
+    requested_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    source_urgent = models.OneToOneField(
+        UrgentRequest, null=True, blank=True, on_delete=models.PROTECT, related_name="hospital_request"
+    )
+    blood_group = models.CharField(max_length=3, choices=BloodGroup.choices, db_index=True)
+    component = models.CharField(max_length=10, choices=UrgentRequest.Component.choices)
+    units = models.PositiveSmallIntegerField()
+    urgency = models.CharField(max_length=10, choices=UrgentRequest.Urgency.choices)
+    needed_by = models.DateTimeField(db_index=True)
+    patient_ref = models.CharField(max_length=40)
+    notes = models.TextField(blank=True, max_length=1000)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING, db_index=True)
+    handled_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    reject_reason = models.CharField(max_length=300, blank=True)
+    issued_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["needed_by"]
+        constraints = [
+            models.CheckConstraint(condition=Q(units__gte=1, units__lte=10), name="hospital_request_units_1_to_10"),
+            models.CheckConstraint(
+                condition=~Q(status="rejected") | ~Q(reject_reason=""), name="hospital_request_reject_has_reason"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.code} {self.blood_group} x{self.units} ({self.status})"
