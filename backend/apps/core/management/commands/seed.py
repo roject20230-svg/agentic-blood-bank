@@ -37,7 +37,9 @@ from apps.core import crypto
 from apps.core.jobs import propose_shortage_outreach
 from apps.core.reference import BloodGroup
 from apps.donors.models import ConsentRecord, Donation, Donor
-from apps.inventory.models import SHELF_LIFE_DAYS, BloodUnit
+from apps.inventory.lab import LabService, ScreeningInput
+from apps.inventory.models import SHELF_LIFE_DAYS, BloodUnit, ScreeningResult
+from apps.inventory.services import InventoryService
 from apps.places.models import Centre, MobileUnit, UnitVisit
 
 DEMO_PASSWORD = "Demo-2026-pass"  # noqa: S105 - public demo password, DEBUG-only accounts
@@ -225,6 +227,7 @@ class Command(BaseCommand):
             # Demo data for each role's dashboard (idempotent, safe on an already-seeded database).
             self._hospital_demo(today)
             self._donor_demo(today)
+            self._lab_demo(today)
         self.stdout.write(self.style.SUCCESS(f"Seed done. New synthetic donors: {created}."))
 
     def _places(self, today: date) -> None:
@@ -358,6 +361,50 @@ class Command(BaseCommand):
         )
         if created:
             UrgentRequestEvent.objects.create(request=urgent, stage=UrgentRequest.Stage.RECEIVED)
+
+    #: Units the lab queue (S-40) always shows after a seed.
+    LAB_QUEUE_MIN = 6
+
+    def _lab_demo(self, today: date) -> None:
+        """S-40/S-41: keep a few units waiting for screening, and some past results.
+
+        Safe to run again: it only tops the queue up, from synthetic donors who
+        have not donated for 90 days, and adds past results only once.
+        """
+        lab = User.objects.filter(username="lab").first()
+        if lab is None:
+            return
+        waiting = BloodUnit.objects.filter(status=BloodUnit.Status.QUARANTINE, screening__isnull=True).count()
+        missing = self.LAB_QUEUE_MIN + (0 if ScreeningResult.objects.exists() else 3) - waiting
+        if missing > 0:
+            recent = Donation.objects.filter(donated_on__gt=today - timedelta(days=90)).values("donor_id")
+            donors = (
+                Donor.objects.exclude(blood_group="")
+                .exclude(pk__in=recent)
+                .exclude(user__username="donor")
+                .order_by("donor_code")[:missing]
+            )
+            inventory = InventoryService(actor=None)
+            for i, donor in enumerate(donors):
+                donation = Donation.objects.create(
+                    donor=donor, donated_on=today - timedelta(days=i % 2), place_label=CENTRE["name_en"]
+                )
+                inventory.create_for_donation(donation, blood_group=donor.blood_group)
+        if not ScreeningResult.objects.exists():
+            queue = list(BloodUnit.objects.filter(status=BloodUnit.Status.QUARANTINE, screening__isnull=True)[:3])
+            negative = dict.fromkeys(ScreeningResult.MARKERS, ScreeningResult.Marker.NEGATIVE)
+            service = LabService(actor=lab)
+            for i, unit in enumerate(queue):
+                markers = {**negative, "syphilis": "reactive"} if i == 2 else negative
+                service.record(
+                    unit,
+                    ScreeningInput(
+                        **markers,
+                        confirmed_group=unit.blood_group,
+                        decision="discard" if i == 2 else "pass",
+                        discard_reason="Syphilis reactive (synthetic demo)" if i == 2 else "",
+                    ),
+                )
 
     def _donor_demo(self, today: date) -> None:
         """S-10…S-12: the demo `donor` login gets a donor profile with three past donations."""

@@ -68,6 +68,10 @@ const DonorHomePage = lazyPage(donorPortal, "DonorHomePage");
 const DonationHistoryPage = lazyPage(donorPortal, "DonationHistoryPage");
 const CertificatePage = lazyPage(donorPortal, "CertificatePage");
 const PreferencesPage = lazyPage(donorPortal, "PreferencesPage");
+const lab = () => import("@/features/lab");
+const ScreeningQueuePage = lazyPage(lab, "ScreeningQueuePage");
+const RecordResultsPage = lazyPage(lab, "RecordResultsPage");
+const LabResultsPage = lazyPage(lab, "LabResultsPage");
 const NotificationsPage = lazyPage(() => import("@/features/notifications"), "NotificationsPage");
 const ProfilePage = lazyPage(() => import("@/features/profile"), "ProfilePage");
 
@@ -101,6 +105,13 @@ const donorRoutes: RouteObject[] = [
   { path: "preferences", element: <PreferencesPage /> },
 ];
 
+/** Lab screens S-40, S-41 (admins may use them too, like the API). */
+const labRoutes: RouteObject[] = [
+  { index: true, element: <ScreeningQueuePage /> },
+  { path: "units/:unitNumber", element: <RecordResultsPage /> },
+  { path: "results", element: <LabResultsPage /> },
+];
+
 const dashboardRoutes: RouteObject = {
   path: "dashboard",
   element: (
@@ -117,7 +128,7 @@ const dashboardRoutes: RouteObject = {
         // Built in the next Phase 4 steps:
         { path: "hospital", element: <RequireRole roles={["requester"]} />, children: hospitalRoutes },
         { path: "donor", element: <RequireRole roles={["donor"]} />, children: donorRoutes },
-        { path: "lab/*", element: <RequireRole roles={["lab", "admin"]}><PlaceholderPage /></RequireRole> },
+        { path: "lab", element: <RequireRole roles={["lab", "admin"]} />, children: labRoutes },
         { path: "admin/*", element: <RequireRole roles={["admin"]}><PlaceholderPage /></RequireRole> },
         { path: "notifications", element: <NotificationsPage /> },
         { path: "profile", element: <ProfilePage /> },
