@@ -13,6 +13,7 @@ Demo login accounts are created only when DEBUG is on (or with --demo-users).
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import random
 from datetime import date, time, timedelta
@@ -25,6 +26,8 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.accounts.models import User
+from apps.ai_agents.forecasting import ForecastService
+from apps.ai_agents.models import DailyDemand
 from apps.blood_requests.models import (
     Hospital,
     HospitalRequest,
@@ -40,6 +43,9 @@ from apps.donors.models import ConsentRecord, Donation, Donor
 from apps.inventory.lab import LabService, ScreeningInput
 from apps.inventory.models import SHELF_LIFE_DAYS, BloodUnit, ScreeningResult
 from apps.inventory.services import InventoryService
+from apps.notifications.models import OutboundMessage, OutreachCampaign
+from apps.notifications.sending import MessageSender
+from apps.notifications.services import OutreachService
 from apps.places.models import Centre, MobileUnit, UnitVisit
 
 DEMO_PASSWORD = "Demo-2026-pass"  # noqa: S105 - public demo password, DEBUG-only accounts
@@ -228,6 +234,7 @@ class Command(BaseCommand):
             self._hospital_demo(today)
             self._donor_demo(today)
             self._lab_demo(today)
+            self._admin_demo(rng, today)
         self.stdout.write(self.style.SUCCESS(f"Seed done. New synthetic donors: {created}."))
 
     def _places(self, today: date) -> None:
@@ -362,6 +369,80 @@ class Command(BaseCommand):
         if created:
             UrgentRequestEvent.objects.create(request=urgent, stage=UrgentRequest.Stage.RECEIVED)
 
+    def _admin_demo(self, rng: random.Random, today: date) -> None:
+        """S-50…S-56: demand history + forecasts, pending sign-ups, past discards, a logged outreach."""
+        admin = User.objects.filter(username="admin").first()
+        if admin is None:
+            return
+        # S-51: two years of synthetic daily demand (ai/data/synthetic_demand.py), then the baseline forecast.
+        if not DailyDemand.objects.exists():
+            generator = settings.BASE_DIR.parent / "ai" / "data" / "synthetic_demand.py"
+            if generator.exists():
+                spec = importlib.util.spec_from_file_location("synthetic_demand", generator)
+                module = importlib.util.module_from_spec(spec)  # type: ignore[arg-type]
+                spec.loader.exec_module(module)  # type: ignore[union-attr]
+                series = module.daily_demand(end=today - timedelta(days=1))
+                DailyDemand.objects.bulk_create(
+                    DailyDemand(day=day, blood_group=group, units=units, source=DailyDemand.Source.SYNTHETIC)
+                    for group, points in series.items()
+                    for day, units in points
+                )
+        ForecastService().baseline(today)
+
+        # S-53: three online sign-ups waiting for an ID check.
+        for i in range(3):
+            code = f"D-{59000 + i}"
+            if Donor.objects.filter(donor_code=code).exists():
+                continue
+            birth = date(1995 + i, 3 + i, 10 + i)
+            national_id = synthetic_national_id(rng, birth, i == 1)
+            first, last = [("Youssef", "Adel"), ("Salma", "Fawzy"), ("Mostafa", "Kamal")][i]
+            user = User.objects.create(
+                username=f"signup{i + 1}", first_name=first, last_name=last, role=User.Role.DONOR
+            )
+            user.set_unusable_password()
+            user.save(update_fields=["password"])
+            Donor.objects.create(
+                user=user,
+                donor_code=code,
+                national_id_encrypted=crypto.encrypt(national_id),
+                national_id_hash=crypto.lookup_hash(national_id),
+                national_id_last4=national_id[-4:],
+                birth_date=birth,
+                sex=Donor.Sex.FEMALE if i == 1 else Donor.Sex.MALE,
+                governorate=["cairo", "giza", "alexandria"][i],
+                blood_group=["A+", "O+", ""][i],
+                consent_messages=True,
+                consent_updated_at=timezone.now(),
+            )
+
+        # S-52: some discarded and expired units in past months (the report is never empty).
+        if not BloodUnit.objects.filter(status=BloodUnit.Status.EXPIRED).exists():
+            for months_back in range(1, 7):
+                for j in range(2 + months_back % 3):
+                    collected = today - timedelta(days=30 * months_back + 40 + j)
+                    status = BloodUnit.Status.EXPIRED if j % 2 == 0 else BloodUnit.Status.DISCARDED
+                    unit = BloodUnit.objects.create(
+                        unit_number=f"U-{collected.year}-9{months_back:02d}{j:03d}",
+                        blood_group=rng.choice(list(STOCK)),
+                        component="platelets" if status == BloodUnit.Status.EXPIRED else "whole",
+                        collected_on=collected,
+                        expires_on=collected + timedelta(days=5 if status == BloodUnit.Status.EXPIRED else 35),
+                        status=status,
+                        discard_reason="Bag damaged (synthetic demo)" if status == BloodUnit.Status.DISCARDED else "",
+                    )
+                    changed = timezone.now() - timedelta(days=30 * months_back)
+                    BloodUnit.objects.filter(pk=unit.pk).update(updated_at=changed)
+
+        # S-56: approve one shortage outreach so the message log shows logged (never sent) messages.
+        if not OutboundMessage.objects.exists():
+            draft = OutreachCampaign.objects.filter(
+                kind=OutreachCampaign.Kind.SHORTAGE, status=OutreachCampaign.Status.DRAFT
+            ).first()
+            if draft is not None and draft.recipients.exists():
+                OutreachService(actor=admin).approve(draft)
+                MessageSender().run()
+
     #: Units the lab queue (S-40) always shows after a seed.
     LAB_QUEUE_MIN = 6
 
@@ -429,6 +510,7 @@ class Command(BaseCommand):
             notify_email=False,
             consent_messages=True,
             consent_updated_at=timezone.now(),
+            verified_at=timezone.now(),
         )
         ConsentRecord.objects.create(
             donor=donor, consent_messages=True, notify_whatsapp=True, notify_email=False, source="signup"
@@ -475,6 +557,7 @@ class Command(BaseCommand):
                 notify_email=channel == Donor.Channel.EMAIL,
                 consent_messages=True,
                 consent_updated_at=timezone.now(),
+                verified_at=timezone.now(),
             )
             # 0-4 past donations, at least 90 days apart.
             day = today - timedelta(days=rng.randrange(0, 120))

@@ -10,7 +10,7 @@ from apps.core.compatibility import Component, compatible_donor_groups
 from apps.core.reference import BloodGroup
 
 from .models import BloodUnit
-from .thresholds import stock_status
+from .thresholds import CRITICAL_BELOW, LOW_BELOW, stock_status, thresholds
 
 EXPIRING_SOON_DAYS = 3
 
@@ -25,13 +25,13 @@ def stock_summary() -> list[dict[str, object]]:
     by_group: dict[str, dict[str, int]] = {g: {} for g in BloodGroup.values}
     for row in rows:
         by_group[row["blood_group"]][row["component"]] = row["n"]
+    levels = thresholds()
     summary = []
     for group in BloodGroup.values:
         components = by_group[group]
         total = sum(components.values())
-        summary.append(
-            {"blood_group": group, "available": total, "by_component": components, "status": stock_status(total)}
-        )
+        status = stock_status(total, levels.get(group, (CRITICAL_BELOW, LOW_BELOW)))
+        summary.append({"blood_group": group, "available": total, "by_component": components, "status": status})
     return summary
 
 

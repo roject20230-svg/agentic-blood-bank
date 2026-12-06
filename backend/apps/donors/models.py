@@ -47,6 +47,12 @@ class Donor(TimeStampedModel):
     quiet_end = models.TimeField(null=True, blank=True)
     #: Alerts paused until this day (inclusive); empty = not paused.
     paused_until = models.DateField(null=True, blank=True)
+    #: S-53: staff-registered donors are verified at once; online sign-ups wait for an admin
+    #: (or staff) to check their ID. Only verified donors are ever proposed for outreach.
+    verified_at = models.DateTimeField(null=True, blank=True)
+    verified_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
 
     class Meta:
         ordering = ["-created_at"]

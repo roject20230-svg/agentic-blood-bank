@@ -132,3 +132,24 @@ class ScreeningResult(TimeStampedModel):
     @property
     def reactive_markers(self) -> list[str]:
         return [m for m in self.MARKERS if getattr(self, m) == self.Marker.REACTIVE]
+
+
+class StockThreshold(models.Model):
+    """S-54: safe-stock levels per group. Below `critical_below` available units the group is
+    critical, below `low_below` it is low. A group without a row uses the defaults in thresholds.py."""
+
+    blood_group = models.CharField(max_length=3, choices=BloodGroup.choices, unique=True)
+    critical_below = models.PositiveSmallIntegerField()
+    low_below = models.PositiveSmallIntegerField()
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["blood_group"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(low_below__gt=models.F("critical_below")), name="threshold_low_above_critical"
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.blood_group}: <{self.critical_below} critical, <{self.low_below} low"

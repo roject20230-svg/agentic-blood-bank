@@ -65,13 +65,15 @@ class NotificationService:
 
 def eligible_donors_for(blood_group: str, *, today: date) -> list[Donor]:
     """Donors who may be contacted for a shortage of `blood_group`:
-    compatible group, consent given (FR-11), a channel switched on and alerts not paused (S-12),
+    compatible group, verified (S-53), consent given (FR-11), a channel switched on and alerts not paused (S-12),
     active account, not donated in the last 90 days.
     Exact group first, then the longest since last donation."""
     groups = donor_groups_for_shortage(blood_group)
     cutoff = today - timedelta(days=DAYS_BETWEEN_DONATIONS)
     donors = (
-        Donor.objects.filter(blood_group__in=groups, consent_messages=True, user__is_active=True)
+        Donor.objects.filter(
+            blood_group__in=groups, consent_messages=True, user__is_active=True, verified_at__isnull=False
+        )
         # S-12: at least one channel on, and alerts not paused today.
         .filter(Q(notify_whatsapp=True) | Q(notify_email=True))
         .filter(Q(paused_until__isnull=True) | Q(paused_until__lt=today))

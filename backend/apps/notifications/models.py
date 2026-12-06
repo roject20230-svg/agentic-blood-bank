@@ -106,6 +106,8 @@ class OutboundMessage(TimeStampedModel):
         QUEUED = "queued", "Queued"
         SENT = "sent", "Sent"
         FAILED = "failed", "Failed"
+        #: Demo mode or no provider configured: written to the log, never sent (S-56).
+        LOGGED = "logged", "Logged, not sent"
 
     donor = models.ForeignKey("donors.Donor", on_delete=models.CASCADE, related_name="messages")
     campaign = models.ForeignKey(
