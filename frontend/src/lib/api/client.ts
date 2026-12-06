@@ -14,6 +14,8 @@ import { tokenStore, type TokenPair } from "./tokens";
 
 /** Options for one request. */
 export interface RequestOptions {
+  /** "blob" for file downloads (CSV export); JSON by default. */
+  responseType?: "json" | "blob";
   /** JSON-serialisable body. */
   body?: unknown;
   /** Query-string parameters; undefined values are skipped. */
@@ -101,12 +103,15 @@ async function request<T>(method: Method, path: string, options: RequestOptions 
   }
   if (!res.ok) throw await toApiError(res);
   if (res.status === 204) return undefined as T;
+  if (options.responseType === "blob") return (await res.blob()) as T;
   return (await res.json()) as T;
 }
 
 /** Typed helpers. Generic `T` is the expected JSON response type. */
 export const apiClient = {
   get: <T>(path: string, options?: Omit<RequestOptions, "body">) => request<T>("GET", path, options),
+  /** Download a file (e.g. a CSV export) with the user's session. */
+  download: (path: string, query?: RequestOptions["query"]) => request<Blob>("GET", path, { query, responseType: "blob" }),
   post: <T>(path: string, body?: unknown, options?: RequestOptions) => request<T>("POST", path, { ...options, body }),
   put: <T>(path: string, body?: unknown, options?: RequestOptions) => request<T>("PUT", path, { ...options, body }),
   patch: <T>(path: string, body?: unknown, options?: RequestOptions) => request<T>("PATCH", path, { ...options, body }),

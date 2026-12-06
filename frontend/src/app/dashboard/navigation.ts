@@ -2,7 +2,7 @@
 import type { IconName } from "@/design-system";
 import type { Role } from "@/features/auth/types";
 import type { Dictionary } from "@/i18n";
-import { DONOR_PATHS, HOSPITAL_PATHS, LAB_PATHS, ROLE_HOME, SHARED_PATHS, STAFF_PATHS } from "./paths";
+import { ADMIN_PATHS, DONOR_PATHS, HOSPITAL_PATHS, LAB_PATHS, ROLE_HOME, SHARED_PATHS, STAFF_PATHS } from "./paths";
 
 export interface NavEntry {
   path: string;
@@ -49,7 +49,19 @@ export function navigationFor(role: Role, t: Dictionary): NavEntry[] {
         ...shared,
       ];
     case "admin":
-      return [{ path: ROLE_HOME.admin, label: s.home, icon: "globe", end: true }, ...staff, ...shared];
+      return [
+        { path: ADMIN_PATHS.overview, label: t.admin.nav.overview, icon: "globe", end: true },
+        { path: ADMIN_PATHS.forecasts, label: t.admin.nav.forecasts, icon: "activity" },
+        { path: ADMIN_PATHS.reports, label: t.admin.nav.reports, icon: "calendar" },
+        { path: ADMIN_PATHS.users, label: t.admin.nav.users, icon: "user" },
+        { path: ADMIN_PATHS.settings, label: t.admin.nav.settings, icon: "scale" },
+        { path: ADMIN_PATHS.audit, label: t.admin.nav.audit, icon: "shield-check" },
+        { path: ADMIN_PATHS.messages, label: t.admin.nav.messages, icon: "mail" },
+        // Admins may also use the staff and lab tools (the API allows it).
+        ...staff,
+        { path: LAB_PATHS.queue, label: t.admin.nav.lab, icon: "drop" },
+        ...shared,
+      ];
     default:
       return [{ path: ROLE_HOME[role], label: s.home, icon: "heart", end: true }, ...shared];
   }

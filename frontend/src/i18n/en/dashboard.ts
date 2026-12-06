@@ -55,10 +55,6 @@ export const dashboard = {
     text: "This area belongs to another role. Go back to your own dashboard.",
     action: "My dashboard",
   },
-  placeholder: {
-    title: "Coming in the next step",
-    text: "This dashboard is being built and will be ready in the next update.",
-  },
   errors: {
     validation_error: "Some fields are not valid. Please check the form.",
     donated_recently: "This donor gave blood less than 90 days ago.",

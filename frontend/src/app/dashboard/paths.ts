@@ -69,3 +69,14 @@ export const LAB_PATHS = {
 
 /** S-41 result form of one unit. */
 export const labUnitPath = (unitNumber: string) => `dashboard/lab/units/${encodeURIComponent(unitNumber)}`;
+
+/** Admin screens S-50 … S-56. */
+export const ADMIN_PATHS = {
+  overview: "dashboard/admin",
+  forecasts: "dashboard/admin/forecasts",
+  reports: "dashboard/admin/reports",
+  users: "dashboard/admin/users",
+  settings: "dashboard/admin/settings",
+  audit: "dashboard/admin/audit-log",
+  messages: "dashboard/admin/messages",
+} as const;

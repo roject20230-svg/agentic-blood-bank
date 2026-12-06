@@ -45,7 +45,6 @@ const StyleGuidePage = lazyPage(() => import("@/features/style-guide"), "StyleGu
 const dashboard = () => import("./dashboard");
 const DashboardLayout = lazyPage(dashboard, "DashboardLayout");
 const DashboardHome = lazyPage(dashboard, "DashboardHome");
-const PlaceholderPage = lazyPage(dashboard, "PlaceholderPage");
 const RequireRole = lazy(async () => ({ default: (await dashboard()).RequireRole }));
 const staff = () => import("@/features/staff");
 const TodayPage = lazyPage(staff, "TodayPage");
@@ -72,6 +71,14 @@ const lab = () => import("@/features/lab");
 const ScreeningQueuePage = lazyPage(lab, "ScreeningQueuePage");
 const RecordResultsPage = lazyPage(lab, "RecordResultsPage");
 const LabResultsPage = lazyPage(lab, "LabResultsPage");
+const adminPages = () => import("@/features/admin");
+const AdminOverviewPage = lazyPage(adminPages, "AdminOverviewPage");
+const ForecastsPage = lazyPage(adminPages, "ForecastsPage");
+const ReportsPage = lazyPage(adminPages, "ReportsPage");
+const UsersPage = lazyPage(adminPages, "UsersPage");
+const SettingsPage = lazyPage(adminPages, "SettingsPage");
+const AuditLogPage = lazyPage(adminPages, "AuditLogPage");
+const MessageLogPage = lazyPage(adminPages, "MessageLogPage");
 const NotificationsPage = lazyPage(() => import("@/features/notifications"), "NotificationsPage");
 const ProfilePage = lazyPage(() => import("@/features/profile"), "ProfilePage");
 
@@ -112,6 +119,17 @@ const labRoutes: RouteObject[] = [
   { path: "results", element: <LabResultsPage /> },
 ];
 
+/** Admin screens S-50 … S-56. */
+const adminRoutes: RouteObject[] = [
+  { index: true, element: <AdminOverviewPage /> },
+  { path: "forecasts", element: <ForecastsPage /> },
+  { path: "reports", element: <ReportsPage /> },
+  { path: "users", element: <UsersPage /> },
+  { path: "settings", element: <SettingsPage /> },
+  { path: "audit-log", element: <AuditLogPage /> },
+  { path: "messages", element: <MessageLogPage /> },
+];
+
 const dashboardRoutes: RouteObject = {
   path: "dashboard",
   element: (
@@ -125,11 +143,10 @@ const dashboardRoutes: RouteObject = {
       children: [
         { index: true, element: <DashboardHome /> },
         { path: "staff", element: <RequireRole roles={["staff", "admin"]} />, children: staffRoutes },
-        // Built in the next Phase 4 steps:
         { path: "hospital", element: <RequireRole roles={["requester"]} />, children: hospitalRoutes },
         { path: "donor", element: <RequireRole roles={["donor"]} />, children: donorRoutes },
         { path: "lab", element: <RequireRole roles={["lab", "admin"]} />, children: labRoutes },
-        { path: "admin/*", element: <RequireRole roles={["admin"]}><PlaceholderPage /></RequireRole> },
+        { path: "admin", element: <RequireRole roles={["admin"]} />, children: adminRoutes },
         { path: "notifications", element: <NotificationsPage /> },
         { path: "profile", element: <ProfilePage /> },
         { path: "*", element: <NotFoundPage /> },
