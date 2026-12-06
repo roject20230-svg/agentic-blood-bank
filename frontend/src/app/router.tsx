@@ -63,6 +63,11 @@ const MyRequestsPage = lazyPage(hospital, "MyRequestsPage");
 const NewRequestPage = lazyPage(hospital, "NewRequestPage");
 const RequestDetailPage = lazyPage(hospital, "RequestDetailPage");
 const UrgentConfirmPage = lazyPage(hospital, "UrgentConfirmPage");
+const donorPortal = () => import("@/features/donor-portal");
+const DonorHomePage = lazyPage(donorPortal, "DonorHomePage");
+const DonationHistoryPage = lazyPage(donorPortal, "DonationHistoryPage");
+const CertificatePage = lazyPage(donorPortal, "CertificatePage");
+const PreferencesPage = lazyPage(donorPortal, "PreferencesPage");
 const NotificationsPage = lazyPage(() => import("@/features/notifications"), "NotificationsPage");
 const ProfilePage = lazyPage(() => import("@/features/profile"), "ProfilePage");
 
@@ -88,6 +93,14 @@ const hospitalRoutes: RouteObject[] = [
   { path: "urgent", element: <UrgentConfirmPage /> },
 ];
 
+/** Donor screens S-10 … S-12 (own data only, enforced by the API). */
+const donorRoutes: RouteObject[] = [
+  { index: true, element: <DonorHomePage /> },
+  { path: "donations", element: <DonationHistoryPage /> },
+  { path: "donations/:id/certificate", element: <CertificatePage /> },
+  { path: "preferences", element: <PreferencesPage /> },
+];
+
 const dashboardRoutes: RouteObject = {
   path: "dashboard",
   element: (
@@ -103,7 +116,7 @@ const dashboardRoutes: RouteObject = {
         { path: "staff", element: <RequireRole roles={["staff", "admin"]} />, children: staffRoutes },
         // Built in the next Phase 4 steps:
         { path: "hospital", element: <RequireRole roles={["requester"]} />, children: hospitalRoutes },
-        { path: "donor/*", element: <RequireRole roles={["donor"]}><PlaceholderPage /></RequireRole> },
+        { path: "donor", element: <RequireRole roles={["donor"]} />, children: donorRoutes },
         { path: "lab/*", element: <RequireRole roles={["lab", "admin"]}><PlaceholderPage /></RequireRole> },
         { path: "admin/*", element: <RequireRole roles={["admin"]}><PlaceholderPage /></RequireRole> },
         { path: "notifications", element: <NotificationsPage /> },
