@@ -1,7 +1,7 @@
-## What · إيه اللي اتعمل
+## What · ما الذي تغيّر
 <!-- One or two lines. Link the task: Closes #12 -->
 
-## How to test · إزاي نجرّب
+## How to test · كيف نختبره
 
 ## Checklist
 - [ ] Works in **English and Arabic (RTL)** if it has UI
