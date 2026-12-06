@@ -60,3 +60,12 @@ export const DONOR_PATHS = {
 
 /** Printable certificate of one of the donor's donations (S-11). */
 export const donorCertificatePath = (id: number) => `dashboard/donor/donations/${id}/certificate`;
+
+/** Lab screens S-40, S-41. */
+export const LAB_PATHS = {
+  queue: "dashboard/lab",
+  results: "dashboard/lab/results",
+} as const;
+
+/** S-41 result form of one unit. */
+export const labUnitPath = (unitNumber: string) => `dashboard/lab/units/${encodeURIComponent(unitNumber)}`;

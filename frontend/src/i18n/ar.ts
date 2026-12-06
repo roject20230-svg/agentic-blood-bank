@@ -11,6 +11,7 @@ import { donorPortal } from "./ar/donorPortal";
 import { eligibility } from "./ar/eligibility";
 import { home } from "./ar/home";
 import { hospital } from "./ar/hospital";
+import { lab } from "./ar/lab";
 import { places } from "./ar/places";
 import { privacy } from "./ar/privacy";
 import { staff } from "./ar/staff";
@@ -33,5 +34,6 @@ export const ar: Dictionary = {
   staff,
   hospital,
   donorPortal,
+  lab,
   styleGuide,
 };

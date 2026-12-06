@@ -2,7 +2,7 @@
 import type { IconName } from "@/design-system";
 import type { Role } from "@/features/auth/types";
 import type { Dictionary } from "@/i18n";
-import { DONOR_PATHS, HOSPITAL_PATHS, ROLE_HOME, SHARED_PATHS, STAFF_PATHS } from "./paths";
+import { DONOR_PATHS, HOSPITAL_PATHS, LAB_PATHS, ROLE_HOME, SHARED_PATHS, STAFF_PATHS } from "./paths";
 
 export interface NavEntry {
   path: string;
@@ -33,6 +33,12 @@ export function navigationFor(role: Role, t: Dictionary): NavEntry[] {
         { path: HOSPITAL_PATHS.requests, label: t.hospital.nav.requests, icon: "hospital", end: true },
         { path: HOSPITAL_PATHS.newRequest, label: t.hospital.nav.newRequest, icon: "plus" },
         { path: HOSPITAL_PATHS.urgent, label: t.hospital.nav.urgent, icon: "alert-triangle" },
+        ...shared,
+      ];
+    case "lab":
+      return [
+        { path: LAB_PATHS.queue, label: t.lab.nav.queue, icon: "activity", end: true },
+        { path: LAB_PATHS.results, label: t.lab.nav.results, icon: "check-circle" },
         ...shared,
       ];
     case "donor":

@@ -11,6 +11,7 @@ import { donorPortal } from "./en/donorPortal";
 import { eligibility } from "./en/eligibility";
 import { home } from "./en/home";
 import { hospital } from "./en/hospital";
+import { lab } from "./en/lab";
 import { places } from "./en/places";
 import { privacy } from "./en/privacy";
 import { staff } from "./en/staff";
@@ -32,5 +33,6 @@ export const en = {
   staff,
   hospital,
   donorPortal,
+  lab,
   styleGuide,
 } as const;
