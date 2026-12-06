@@ -144,7 +144,8 @@ class LabService(BaseService):
         if data.decision == ScreeningResult.Decision.DISCARD and not reason:
             raise _field_error("discard_reason", "A reason is required to discard a unit.")
 
-        unit = BloodUnit.objects.select_for_update().select_related("donation__donor").get(pk=unit.pk)
+        # Lock only the unit row: Postgres cannot lock the nullable side of the donation join.
+        unit = BloodUnit.objects.select_for_update(of=("self",)).select_related("donation__donor").get(pk=unit.pk)
         if unit.status != BloodUnit.Status.QUARANTINE or ScreeningResult.objects.filter(unit=unit).exists():
             raise Conflict("This unit is not waiting for screening.", code="unit_not_in_quarantine")
 
