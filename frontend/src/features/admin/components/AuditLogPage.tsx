@@ -57,7 +57,7 @@ export function AuditLogPage() {
               value={state.get("action")}
               onChange={(e) => state.set({ action: e.target.value })}
               placeholder={s.allActions}
-              options={(log.data?.action_groups ?? []).map((g) => ({ value: g, label: g }))}
+              options={(log.data?.action_groups ?? []).map((g) => ({ value: g, label: (s.groups as Record<string, string>)[g] ?? g }))}
             />
             <TextField type="date" dir="ltr" label={s.from} value={state.get("date_from")} onChange={(e) => state.set({ date_from: e.target.value })} fieldClassName="w-44" />
             <TextField type="date" dir="ltr" label={s.to} value={state.get("date_to")} onChange={(e) => state.set({ date_to: e.target.value })} fieldClassName="w-44" />

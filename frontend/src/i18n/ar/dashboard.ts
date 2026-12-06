@@ -14,7 +14,7 @@ export const dashboard: DeepStrings<typeof en> = {
   roles: {
     admin: "مدير النظام",
     staff: "فريق بنك الدم",
-    lab: "فني المعمل",
+    lab: "فنّي المختبر",
     requester: "مستشفى",
     donor: "متبرّع",
   },
@@ -61,7 +61,7 @@ export const dashboard: DeepStrings<typeof en> = {
   errors: {
     validation_error: "بعض الحقول غير صحيحة. يُرجى مراجعة النموذج.",
     donated_recently: "تبرّع هذا المتبرّع منذ أقل من 90 يومًا.",
-    blood_group_mismatch: "فصيلة الدم تختلف عن الفصيلة المسجّلة للمتبرّع. اطلب تأكيد المعمل أولًا.",
+    blood_group_mismatch: "فصيلة الدم تختلف عن الفصيلة المسجّلة للمتبرّع. اطلب تأكيد المختبر أولًا.",
     national_id_taken: "يوجد متبرّع مسجّل بهذا الرقم القومي بالفعل.",
     unit_unavailable: "إحدى الوحدات لم تعد متاحة. حدّث الصفحة واختر من جديد.",
     unit_not_discardable: "لا يمكن استبعاد إلا الوحدات المنتظرة للفحص أو المتاحة.",
