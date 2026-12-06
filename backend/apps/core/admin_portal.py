@@ -12,7 +12,20 @@ from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 
 from django.db import transaction
-from django.db.models import Avg, Count, DurationField, ExpressionWrapper, F, Q, QuerySet, Sum
+from django.db.models import (
+    Avg,
+    Case,
+    Count,
+    DurationField,
+    ExpressionWrapper,
+    F,
+    IntegerField,
+    Q,
+    QuerySet,
+    Sum,
+    Value,
+    When,
+)
 from django.db.models.functions import TruncMonth
 from django.utils import timezone
 
@@ -134,7 +147,9 @@ def monthly_report_csv(today: date) -> str:
 
 
 def user_list(*, role: str | None = None, active: str | None = None, search: str | None = None) -> QuerySet[User]:
-    qs = User.objects.select_related("hospital_profile__hospital").order_by("role", "username")
+    # Staff accounts first: donors are many and are managed on the donor screens.
+    donors_last = Case(When(role=User.Role.DONOR, then=Value(1)), default=Value(0), output_field=IntegerField())
+    qs = User.objects.select_related("hospital_profile__hospital").order_by(donors_last, "role", "username")
     if role:
         qs = qs.filter(role=role)
     if active in ("1", "0"):
