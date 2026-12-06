@@ -1,0 +1,20 @@
+# Used by `vercel deploy` from the repo root (each Vercel project builds its own folder).
+.git
+**/.env*
+**/.vercel
+**/__pycache__
+**/*.pyc
+backend/.venv
+backend/db.sqlite3
+backend/staticfiles
+backend/.pytest_cache
+backend/.ruff_cache
+# Ruff config only; Vercel would otherwise install from it instead of requirements.txt
+backend/pyproject.toml
+backend/pytest.ini
+backend/conftest.py
+frontend/node_modules
+frontend/dist
+frontend/*.tsbuildinfo
+frontend/assets-source
+ai

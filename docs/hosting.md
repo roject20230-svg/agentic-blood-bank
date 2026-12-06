@@ -14,7 +14,7 @@ The live site is a **demo**: `DEMO_MODE=True` and the database holds only synthe
 
 ## How the API runs on Vercel
 - `backend/vercel.json` sends every request to `config/wsgi.py` (`app` = Django's WSGI application) on the `@vercel/python` runtime.
-- Dependencies come from `backend/requirements.txt`. `backend/.vercelignore` leaves out `pyproject.toml` (it only holds ruff settings; Vercel would otherwise install from it instead).
+- Dependencies come from `backend/requirements.txt`. `.vercelignore` (repo root, and `backend/`) leaves out `pyproject.toml` (it only holds ruff settings; Vercel would otherwise install from it instead).
 - Static files (admin, DRF) are served by WhiteNoise straight from the installed apps (`ON_VERCEL` in `config/settings/base.py`), so there is no `collectstatic` step.
 - Database connections are not kept between requests on Vercel (`conn_max_age=0`).
 - Production settings (`config/settings/production.py`) pass `python manage.py check --deploy` with no warnings.
@@ -52,11 +52,15 @@ Demo logins (`donor`, `staff`, `lab`, `hospital`, `admin`) get strong random pas
 Repository **variable** `API_URL=https://agentic-blood-bank-api.vercel.app/api` and **secret** `JOBS_TOKEN` (same value as on Vercel). The workflow runs every day at 06:00 Cairo time and can be started by hand from the Actions tab.
 
 ## Deploying
-Production is deployed from the `main` branch:
+Production is deployed from the `main` branch. Both Vercel projects have a Root Directory
+(`frontend` / `backend`), so a manual deploy runs from the **repo root** and names the project
+(the root `.vercelignore` keeps `.venv`, `node_modules` and local files out of the upload):
 ```bash
-cd backend  && vercel deploy --prod
-cd frontend && vercel deploy --prod
+git switch main && git pull
+VERCEL_ORG_ID=<team id> VERCEL_PROJECT_ID=<api project id> vercel deploy --prod   # API
+VERCEL_ORG_ID=<team id> VERCEL_PROJECT_ID=<web project id> vercel deploy --prod   # website
 ```
+The ids are in `backend/.vercel/project.json` and `frontend/.vercel/project.json` (created by `vercel link`, git-ignored).
 
 ## Fallback
 `render.yaml` is kept as a fallback: the same API can run as a free Render web service (it sleeps after 15 minutes without visits).
