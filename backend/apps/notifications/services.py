@@ -148,6 +148,10 @@ class OutreachService(BaseService):
         """Human approval: queue one message per recipient in their language and channel. Returns the count."""
         campaign = OutreachCampaign.objects.select_for_update().get(pk=campaign.pk)
         self._ensure_draft(campaign)
+        urgent = campaign.urgent_request
+        if urgent is not None and (urgent.rejected or urgent.stage == "received"):  # UrgentRequest.Stage.RECEIVED
+            # S-23 / FR-46: donors are only alerted for a request the hospital (or staff, by phone) confirmed.
+            raise Conflict("The urgent request is not confirmed.", code="urgent_not_confirmed")
         recipients = Donor.objects.filter(pk__in=campaign.recipients.values("donor_id")).select_related("user")
         messages = [
             OutboundMessage(

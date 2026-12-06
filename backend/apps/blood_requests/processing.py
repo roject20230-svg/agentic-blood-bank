@@ -202,6 +202,28 @@ class RequestProcessingService(BaseService):
             )
         return request
 
+    @transaction.atomic
+    def cancel(self, request: HospitalRequest) -> HospitalRequest:
+        """S-22: the hospital withdraws its own request while it is still waiting (no unit reserved yet).
+
+        Raises:
+            Conflict: the request is no longer pending.
+        """
+        request = HospitalRequest.objects.select_for_update().get(pk=request.pk)
+        if request.status != Status.PENDING:
+            raise Conflict("Only waiting requests can be cancelled.", code="request_not_pending")
+        request.status = Status.CANCELLED
+        request.save(update_fields=["status", "updated_at"])
+        self.audit(AuditAction.CANCELLED, target=request)
+        NotificationService.notify_roles(
+            [User.Role.STAFF],
+            kind="request_update",
+            title=(f"{request.code} cancelled by the hospital", f"ألغى المستشفى الطلب {request.code}"),
+            body=(request.hospital.name_en, request.hospital.name_ar),
+            link="/dashboard/staff/requests",
+        )
+        return request
+
     @staticmethod
     def _locked_open(request: HospitalRequest) -> HospitalRequest:
         locked = HospitalRequest.objects.select_for_update().get(pk=request.pk)
