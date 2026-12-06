@@ -26,8 +26,10 @@ export default function GroupedBars({ data, xKey, series, label }: GroupedBarsPr
   const ink = token("--color-muted");
   return (
     <div dir="ltr" role="img" aria-label={label} className="h-64 w-full">
+      {/* The bars are described by the aria-label above and by the table beside them. */}
+      <div aria-hidden="true" className="h-full w-full">
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={data} margin={{ top: 12, right: 8, bottom: 0, left: -16 }}>
+        <BarChart accessibilityLayer={false} data={data} margin={{ top: 12, right: 8, bottom: 0, left: -16 }}>
           <CartesianGrid vertical={false} stroke={token("--color-border")} />
           <XAxis dataKey={xKey} tick={{ fill: ink, fontSize: 12, fontWeight: 600 }} axisLine={false} tickLine={false} />
           <YAxis allowDecimals={false} tick={{ fill: ink, fontSize: 12 }} axisLine={false} tickLine={false} />
@@ -38,6 +40,7 @@ export default function GroupedBars({ data, xKey, series, label }: GroupedBarsPr
           ))}
         </BarChart>
       </ResponsiveContainer>
+      </div>
     </div>
   );
 }
