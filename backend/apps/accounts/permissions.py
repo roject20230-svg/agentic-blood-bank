@@ -97,9 +97,14 @@ class IsHospitalRequester(HasRole):
 
 
 class IsDonor(HasRole):
-    """Donors only: their screens show their own personal data, so admins are not added."""
+    """Donors with a donor profile (S-10…S-12). Their screens show their own personal data,
+    so admins are not added, and every query is scoped to `request.user.donor_profile`."""
 
     roles = (User.Role.DONOR,)
+
+    def has_permission(self, request: Request, view: APIView) -> bool:
+        """Allow donors that have a donor profile."""
+        return super().has_permission(request, view) and hasattr(request.user, "donor_profile")
 
 
 class HasJobsToken(BasePermission):

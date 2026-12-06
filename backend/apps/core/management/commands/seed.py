@@ -36,7 +36,7 @@ from apps.blood_requests.processing import RequestProcessingService
 from apps.core import crypto
 from apps.core.jobs import propose_shortage_outreach
 from apps.core.reference import BloodGroup
-from apps.donors.models import Donation, Donor
+from apps.donors.models import ConsentRecord, Donation, Donor
 from apps.inventory.models import SHELF_LIFE_DAYS, BloodUnit
 from apps.places.models import Centre, MobileUnit, UnitVisit
 
@@ -224,6 +224,7 @@ class Command(BaseCommand):
         if settings.DEBUG or options["demo_users"]:
             # Demo data for each role's dashboard (idempotent, safe on an already-seeded database).
             self._hospital_demo(today)
+            self._donor_demo(today)
         self.stdout.write(self.style.SUCCESS(f"Seed done. New synthetic donors: {created}."))
 
     def _places(self, today: date) -> None:
@@ -358,6 +359,36 @@ class Command(BaseCommand):
         if created:
             UrgentRequestEvent.objects.create(request=urgent, stage=UrgentRequest.Stage.RECEIVED)
 
+    def _donor_demo(self, today: date) -> None:
+        """S-10…S-12: the demo `donor` login gets a donor profile with three past donations."""
+        user = User.objects.filter(username="donor").first()
+        if user is None or hasattr(user, "donor_profile"):
+            return
+        rng = random.Random(4242)  # noqa: S311 - fixed seed for FAKE data
+        birth = date(1996, 4, 12)
+        national_id = synthetic_national_id(rng, birth, False)
+        donor = Donor.objects.create(
+            user=user,
+            donor_code="D-49999",
+            national_id_encrypted=crypto.encrypt(national_id),
+            national_id_hash=crypto.lookup_hash(national_id),
+            national_id_last4=national_id[-4:],
+            birth_date=birth,
+            sex=Donor.Sex.MALE,
+            governorate="cairo",
+            blood_group=BloodGroup.O_NEG,
+            channel=Donor.Channel.WHATSAPP,
+            notify_whatsapp=True,
+            notify_email=False,
+            consent_messages=True,
+            consent_updated_at=timezone.now(),
+        )
+        ConsentRecord.objects.create(
+            donor=donor, consent_messages=True, notify_whatsapp=True, notify_email=False, source="signup"
+        )
+        for days_ago, place in ((40, CENTRE["name_en"]), (170, VISITS[0][4][0]), (300, CENTRE["name_en"])):
+            Donation.objects.create(donor=donor, donated_on=today - timedelta(days=days_ago), place_label=place)
+
     def _donors(self, rng: random.Random, today: date, target: int) -> int:
         existing = Donor.objects.count()
         groups, group_w = zip(*GROUP_WEIGHTS.items(), strict=True)
@@ -372,6 +403,7 @@ class Command(BaseCommand):
             id_hash = crypto.lookup_hash(national_id)
             if Donor.objects.filter(national_id_hash=id_hash).exists():
                 continue
+            channel = Donor.Channel.WHATSAPP if rng.random() < 0.8 else Donor.Channel.EMAIL
             user = User.objects.create(
                 username=f"donor{index:04d}",
                 first_name=first,
@@ -391,7 +423,9 @@ class Command(BaseCommand):
                 sex=Donor.Sex.FEMALE if female else Donor.Sex.MALE,
                 governorate=rng.choices(govs, gov_w)[0],
                 blood_group=rng.choices(groups, group_w)[0],
-                channel=Donor.Channel.WHATSAPP if rng.random() < 0.8 else Donor.Channel.EMAIL,
+                channel=channel,
+                notify_whatsapp=channel == Donor.Channel.WHATSAPP,
+                notify_email=channel == Donor.Channel.EMAIL,
                 consent_messages=True,
                 consent_updated_at=timezone.now(),
             )
