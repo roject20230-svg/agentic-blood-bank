@@ -81,3 +81,54 @@ class BloodUnit(TimeStampedModel):
 
     def __str__(self) -> str:
         return f"{self.unit_number} {self.blood_group} {self.component} ({self.status})"
+
+
+class ScreeningResult(TimeStampedModel):
+    """Lab screening of one unit (S-41; FR-24). Written once; the unit is then released or discarded.
+
+    A unit may only PASS when every marker is negative; a DISCARD always has a reason.
+    """
+
+    class Marker(models.TextChoices):
+        NEGATIVE = "negative", "Negative"
+        REACTIVE = "reactive", "Reactive"
+
+    class Decision(models.TextChoices):
+        PASS = "pass", "Pass"
+        DISCARD = "discard", "Discard"
+
+    #: The infection markers tested on every unit.
+    MARKERS = ("hiv", "hbv", "hcv", "syphilis", "malaria")
+
+    unit = models.OneToOneField(BloodUnit, on_delete=models.PROTECT, related_name="screening")
+    hiv = models.CharField(max_length=8, choices=Marker.choices)
+    hbv = models.CharField(max_length=8, choices=Marker.choices)
+    hcv = models.CharField(max_length=8, choices=Marker.choices)
+    syphilis = models.CharField(max_length=8, choices=Marker.choices)
+    malaria = models.CharField(max_length=8, choices=Marker.choices)
+    confirmed_group = models.CharField(max_length=3, choices=BloodGroup.choices)
+    decision = models.CharField(max_length=8, choices=Decision.choices)
+    discard_reason = models.CharField(max_length=200, blank=True)
+    recorded_by = models.ForeignKey(
+        "accounts.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="screenings"
+    )
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [
+            models.CheckConstraint(
+                condition=~Q(decision="pass")
+                | Q(hiv="negative", hbv="negative", hcv="negative", syphilis="negative", malaria="negative"),
+                name="screening_pass_needs_all_negative",
+            ),
+            models.CheckConstraint(
+                condition=~Q(decision="discard") | ~Q(discard_reason=""), name="screening_discard_has_reason"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.unit.unit_number}: {self.decision}"
+
+    @property
+    def reactive_markers(self) -> list[str]:
+        return [m for m in self.MARKERS if getattr(self, m) == self.Marker.REACTIVE]

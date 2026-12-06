@@ -2,6 +2,15 @@
 
 from django.urls import path
 
+from .hospital_views import (
+    HospitalSummaryView,
+    HospitalUrgentConfirmView,
+    HospitalUrgentListView,
+    HospitalUrgentRejectView,
+    OwnRequestCancelView,
+    OwnRequestDetailView,
+    OwnRequestListCreateView,
+)
 from .views import (
     HospitalListView,
     HospitalRequestDetailView,
@@ -19,6 +28,20 @@ from .views import (
 )
 
 urlpatterns = [
+    # Hospital requester portal (S-20…S-23): own hospital only.
+    path("dashboard/hospital/", HospitalSummaryView.as_view(), name="dashboard-hospital"),
+    path("hospital/requests/", OwnRequestListCreateView.as_view(), name="hospital-own-requests"),
+    path("hospital/requests/<str:code>/", OwnRequestDetailView.as_view(), name="hospital-own-request"),
+    path("hospital/requests/<str:code>/cancel/", OwnRequestCancelView.as_view(), name="hospital-own-request-cancel"),
+    path("hospital/urgent-requests/", HospitalUrgentListView.as_view(), name="hospital-urgent"),
+    path(
+        "hospital/urgent-requests/<str:code>/confirm/",
+        HospitalUrgentConfirmView.as_view(),
+        name="hospital-urgent-confirm",
+    ),
+    path(
+        "hospital/urgent-requests/<str:code>/reject/", HospitalUrgentRejectView.as_view(), name="hospital-urgent-reject"
+    ),
     path("hospitals/", HospitalListView.as_view(), name="hospitals"),
     path("urgent-requests/", UrgentRequestCreateView.as_view(), name="urgent-requests"),
     path("urgent-requests/review/", UrgentRequestStaffListView.as_view(), name="urgent-requests-review"),

@@ -7,8 +7,11 @@ import { auth } from "./en/auth";
 import { common } from "./en/common";
 import { dashboard } from "./en/dashboard";
 import { donor } from "./en/donor";
+import { donorPortal } from "./en/donorPortal";
 import { eligibility } from "./en/eligibility";
 import { home } from "./en/home";
+import { hospital } from "./en/hospital";
+import { lab } from "./en/lab";
 import { places } from "./en/places";
 import { privacy } from "./en/privacy";
 import { staff } from "./en/staff";
@@ -28,5 +31,8 @@ export const en = {
   privacy,
   dashboard,
   staff,
+  hospital,
+  donorPortal,
+  lab,
   styleGuide,
 } as const;

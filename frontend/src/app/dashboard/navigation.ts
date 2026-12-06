@@ -2,7 +2,7 @@
 import type { IconName } from "@/design-system";
 import type { Role } from "@/features/auth/types";
 import type { Dictionary } from "@/i18n";
-import { ROLE_HOME, SHARED_PATHS, STAFF_PATHS } from "./paths";
+import { DONOR_PATHS, HOSPITAL_PATHS, LAB_PATHS, ROLE_HOME, SHARED_PATHS, STAFF_PATHS } from "./paths";
 
 export interface NavEntry {
   path: string;
@@ -28,6 +28,26 @@ export function navigationFor(role: Role, t: Dictionary): NavEntry[] {
   switch (role) {
     case "staff":
       return [...staff, ...shared];
+    case "requester":
+      return [
+        { path: HOSPITAL_PATHS.requests, label: t.hospital.nav.requests, icon: "hospital", end: true },
+        { path: HOSPITAL_PATHS.newRequest, label: t.hospital.nav.newRequest, icon: "plus" },
+        { path: HOSPITAL_PATHS.urgent, label: t.hospital.nav.urgent, icon: "alert-triangle" },
+        ...shared,
+      ];
+    case "lab":
+      return [
+        { path: LAB_PATHS.queue, label: t.lab.nav.queue, icon: "activity", end: true },
+        { path: LAB_PATHS.results, label: t.lab.nav.results, icon: "check-circle" },
+        ...shared,
+      ];
+    case "donor":
+      return [
+        { path: DONOR_PATHS.home, label: t.donorPortal.nav.home, icon: "heart", end: true },
+        { path: DONOR_PATHS.history, label: t.donorPortal.nav.history, icon: "calendar" },
+        { path: DONOR_PATHS.preferences, label: t.donorPortal.nav.preferences, icon: "mail" },
+        ...shared,
+      ];
     case "admin":
       return [{ path: ROLE_HOME.admin, label: s.home, icon: "globe", end: true }, ...staff, ...shared];
     default:

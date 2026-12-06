@@ -36,8 +36,10 @@ from apps.blood_requests.processing import RequestProcessingService
 from apps.core import crypto
 from apps.core.jobs import propose_shortage_outreach
 from apps.core.reference import BloodGroup
-from apps.donors.models import Donation, Donor
-from apps.inventory.models import SHELF_LIFE_DAYS, BloodUnit
+from apps.donors.models import ConsentRecord, Donation, Donor
+from apps.inventory.lab import LabService, ScreeningInput
+from apps.inventory.models import SHELF_LIFE_DAYS, BloodUnit, ScreeningResult
+from apps.inventory.services import InventoryService
 from apps.places.models import Centre, MobileUnit, UnitVisit
 
 DEMO_PASSWORD = "Demo-2026-pass"  # noqa: S105 - public demo password, DEBUG-only accounts
@@ -221,6 +223,11 @@ class Command(BaseCommand):
             self._stock(rng, today)
             self._work_queue(today)
             propose_shortage_outreach()
+        if settings.DEBUG or options["demo_users"]:
+            # Demo data for each role's dashboard (idempotent, safe on an already-seeded database).
+            self._hospital_demo(today)
+            self._donor_demo(today)
+            self._lab_demo(today)
         self.stdout.write(self.style.SUCCESS(f"Seed done. New synthetic donors: {created}."))
 
     def _places(self, today: date) -> None:
@@ -304,6 +311,131 @@ class Command(BaseCommand):
         else:
             self.stdout.write(f"Demo logins: {names} / {DEMO_PASSWORD}")
 
+    def _hospital_demo(self, today: date) -> None:
+        """S-20…S-23: the demo hospital user sees requests in every state and one urgent request to confirm."""
+        user = User.objects.filter(username="hospital").first()
+        if user is None:
+            return
+        kasr = Hospital.objects.get(slug="kasr-alainy")
+        service = RequestProcessingService(actor=user)
+        now = timezone.now()
+
+        def ensure(ref: str, group: str, units: int, urgency: str, hours: int) -> HospitalRequest:
+            existing = HospitalRequest.objects.filter(hospital=kasr, patient_ref=ref).first()
+            return existing or service.create(
+                hospital=kasr,
+                blood_group=group,
+                component="rbc",
+                units=units,
+                urgency=urgency,
+                needed_by=now + timedelta(hours=hours),
+                patient_ref=ref,
+            )
+
+        issued = ensure("KA-0907", "O+", 1, "planned", 48)
+        if issued.status == HospitalRequest.Status.PENDING:
+            unit = BloodUnit.objects.filter(status="available", blood_group="O+", component="rbc").first()
+            if unit:
+                staff = User.objects.filter(username="staff").first()
+                RequestProcessingService(actor=staff).reserve(issued, unit_ids=[unit.pk])
+                RequestProcessingService(actor=staff).issue(issued)
+        cancelled = ensure("KA-0815", "B+", 1, "planned", 72)
+        if cancelled.status == HospitalRequest.Status.PENDING:
+            service.cancel(cancelled)
+        ensure("KA-1302", "AB+", 1, "critical", 5)
+        urgent, created = UrgentRequest.objects.get_or_create(
+            code=f"UR-{today.year}-00088",
+            defaults={
+                "hospital": kasr,
+                "ward": "Surgery",
+                "blood_group": BloodGroup.B_NEG,
+                "component": UrgentRequest.Component.RBC,
+                "units": 2,
+                "urgency": UrgentRequest.Urgency.URGENT,
+                "needed_by": now + timedelta(hours=20),
+                "patient_ref": "KA-3310",
+                "contact_name": "Dr. Hany Saleh",
+                "contact_phone": "01000000001",
+                "doctor_confirmed": True,
+            },
+        )
+        if created:
+            UrgentRequestEvent.objects.create(request=urgent, stage=UrgentRequest.Stage.RECEIVED)
+
+    #: Units the lab queue (S-40) always shows after a seed.
+    LAB_QUEUE_MIN = 6
+
+    def _lab_demo(self, today: date) -> None:
+        """S-40/S-41: keep a few units waiting for screening, and some past results.
+
+        Safe to run again: it only tops the queue up, from synthetic donors who
+        have not donated for 90 days, and adds past results only once.
+        """
+        lab = User.objects.filter(username="lab").first()
+        if lab is None:
+            return
+        waiting = BloodUnit.objects.filter(status=BloodUnit.Status.QUARANTINE, screening__isnull=True).count()
+        missing = self.LAB_QUEUE_MIN + (0 if ScreeningResult.objects.exists() else 3) - waiting
+        if missing > 0:
+            recent = Donation.objects.filter(donated_on__gt=today - timedelta(days=90)).values("donor_id")
+            donors = (
+                Donor.objects.exclude(blood_group="")
+                .exclude(pk__in=recent)
+                .exclude(user__username="donor")
+                .order_by("donor_code")[:missing]
+            )
+            inventory = InventoryService(actor=None)
+            for i, donor in enumerate(donors):
+                donation = Donation.objects.create(
+                    donor=donor, donated_on=today - timedelta(days=i % 2), place_label=CENTRE["name_en"]
+                )
+                inventory.create_for_donation(donation, blood_group=donor.blood_group)
+        if not ScreeningResult.objects.exists():
+            queue = list(BloodUnit.objects.filter(status=BloodUnit.Status.QUARANTINE, screening__isnull=True)[:3])
+            negative = dict.fromkeys(ScreeningResult.MARKERS, ScreeningResult.Marker.NEGATIVE)
+            service = LabService(actor=lab)
+            for i, unit in enumerate(queue):
+                markers = {**negative, "syphilis": "reactive"} if i == 2 else negative
+                service.record(
+                    unit,
+                    ScreeningInput(
+                        **markers,
+                        confirmed_group=unit.blood_group,
+                        decision="discard" if i == 2 else "pass",
+                        discard_reason="Syphilis reactive (synthetic demo)" if i == 2 else "",
+                    ),
+                )
+
+    def _donor_demo(self, today: date) -> None:
+        """S-10…S-12: the demo `donor` login gets a donor profile with three past donations."""
+        user = User.objects.filter(username="donor").first()
+        if user is None or hasattr(user, "donor_profile"):
+            return
+        rng = random.Random(4242)  # noqa: S311 - fixed seed for FAKE data
+        birth = date(1996, 4, 12)
+        national_id = synthetic_national_id(rng, birth, False)
+        donor = Donor.objects.create(
+            user=user,
+            donor_code="D-49999",
+            national_id_encrypted=crypto.encrypt(national_id),
+            national_id_hash=crypto.lookup_hash(national_id),
+            national_id_last4=national_id[-4:],
+            birth_date=birth,
+            sex=Donor.Sex.MALE,
+            governorate="cairo",
+            blood_group=BloodGroup.O_NEG,
+            channel=Donor.Channel.WHATSAPP,
+            notify_whatsapp=True,
+            notify_email=False,
+            consent_messages=True,
+            consent_updated_at=timezone.now(),
+        )
+        ConsentRecord.objects.create(
+            donor=donor, consent_messages=True, notify_whatsapp=True, notify_email=False, source="signup"
+        )
+        for days_ago, place in ((40, CENTRE["name_en"]), (170, VISITS[0][4][0]), (300, CENTRE["name_en"])):
+            Donation.objects.create(donor=donor, donated_on=today - timedelta(days=days_ago), place_label=place)
+
     def _donors(self, rng: random.Random, today: date, target: int) -> int:
         existing = Donor.objects.count()
         groups, group_w = zip(*GROUP_WEIGHTS.items(), strict=True)
@@ -318,6 +450,7 @@ class Command(BaseCommand):
             id_hash = crypto.lookup_hash(national_id)
             if Donor.objects.filter(national_id_hash=id_hash).exists():
                 continue
+            channel = Donor.Channel.WHATSAPP if rng.random() < 0.8 else Donor.Channel.EMAIL
             user = User.objects.create(
                 username=f"donor{index:04d}",
                 first_name=first,
@@ -337,7 +470,9 @@ class Command(BaseCommand):
                 sex=Donor.Sex.FEMALE if female else Donor.Sex.MALE,
                 governorate=rng.choices(govs, gov_w)[0],
                 blood_group=rng.choices(groups, group_w)[0],
-                channel=Donor.Channel.WHATSAPP if rng.random() < 0.8 else Donor.Channel.EMAIL,
+                channel=channel,
+                notify_whatsapp=channel == Donor.Channel.WHATSAPP,
+                notify_email=channel == Donor.Channel.EMAIL,
                 consent_messages=True,
                 consent_updated_at=timezone.now(),
             )
