@@ -55,10 +55,6 @@ export const dashboard = {
     text: "This area belongs to another role. Go back to your own dashboard.",
     action: "My dashboard",
   },
-  placeholder: {
-    title: "Coming in the next step",
-    text: "This dashboard is being built and will be ready in the next update.",
-  },
   errors: {
     validation_error: "Some fields are not valid. Please check the form.",
     donated_recently: "This donor gave blood less than 90 days ago.",
@@ -68,6 +64,9 @@ export const dashboard = {
     unit_not_discardable: "Only units awaiting screening or available can be discarded.",
     unit_not_in_quarantine: "This unit is not waiting for screening.",
     request_closed: "This request is already closed.",
+    request_not_pending: "Only waiting requests can be cancelled.",
+    urgent_already_confirmed: "This urgent request is already confirmed.",
+    urgent_not_confirmed: "The hospital has not confirmed this urgent request yet, so donors cannot be alerted.",
     request_not_fully_reserved: "Reserve every unit before issuing.",
     progress_follows_processing: "Progress now follows the processing of the linked request.",
     outreach_decided: "This outreach was already approved or rejected.",

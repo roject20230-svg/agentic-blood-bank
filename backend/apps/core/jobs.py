@@ -55,10 +55,39 @@ def propose_shortage_outreach() -> str:
     return f"outreach proposed for: {', '.join(map(str, critical)) or 'none'}"
 
 
+def send_messages() -> str:
+    """S-56: deliver approved outreach (demo mode: logged, never sent)."""
+    from apps.notifications.sending import MessageSender
+
+    counts = MessageSender().run()
+    return ", ".join(f"{n} {k}" for k, n in counts.items())
+
+
+def record_demand() -> str:
+    """S-51: store yesterday's units issued per group (the forecasters' history)."""
+    from datetime import timedelta
+
+    from apps.ai_agents.forecasting import record_demand as record
+
+    return f"{record(timezone.localdate() - timedelta(days=1))} group(s) recorded"
+
+
+def forecast_demand() -> str:
+    """S-51: moving-average forecast for every group, unless GitHub Actions already stored a
+    trained model's forecast today (ai/forecasting/daily.py). Never computed on page load."""
+    from apps.ai_agents.forecasting import ForecastService
+
+    stored = ForecastService().baseline(timezone.localdate())
+    return f"{stored} baseline forecast(s) stored" if stored else "trained model already ran today"
+
+
 JOBS: dict[str, Callable[[], str]] = {
     "expire_units": expire_units,
     "warn_expiring_units": warn_expiring_units,
     "propose_shortage_outreach": propose_shortage_outreach,
+    "send_messages": send_messages,
+    "record_demand": record_demand,
+    "forecast_demand": forecast_demand,
 }
 
 

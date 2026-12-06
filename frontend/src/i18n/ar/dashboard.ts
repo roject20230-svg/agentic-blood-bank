@@ -58,10 +58,6 @@ export const dashboard: DeepStrings<typeof en> = {
     text: "هذا القسم مخصّص لدور آخر. ارجع إلى لوحة التحكم الخاصة بك.",
     action: "لوحة التحكم الخاصة بي",
   },
-  placeholder: {
-    title: "قريبًا في الخطوة القادمة",
-    text: "يجري بناء لوحة التحكم هذه وستكون جاهزة في التحديث القادم.",
-  },
   errors: {
     validation_error: "بعض الحقول غير صحيحة. يُرجى مراجعة النموذج.",
     donated_recently: "تبرّع هذا المتبرّع منذ أقل من 90 يومًا.",
@@ -71,6 +67,9 @@ export const dashboard: DeepStrings<typeof en> = {
     unit_not_discardable: "لا يمكن استبعاد إلا الوحدات المنتظرة للفحص أو المتاحة.",
     unit_not_in_quarantine: "هذه الوحدة ليست في انتظار الفحص.",
     request_closed: "هذا الطلب مُغلق بالفعل.",
+    request_not_pending: "يمكن إلغاء الطلبات المنتظرة فقط.",
+    urgent_already_confirmed: "تم تأكيد هذا الطلب العاجل من قبل.",
+    urgent_not_confirmed: "لم يؤكد المستشفى هذا الطلب العاجل بعد، لذا لا يمكن تنبيه المتبرعين.",
     request_not_fully_reserved: "احجز كل الوحدات قبل الصرف.",
     progress_follows_processing: "يتبع التقدّم الآن معالجة الطلب المرتبط.",
     outreach_decided: "تمت الموافقة على هذا التواصل أو رفضه بالفعل.",

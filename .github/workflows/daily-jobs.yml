@@ -7,7 +7,8 @@ on:
     - cron: "0 4 * * *"      # 04:00 UTC = 06:00 Cairo
   workflow_dispatch:          # run it by hand from the Actions tab
 
-permissions: {}
+permissions:
+  contents: read   # checkout, for the forecasting step
 
 jobs:
   run:
@@ -24,3 +25,22 @@ jobs:
         run: |
           curl -fsS -X POST "${{ vars.API_URL }}/jobs/run-daily/" \
             -H "X-Jobs-Token: ${{ secrets.JOBS_TOKEN }}"
+      # S-51: fit the chosen model (ai/forecasting/choice.json, Prophet) on the API's demand
+      # history and store 7/30-day forecasts. Runs here because the API server cannot install
+      # Prophet; if this step fails, the moving-average forecast from run-daily stays.
+      - uses: actions/checkout@v4
+        if: ${{ vars.API_URL != '' }}
+      - uses: actions/setup-python@v5
+        if: ${{ vars.API_URL != '' }}
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: ai/requirements.txt
+      - name: Forecast demand (Prophet)
+        if: ${{ vars.API_URL != '' }}
+        env:
+          API_URL: ${{ vars.API_URL }}
+          JOBS_TOKEN: ${{ secrets.JOBS_TOKEN }}
+        run: |
+          pip install --quiet numpy pandas prophet
+          python -m ai.forecasting.daily

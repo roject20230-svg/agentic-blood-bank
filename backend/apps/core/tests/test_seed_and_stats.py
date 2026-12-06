@@ -17,7 +17,10 @@ def test_seed_is_idempotent_and_creates_demo_data(settings):
     settings.DEBUG = True
     call_command("seed", donors=20, verbosity=0)
     call_command("seed", donors=20, verbosity=0)
-    assert Donor.objects.count() == 20
+    # 20 synthetic donors + the demo "donor" login's profile (S-10…S-12) + 3 sign-ups to verify (S-53).
+    assert Donor.objects.count() == 24
+    assert Donor.objects.filter(verified_at__isnull=True).count() == 3
+    assert Donor.objects.filter(user__username="donor").exists()
     assert User.objects.filter(username="staff", role=User.Role.STAFF).exists()
 
 
