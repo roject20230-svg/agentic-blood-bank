@@ -65,12 +65,16 @@ class NotificationService:
 
 def eligible_donors_for(blood_group: str, *, today: date) -> list[Donor]:
     """Donors who may be contacted for a shortage of `blood_group`:
-    compatible group, consent given (FR-11), active account, not donated in the last 90 days.
+    compatible group, consent given (FR-11), a channel switched on and alerts not paused (S-12),
+    active account, not donated in the last 90 days.
     Exact group first, then the longest since last donation."""
     groups = donor_groups_for_shortage(blood_group)
     cutoff = today - timedelta(days=DAYS_BETWEEN_DONATIONS)
     donors = (
         Donor.objects.filter(blood_group__in=groups, consent_messages=True, user__is_active=True)
+        # S-12: at least one channel on, and alerts not paused today.
+        .filter(Q(notify_whatsapp=True) | Q(notify_email=True))
+        .filter(Q(paused_until__isnull=True) | Q(paused_until__lt=today))
         .annotate(last=Max("donations__donated_on"))
         .filter(Q(last__isnull=True) | Q(last__lte=cutoff))
         .select_related("user")
@@ -148,6 +152,10 @@ class OutreachService(BaseService):
         """Human approval: queue one message per recipient in their language and channel. Returns the count."""
         campaign = OutreachCampaign.objects.select_for_update().get(pk=campaign.pk)
         self._ensure_draft(campaign)
+        urgent = campaign.urgent_request
+        if urgent is not None and (urgent.rejected or urgent.stage == "received"):  # UrgentRequest.Stage.RECEIVED
+            # S-23 / FR-46: donors are only alerted for a request the hospital (or staff, by phone) confirmed.
+            raise Conflict("The urgent request is not confirmed.", code="urgent_not_confirmed")
         recipients = Donor.objects.filter(pk__in=campaign.recipients.values("donor_id")).select_related("user")
         messages = [
             OutboundMessage(

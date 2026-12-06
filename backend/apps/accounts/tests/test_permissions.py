@@ -39,8 +39,10 @@ def _request(user=None, **headers):
 
 @pytest.mark.parametrize("permission", list(EXPECTED))
 @pytest.mark.parametrize("role", ROLES)
-def test_role_matrix(make_user, permission, role):
-    allowed = permission().has_permission(_request(make_user(role=role)), None)
+def test_role_matrix(make_user, make_donor, permission, role):
+    # A donor account is only complete with its donor profile (S-10…S-12).
+    user = make_donor().user if role == "donor" else make_user(role=role)
+    allowed = permission().has_permission(_request(user), None)
     assert allowed is (role in EXPECTED[permission])
 
 
@@ -56,7 +58,12 @@ def test_public_allows_anonymous():
 def test_superuser_passes_role_checks_but_not_donor_only_screens(make_user):
     root = make_user(role="donor", is_superuser=True)
     assert IsStaff().has_permission(_request(root), None) is True
-    assert IsDonor().has_permission(_request(root), None) is True  # superuser bypass is global
+    # Donor screens show one donor's own data: without a donor profile there is nothing to show.
+    assert IsDonor().has_permission(_request(root), None) is False
+
+
+def test_donor_role_without_profile_is_refused(make_user):
+    assert IsDonor().has_permission(_request(make_user(role="donor")), None) is False
 
 
 def test_inactive_user_is_refused(make_user):

@@ -27,6 +27,16 @@ export const STAFF_PATHS = {
   outreach: "dashboard/staff/outreach",
 } as const;
 
+/** Hospital requester screens S-20 … S-23. */
+export const HOSPITAL_PATHS = {
+  requests: "dashboard/hospital",
+  newRequest: "dashboard/hospital/requests/new",
+  urgent: "dashboard/hospital/urgent",
+} as const;
+
+/** S-22 detail of one of the hospital's requests. */
+export const hospitalRequestPath = (code: string) => `dashboard/hospital/requests/${encodeURIComponent(code)}`;
+
 export const SHARED_PATHS = {
   notifications: "dashboard/notifications",
   profile: "dashboard/profile",
@@ -40,3 +50,13 @@ export function useDashPath(): (path: string) => string {
 
 /** The label page of a unit (S-33). */
 export const unitLabelPath = (unitNumber: string) => `dashboard/staff/units/${encodeURIComponent(unitNumber)}/label`;
+
+/** Donor screens S-10 … S-12. */
+export const DONOR_PATHS = {
+  home: "dashboard/donor",
+  history: "dashboard/donor/donations",
+  preferences: "dashboard/donor/preferences",
+} as const;
+
+/** Printable certificate of one of the donor's donations (S-11). */
+export const donorCertificatePath = (id: number) => `dashboard/donor/donations/${id}/certificate`;
