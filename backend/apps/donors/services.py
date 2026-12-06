@@ -138,6 +138,9 @@ class DonorRegistrationService(BaseService):
                     notify_email=data.channel == Donor.Channel.EMAIL,
                     consent_messages=data.consent_messages,
                     consent_updated_at=timezone.now() if data.consent_messages else None,
+                    # Staff saw the ID card in person; online sign-ups wait for verification (S-53).
+                    verified_at=timezone.now() if by_staff else None,
+                    verified_by=self.actor if by_staff and self.actor and self.actor.is_authenticated else None,
                 )
                 # FR-11: the first consent record (what the donor agreed to at sign-up).
                 ConsentRecord.objects.create(

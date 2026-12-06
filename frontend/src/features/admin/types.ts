@@ -1,0 +1,143 @@
+/** Admin contracts (S-50 … S-56): same shapes as backend/apps/core/admin_serializers.py. */
+import type { BloodGroup } from "@/design-system";
+import type { Role } from "@/features/auth/types";
+import type { Component } from "@/features/staff/types";
+
+export type StockStatus = "critical" | "low" | "ok";
+
+export interface MonthRow {
+  month: string;
+  donations: number;
+  used: number;
+  discarded: number;
+  expired: number;
+}
+
+export interface AdminKpis {
+  stock: { blood_group: BloodGroup; available: number; status: StockStatus }[];
+  expiring_count: number;
+  expiring: { unit_number: string; blood_group: BloodGroup; component: Component; expires_on: string }[];
+  requests_closed_30d: number;
+  requests_issued_30d: number;
+  fulfilment_rate: number | null;
+  avg_response_hours: number | null;
+  active_donors: number;
+  total_donors: number;
+  pending_donors: number;
+  trend: MonthRow[];
+}
+
+export type ForecastModel = "moving_average" | "prophet" | "xgboost";
+
+export interface ForecastRow {
+  blood_group: BloodGroup;
+  next_7_days: string;
+  next_30_days: string;
+  model: ForecastModel;
+  mae: string | null;
+  recent_30_days: number;
+}
+
+export interface Forecasts {
+  run_date: string | null;
+  model: ForecastModel | "mixed" | null;
+  mean_mae: number | null;
+  rows: ForecastRow[];
+}
+
+export type AssignableRole = Exclude<Role, "donor">;
+
+export interface AdminUser {
+  id: number;
+  username: string;
+  first_name: string;
+  last_name: string;
+  email: string;
+  role: Role;
+  is_active: boolean;
+  preferred_language: "ar" | "en";
+  hospital: { slug: string; en: string; ar: string } | null;
+  last_login: string | null;
+  date_joined: string;
+}
+
+export interface NewUser {
+  username: string;
+  first_name: string;
+  last_name: string;
+  email: string;
+  role: AssignableRole;
+  preferred_language: "ar" | "en";
+  hospital: string;
+}
+
+export interface UserChanges {
+  role?: AssignableRole;
+  is_active?: boolean;
+  hospital?: string;
+}
+
+export interface PendingDonor {
+  donor_code: string;
+  full_name: string;
+  masked_national_id: string;
+  governorate: string;
+  blood_group: BloodGroup | "";
+  created_at: string;
+}
+
+export interface Centre {
+  name_en: string;
+  name_ar: string;
+  address_en: string;
+  address_ar: string;
+  governorate: string;
+  opens: string;
+  closes: string;
+}
+
+export interface Threshold {
+  blood_group: BloodGroup;
+  critical_below: number;
+  low_below: number;
+}
+
+export interface AdminSettings {
+  centre: Centre | null;
+  alert_radius_km: number;
+  contact_phone: string;
+  contact_email: string;
+  thresholds: Threshold[];
+}
+
+export interface Van {
+  code: string;
+  plate: string;
+  team_leader_en: string;
+  team_leader_ar: string;
+  registration_valid_until: string;
+  is_active: boolean;
+}
+
+export interface AuditRow {
+  id: number;
+  created_at: string;
+  actor: string | null;
+  action: string;
+  target: string;
+  details: Record<string, unknown>;
+}
+
+export type MessageStatus = "queued" | "sent" | "failed" | "logged";
+
+export interface MessageRow {
+  id: number;
+  created_at: string;
+  channel: "whatsapp" | "email";
+  status: MessageStatus;
+  donor_code: string;
+  campaign_group: BloodGroup | null;
+  body: string;
+  error: string;
+  sent_at: string | null;
+}

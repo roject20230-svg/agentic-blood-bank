@@ -124,6 +124,7 @@ def make_donor(make_user: Callable[..., User]) -> Callable[..., object]:
             channel=channel,
             consent_messages=consent,
             consent_updated_at=timezone.now() if consent else None,
+            verified_at=timezone.now(),
         )
         if last_donation:
             Donation.objects.create(donor=donor, donated_on=last_donation, place_label="Centre")

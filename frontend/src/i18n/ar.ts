@@ -3,6 +3,7 @@
  * Each module is typed against its English twin, and the assembled object
  * against `Dictionary`, so the build fails if any key is missing.
  */
+import { admin } from "./ar/admin";
 import { auth } from "./ar/auth";
 import { common } from "./ar/common";
 import { dashboard } from "./ar/dashboard";
@@ -35,5 +36,6 @@ export const ar: Dictionary = {
   hospital,
   donorPortal,
   lab,
+  admin,
   styleGuide,
 };

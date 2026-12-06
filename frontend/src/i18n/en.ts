@@ -3,6 +3,7 @@
  * shape: ar.ts must contain exactly the same keys. One module per screen
  * keeps each file short; this file only assembles them.
  */
+import { admin } from "./en/admin";
 import { auth } from "./en/auth";
 import { common } from "./en/common";
 import { dashboard } from "./en/dashboard";
@@ -34,5 +35,6 @@ export const en = {
   hospital,
   donorPortal,
   lab,
+  admin,
   styleGuide,
 } as const;
