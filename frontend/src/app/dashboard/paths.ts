@@ -50,3 +50,13 @@ export function useDashPath(): (path: string) => string {
 
 /** The label page of a unit (S-33). */
 export const unitLabelPath = (unitNumber: string) => `dashboard/staff/units/${encodeURIComponent(unitNumber)}/label`;
+
+/** Donor screens S-10 … S-12. */
+export const DONOR_PATHS = {
+  home: "dashboard/donor",
+  history: "dashboard/donor/donations",
+  preferences: "dashboard/donor/preferences",
+} as const;
+
+/** Printable certificate of one of the donor's donations (S-11). */
+export const donorCertificatePath = (id: number) => `dashboard/donor/donations/${id}/certificate`;

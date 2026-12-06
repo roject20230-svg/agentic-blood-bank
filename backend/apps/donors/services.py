@@ -29,7 +29,7 @@ from apps.core.validators import (
 from apps.inventory.models import BloodUnit
 from apps.inventory.services import InventoryService
 
-from .models import Donation, Donor
+from .models import ConsentRecord, Donation, Donor
 
 
 class AuditAction:
@@ -134,8 +134,18 @@ class DonorRegistrationService(BaseService):
                     governorate=data.governorate,
                     blood_group=data.blood_group or "",
                     channel=data.channel,
+                    notify_whatsapp=data.channel == Donor.Channel.WHATSAPP,
+                    notify_email=data.channel == Donor.Channel.EMAIL,
                     consent_messages=data.consent_messages,
                     consent_updated_at=timezone.now() if data.consent_messages else None,
+                )
+                # FR-11: the first consent record (what the donor agreed to at sign-up).
+                ConsentRecord.objects.create(
+                    donor=donor,
+                    consent_messages=donor.consent_messages,
+                    notify_whatsapp=donor.notify_whatsapp,
+                    notify_email=donor.notify_email,
+                    source=ConsentRecord.Source.STAFF if by_staff else ConsentRecord.Source.SIGNUP,
                 )
         except IntegrityError as exc:  # two sign-ups with the same ID/username at the same moment
             raise Conflict("This national ID or username was just registered.", code="national_id_taken") from exc

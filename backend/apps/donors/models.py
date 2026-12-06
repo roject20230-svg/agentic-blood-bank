@@ -39,6 +39,14 @@ class Donor(TimeStampedModel):
     channel = models.CharField(max_length=10, choices=Channel.choices, default=Channel.WHATSAPP)
     consent_messages = models.BooleanField(default=False)
     consent_updated_at = models.DateTimeField(null=True, blank=True)
+    # S-12 channels & alert preferences (FR-10, FR-11). `channel` stays the preferred one.
+    notify_whatsapp = models.BooleanField(default=True)
+    notify_email = models.BooleanField(default=False)
+    #: No message is sent between these local times (both set, or both empty).
+    quiet_start = models.TimeField(null=True, blank=True)
+    quiet_end = models.TimeField(null=True, blank=True)
+    #: Alerts paused until this day (inclusive); empty = not paused.
+    paused_until = models.DateField(null=True, blank=True)
 
     class Meta:
         ordering = ["-created_at"]
@@ -47,6 +55,11 @@ class Donor(TimeStampedModel):
             models.CheckConstraint(
                 condition=Q(consent_messages=False) | Q(consent_updated_at__isnull=False),
                 name="donor_consent_has_timestamp",
+            ),
+            models.CheckConstraint(
+                condition=Q(quiet_start__isnull=True, quiet_end__isnull=True)
+                | Q(quiet_start__isnull=False, quiet_end__isnull=False),
+                name="donor_quiet_hours_both_or_none",
             ),
         ]
 
@@ -75,3 +88,29 @@ class Donation(TimeStampedModel):
 
     def __str__(self) -> str:
         return f"{self.donor.donor_code} on {self.donated_on}"
+
+
+class ConsentRecord(models.Model):
+    """Append-only history of a donor's messaging consent and channels (FR-11).
+
+    One row each time consent or channels change, with the time and who changed
+    it, so we can always prove what the donor agreed to and when.
+    """
+
+    class Source(models.TextChoices):
+        SIGNUP = "signup", "Sign-up form"
+        DONOR = "donor", "Donor dashboard"
+        STAFF = "staff", "Blood bank staff"
+
+    donor = models.ForeignKey(Donor, on_delete=models.CASCADE, related_name="consent_records")
+    consent_messages = models.BooleanField()
+    notify_whatsapp = models.BooleanField()
+    notify_email = models.BooleanField()
+    source = models.CharField(max_length=10, choices=Source.choices)
+    recorded_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ["-recorded_at", "-pk"]
+
+    def __str__(self) -> str:
+        return f"{self.donor_id} consent={self.consent_messages} at {self.recorded_at:%Y-%m-%d %H:%M}"

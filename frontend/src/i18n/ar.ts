@@ -7,6 +7,7 @@ import { auth } from "./ar/auth";
 import { common } from "./ar/common";
 import { dashboard } from "./ar/dashboard";
 import { donor } from "./ar/donor";
+import { donorPortal } from "./ar/donorPortal";
 import { eligibility } from "./ar/eligibility";
 import { home } from "./ar/home";
 import { hospital } from "./ar/hospital";
@@ -31,5 +32,6 @@ export const ar: Dictionary = {
   dashboard,
   staff,
   hospital,
+  donorPortal,
   styleGuide,
 };
