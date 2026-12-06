@@ -2,7 +2,8 @@
  * Vite build config.
  * - `@/` points to `src/` so imports stay short and stable when files move.
  * - Every page is split by React.lazy in src/app/router.tsx.
- * - `test`: Vitest runs the pure-logic unit tests (every `*.test.ts` under src) in Node.
+ * - `test`: Vitest runs the pure-logic unit tests (`*.test.ts`, Node) and the screen tests
+ *   (`*.test.tsx`, jsdom via a `@vitest-environment jsdom` comment) under src.
  */
 /// <reference types="vitest/config" />
 import { fileURLToPath, URL } from "node:url";
@@ -80,7 +81,7 @@ export default defineConfig({
   server: { port: 5173 },
   test: {
     environment: "node",
-    include: ["src/**/*.test.ts"],
+    include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
   },
   build: {
     target: "es2022",

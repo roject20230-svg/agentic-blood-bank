@@ -80,6 +80,11 @@ class UrgentRequest(TimeStampedModel):
     stage = models.CharField(max_length=10, choices=Stage.choices, default=Stage.RECEIVED, db_index=True)
     rejected = models.BooleanField(default=False)
     units_ready = models.PositiveSmallIntegerField(default=0)
+    #: S-23: the named hospital confirmed in its dashboard that it really sent this request.
+    hospital_confirmed_at = models.DateTimeField(null=True, blank=True)
+    hospital_confirmed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
 
     class Meta:
         ordering = ["-created_at"]

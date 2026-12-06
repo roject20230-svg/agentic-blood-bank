@@ -1,0 +1,8 @@
+{
+  "model": "prophet",
+  "mean_mae": {
+    "moving_average": 1.816,
+    "xgboost": 1.807,
+    "prophet": 1.758
+  }
+}

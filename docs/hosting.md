@@ -31,12 +31,35 @@ API:
 - `CSRF_TRUSTED_ORIGINS`: the website and API URLs
 - `DEMO_MODE=True`
 - `DATABASE_URL` (from Neon)
-- Optional: `EMAIL_HOST`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` (any free SMTP). Without them, emails such as password-reset links are written to the API log and a warning is logged at start-up.
+- Optional: email settings, see **Email** below. Without them, emails are written to the API log and a warning is logged at start-up.
 - Optional: `GROQ_API_KEY`, `GEMINI_API_KEY`
 
 Website: `VITE_API_URL=https://agentic-blood-bank-api.vercel.app/api`, `VITE_USE_MOCKS=false`.
 
 The secret values are kept **only** in a private file on the project owner's computer, never in the repo. If `FIELD_ENCRYPTION_KEY` is lost, the stored national IDs can never be decrypted, so that file must be backed up.
+
+## Email (free, no credit card)
+Emails sent by the API:
+- password-reset links (S-05);
+- invitations to new users (S-53);
+- approved donor outreach on the email channel (S-56).
+
+All settings come from environment variables only. Pick **one** provider and set these on the API project (`vercel env add …`, Production + Preview).
+
+| Variable | Brevo (free: 300 emails/day) | Gmail SMTP |
+|---|---|---|
+| `EMAIL_HOST` | `smtp-relay.brevo.com` | `smtp.gmail.com` |
+| `EMAIL_PORT` | `587` | `587` |
+| `EMAIL_USE_TLS` | `True` | `True` |
+| `EMAIL_HOST_USER` | the **SMTP login** shown in Brevo → *SMTP & API* | the Gmail address |
+| `EMAIL_HOST_PASSWORD` | a Brevo **SMTP key** (not the account password) | a 16-character **app password** (needs 2-Step Verification on the Google account) |
+| `DEFAULT_FROM_EMAIL` | a sender address verified in Brevo | the same Gmail address |
+
+Neither provider asks for a credit card. Then redeploy the API.
+
+- **Fallback:** with no `EMAIL_HOST`, the console backend is used. Emails go to the API log, and outreach messages are marked **"logged, not sent"** in the message log (S-56).
+- **Demo mode:** while `DEMO_MODE=True`, donor outreach is **always** only logged, even with a provider set. Only password resets and invitations are really sent (to the staff's own addresses).
+- **WhatsApp:** no free provider is configured, so WhatsApp messages are always logged.
 
 ## Database set-up (once, from a laptop)
 ```bash
@@ -50,6 +73,19 @@ Demo logins (`donor`, `staff`, `lab`, `hospital`, `admin`) get strong random pas
 
 ## Daily jobs (GitHub Actions)
 Repository **variable** `API_URL=https://agentic-blood-bank-api.vercel.app/api` and **secret** `JOBS_TOKEN` (same value as on Vercel). The workflow runs every day at 06:00 Cairo time and can be started by hand from the Actions tab.
+
+What it runs:
+1. **`POST /api/jobs/run-daily/`** → `apps/core/jobs.py: run_daily()`:
+   - expire old units and warn about units expiring soon;
+   - propose shortage outreach (a human approves it);
+   - deliver approved messages (`send_messages`);
+   - record yesterday's units used per group;
+   - store a **moving-average** demand forecast.
+2. **`python -m ai.forecasting.daily`**, on the free Actions runner (the API function cannot install Prophet):
+   - reads the demand history from `GET /api/jobs/demand-history/`;
+   - fits **Prophet** (chosen by `ai/forecasting/compare.py`, see `ai/forecasting/RESULTS.md`);
+   - posts 7- and 30-day forecasts with their MAE to `POST /api/jobs/forecasts/`.
+   - If this step fails, the moving-average forecast from step 1 stays. The admin screen (S-51) only reads stored forecasts.
 
 ## Deploying
 Production is deployed from the `main` branch. Both Vercel projects have a Root Directory

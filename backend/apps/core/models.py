@@ -55,3 +55,31 @@ class AuditLog(models.Model):
     def delete(self, *args: Any, **kwargs: Any) -> tuple[int, dict[str, int]]:
         """Audit rows are never deleted from application code."""
         raise ValueError("Audit log rows cannot be deleted.")
+
+
+class CentreSettings(models.Model):
+    """S-54: blood-bank-wide settings (one row, id=1). Read with `CentreSettings.load()`."""
+
+    #: Donors within this distance of a need may be alerted (used by outreach once donor
+    #: locations exist; today donors are matched by governorate).
+    alert_radius_km = models.PositiveSmallIntegerField(default=25)
+    contact_phone = models.CharField(max_length=20, blank=True)
+    contact_email = models.EmailField(blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name_plural = "centre settings"
+        constraints = [
+            models.CheckConstraint(condition=models.Q(id=1), name="centre_settings_single_row"),
+            models.CheckConstraint(
+                condition=models.Q(alert_radius_km__gte=1, alert_radius_km__lte=200), name="alert_radius_in_range"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return "Centre settings"
+
+    @classmethod
+    def load(cls) -> CentreSettings:
+        settings_row, _ = cls.objects.get_or_create(id=1)
+        return settings_row

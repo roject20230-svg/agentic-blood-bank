@@ -17,8 +17,10 @@ export default function StockChart({ rows, label }: { rows: readonly StockRow[];
   const ink = token("--color-muted");
   return (
     <div dir="ltr" role="img" aria-label={label} className="h-64 w-full">
+      {/* Described by the aria-label above; the numbers are also printed on the bars. */}
+      <div aria-hidden="true" className="h-full w-full">
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={[...rows]} margin={{ top: 20, right: 8, bottom: 0, left: -16 }}>
+        <BarChart accessibilityLayer={false} data={[...rows]} margin={{ top: 20, right: 8, bottom: 0, left: -16 }}>
           <CartesianGrid vertical={false} stroke={grid} />
           <XAxis dataKey="blood_group" tick={{ fill: ink, fontSize: 13, fontWeight: 700 }} axisLine={false} tickLine={false} />
           <YAxis allowDecimals={false} tick={{ fill: ink, fontSize: 12 }} axisLine={false} tickLine={false} />
@@ -31,6 +33,7 @@ export default function StockChart({ rows, label }: { rows: readonly StockRow[];
           </Bar>
         </BarChart>
       </ResponsiveContainer>
+      </div>
     </div>
   );
 }

@@ -1,0 +1,6 @@
+# Forecasting (ai/forecasting). Installed in GitHub Actions for the daily model run,
+# and locally for experiments; the API server does not need them.
+numpy>=1.26
+pandas>=2.2
+xgboost>=2.1
+prophet>=1.1.5

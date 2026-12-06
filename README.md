@@ -9,9 +9,9 @@ A web system for **one blood bank centre and its official mobile units**.
 - A human approves every important decision.
 
 نظام ويب لمركز بنك دم واحد وعرباته المتنقلة الرسمية:
-- بيربط المتبرعين والمعمل والمخزون وطلبات المستشفيات.
-- فيه **وكيل ذكاء اصطناعي** بيتوقع النقص ويجهّز التواصل مع المتبرعين.
-- الإنسان هو اللي بيوافق على كل قرار مهم.
+- يربط المتبرعين والمختبر والمخزون وطلبات المستشفيات.
+- يتضمن **وكيل ذكاء اصطناعي** يتوقع النقص ويُعِدّ التواصل مع المتبرعين.
+- يعتمد الإنسان كل قرار مهم قبل تنفيذه.
 
 ---
 
@@ -73,12 +73,37 @@ Frontend without a backend: set `VITE_USE_MOCKS=true` in `.env` to use the in-br
 | Database (PostgreSQL + pgvector) | Neon (free, via the Vercel Marketplace) |
 | Daily jobs (forecast, expiry alerts, agents) | GitHub Actions cron → `POST /api/jobs/run-daily/` |
 | LLM | Groq free tier (main) · Gemini free tier (backup) |
-| Forecasting | Prophet / XGBoost / scikit-learn (open source, runs on our server) |
-| WhatsApp | Meta Cloud API test number (up to 5 numbers) |
+| Forecasting | Prophet (chosen over XGBoost on synthetic data), fitted daily in GitHub Actions; moving-average fallback in the API |
+| Email | Brevo free or Gmail SMTP (env vars only); without them emails go to the log |
+| WhatsApp | not connected: messages are logged, never sent (demo) |
 
 Details: `docs/hosting.md`.
 
-## 👥 How we work · طريقة الشغل
+## 🖥️ Screens and roles · الشاشات والأدوار
+
+Every screen exists in English (`/en`, LTR) and Arabic (`/ar`, RTL, Modern Standard Arabic).
+Each role sees only its own data: another hospital's request or another donor's certificate answers *not found*.
+
+| Role | Login (demo) | Screens |
+|---|---|---|
+| Public (no login) | — | S-01 home · S-02 can I donate? · S-03 become a donor · S-06 where to donate (map) · S-07 verify a van · S-08/S-09 urgent request + status |
+| Donor | `donor` | S-10 home (eligibility, next date, nearest verified places, "your group is needed") · S-11 donation history + certificate · S-12 messages & consent |
+| Hospital requester | `hospital` | S-20 my requests · S-21 new request · S-22 request detail (timeline, cancel) · S-23 confirm or reject urgent requests naming the hospital |
+| Blood bank staff | `staff` | S-30 today · S-31 donors · S-32 record donation · S-33 unit label · S-34 inventory · S-35 requests · S-36 urgent requests · S-37 mobile units · S-38 outreach approval |
+| Lab technician | `lab` | S-40 screening queue · S-41 record results (pass releases to stock, discard needs a reason) · recent results |
+| Admin | `admin` | S-50 overview · S-51 demand forecasts · S-52 monthly report (CSV, print/PDF) · S-53 users & roles, verify donors · S-54 settings · S-55 audit log · S-56 message log, plus the staff and lab screens |
+| Everyone logged in | | S-60 notifications · S-61 profile |
+
+**Demo logins:**
+- **Local (development only):** the five usernames above with the password `Demo-2026-pass`.
+- **Live demo:** each login has its own strong random password. The passwords are kept only in the project owner's private secrets file (see `docs/hosting.md`); they are never written in the repo, the docs or chat messages. Ask the owner for one.
+
+Safety rules visible in the screens:
+- The AI agent and the rules only **propose**: a person approves every donor alert.
+- Urgent requests alert donors only after the named hospital confirms them.
+- Only verified donors are ever contacted.
+
+## 👥 How we work · طريقة العمل
 
 - Pick a task from the **GitHub Project board**. Tasks have codes: `FE-`, `BE-`, `AI-`, `UX-`, `DOC-`, `QA-`, `OPS-`.
 - Make a branch, e.g. `be/donors-api`, then open a **Pull Request**. Someone reviews it, then merge.

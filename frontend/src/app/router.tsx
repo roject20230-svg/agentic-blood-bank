@@ -45,7 +45,6 @@ const StyleGuidePage = lazyPage(() => import("@/features/style-guide"), "StyleGu
 const dashboard = () => import("./dashboard");
 const DashboardLayout = lazyPage(dashboard, "DashboardLayout");
 const DashboardHome = lazyPage(dashboard, "DashboardHome");
-const PlaceholderPage = lazyPage(dashboard, "PlaceholderPage");
 const RequireRole = lazy(async () => ({ default: (await dashboard()).RequireRole }));
 const staff = () => import("@/features/staff");
 const TodayPage = lazyPage(staff, "TodayPage");
@@ -58,6 +57,28 @@ const RequestsPage = lazyPage(staff, "RequestsPage");
 const UrgentPage = lazyPage(staff, "UrgentPage");
 const MobileUnitsPage = lazyPage(staff, "MobileUnitsPage");
 const OutreachPage = lazyPage(staff, "OutreachPage");
+const hospital = () => import("@/features/hospital");
+const MyRequestsPage = lazyPage(hospital, "MyRequestsPage");
+const NewRequestPage = lazyPage(hospital, "NewRequestPage");
+const RequestDetailPage = lazyPage(hospital, "RequestDetailPage");
+const UrgentConfirmPage = lazyPage(hospital, "UrgentConfirmPage");
+const donorPortal = () => import("@/features/donor-portal");
+const DonorHomePage = lazyPage(donorPortal, "DonorHomePage");
+const DonationHistoryPage = lazyPage(donorPortal, "DonationHistoryPage");
+const CertificatePage = lazyPage(donorPortal, "CertificatePage");
+const PreferencesPage = lazyPage(donorPortal, "PreferencesPage");
+const lab = () => import("@/features/lab");
+const ScreeningQueuePage = lazyPage(lab, "ScreeningQueuePage");
+const RecordResultsPage = lazyPage(lab, "RecordResultsPage");
+const LabResultsPage = lazyPage(lab, "LabResultsPage");
+const adminPages = () => import("@/features/admin");
+const AdminOverviewPage = lazyPage(adminPages, "AdminOverviewPage");
+const ForecastsPage = lazyPage(adminPages, "ForecastsPage");
+const ReportsPage = lazyPage(adminPages, "ReportsPage");
+const UsersPage = lazyPage(adminPages, "UsersPage");
+const SettingsPage = lazyPage(adminPages, "SettingsPage");
+const AuditLogPage = lazyPage(adminPages, "AuditLogPage");
+const MessageLogPage = lazyPage(adminPages, "MessageLogPage");
 const NotificationsPage = lazyPage(() => import("@/features/notifications"), "NotificationsPage");
 const ProfilePage = lazyPage(() => import("@/features/profile"), "ProfilePage");
 
@@ -75,6 +96,40 @@ const staffRoutes: RouteObject[] = [
   { path: "outreach", element: <OutreachPage /> },
 ];
 
+/** Hospital requester screens S-20 … S-23 (own hospital only, enforced by the API). */
+const hospitalRoutes: RouteObject[] = [
+  { index: true, element: <MyRequestsPage /> },
+  { path: "requests/new", element: <NewRequestPage /> },
+  { path: "requests/:code", element: <RequestDetailPage /> },
+  { path: "urgent", element: <UrgentConfirmPage /> },
+];
+
+/** Donor screens S-10 … S-12 (own data only, enforced by the API). */
+const donorRoutes: RouteObject[] = [
+  { index: true, element: <DonorHomePage /> },
+  { path: "donations", element: <DonationHistoryPage /> },
+  { path: "donations/:id/certificate", element: <CertificatePage /> },
+  { path: "preferences", element: <PreferencesPage /> },
+];
+
+/** Lab screens S-40, S-41 (admins may use them too, like the API). */
+const labRoutes: RouteObject[] = [
+  { index: true, element: <ScreeningQueuePage /> },
+  { path: "units/:unitNumber", element: <RecordResultsPage /> },
+  { path: "results", element: <LabResultsPage /> },
+];
+
+/** Admin screens S-50 … S-56. */
+const adminRoutes: RouteObject[] = [
+  { index: true, element: <AdminOverviewPage /> },
+  { path: "forecasts", element: <ForecastsPage /> },
+  { path: "reports", element: <ReportsPage /> },
+  { path: "users", element: <UsersPage /> },
+  { path: "settings", element: <SettingsPage /> },
+  { path: "audit-log", element: <AuditLogPage /> },
+  { path: "messages", element: <MessageLogPage /> },
+];
+
 const dashboardRoutes: RouteObject = {
   path: "dashboard",
   element: (
@@ -88,11 +143,10 @@ const dashboardRoutes: RouteObject = {
       children: [
         { index: true, element: <DashboardHome /> },
         { path: "staff", element: <RequireRole roles={["staff", "admin"]} />, children: staffRoutes },
-        // Built in the next Phase 4 steps:
-        { path: "hospital/*", element: <RequireRole roles={["requester"]}><PlaceholderPage /></RequireRole> },
-        { path: "donor/*", element: <RequireRole roles={["donor"]}><PlaceholderPage /></RequireRole> },
-        { path: "lab/*", element: <RequireRole roles={["lab", "admin"]}><PlaceholderPage /></RequireRole> },
-        { path: "admin/*", element: <RequireRole roles={["admin"]}><PlaceholderPage /></RequireRole> },
+        { path: "hospital", element: <RequireRole roles={["requester"]} />, children: hospitalRoutes },
+        { path: "donor", element: <RequireRole roles={["donor"]} />, children: donorRoutes },
+        { path: "lab", element: <RequireRole roles={["lab", "admin"]} />, children: labRoutes },
+        { path: "admin", element: <RequireRole roles={["admin"]} />, children: adminRoutes },
         { path: "notifications", element: <NotificationsPage /> },
         { path: "profile", element: <ProfilePage /> },
         { path: "*", element: <NotFoundPage /> },
