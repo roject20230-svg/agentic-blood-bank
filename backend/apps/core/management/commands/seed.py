@@ -21,7 +21,8 @@ from decimal import Decimal
 from typing import Any
 
 from django.conf import settings
-from django.core.management.base import BaseCommand
+from django.core.management import call_command
+from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
@@ -179,7 +180,12 @@ HOSPITALS = [
 ]
 
 # Available units per group (O- critical, B-/A-/AB- low, the rest fine); split across components below.
-STOCK = {"O-": 6, "B-": 14, "A-": 18, "AB-": 21, "O+": 88, "A+": 64, "B+": 47, "AB+": 31}
+# Chosen so the AI agents have real decisions (ai/agents): A+ looks "fine" by threshold (45 ≥ 25) but
+# hospitals use ~12 a day, so it lasts under 4 days; AB- looks "low" (21) but lasts ~50 days, and
+# 6 of its units expire within a week (more than will be used).
+STOCK = {"O-": 6, "B-": 14, "A-": 18, "AB-": 21, "O+": 88, "A+": 45, "B+": 47, "AB+": 31}
+#: Units per group made to expire within 4-6 days (Inventory watch agent: waste warning).
+EXPIRING_SOON = {"AB-": 6}
 COMPONENT_SHARE = (("rbc", 0.6), ("whole", 0.2), ("plasma", 0.15), ("platelets", 0.05))
 
 DEMO_USERS = [
@@ -235,6 +241,7 @@ class Command(BaseCommand):
             self._donor_demo(today)
             self._lab_demo(today)
             self._admin_demo(rng, today)
+            self._agents_demo()
         self.stdout.write(self.style.SUCCESS(f"Seed done. New synthetic donors: {created}."))
 
     def _places(self, today: date) -> None:
@@ -443,6 +450,17 @@ class Command(BaseCommand):
                 OutreachService(actor=admin).approve(draft)
                 MessageSender().run()
 
+    def _agents_demo(self) -> None:
+        """S-57: one run of the daily AI agents, so the decision log and briefing are not empty."""
+        from apps.ai_agents.models import AgentRun
+
+        if AgentRun.objects.exists():
+            return
+        try:
+            call_command("run_agents", "--no-llm", stdout=self.stdout)
+        except CommandError as error:  # the ai/ folder is not deployed with the API
+            self.stdout.write(f"Agents skipped: {error}")
+
     #: Units the lab queue (S-40) always shows after a seed.
     LAB_QUEUE_MIN = 6
 
@@ -593,6 +611,14 @@ class Command(BaseCommand):
                     # Mostly fresh, a few close to expiry so the "expiring" list is not empty.
                     age = life - rng.randrange(1, 3) if rng.random() < 0.06 else rng.randrange(0, max(1, life // 2))
                     unit(group, component, today - timedelta(days=age), BloodUnit.Status.AVAILABLE)
+        for group, count in EXPIRING_SOON.items():
+            ids = list(
+                BloodUnit.objects.filter(blood_group=group, status=BloodUnit.Status.AVAILABLE, component="rbc")
+                .order_by("pk")
+                .values_list("pk", flat=True)[:count]
+            )
+            for offset, pk in enumerate(ids):
+                BloodUnit.objects.filter(pk=pk).update(expires_on=today + timedelta(days=4 + offset % 3))
         # Donations of the last 2 days are still waiting for screening (lab, S-40).
         for donation in Donation.objects.filter(donated_on__gte=today - timedelta(days=2)).select_related("donor"):
             if donation.donor.blood_group:

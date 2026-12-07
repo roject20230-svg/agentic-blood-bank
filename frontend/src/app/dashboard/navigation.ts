@@ -23,6 +23,7 @@ export function navigationFor(role: Role, t: Dictionary): NavEntry[] {
     { path: STAFF_PATHS.urgent, label: s.urgent, icon: "alert-triangle" },
     { path: STAFF_PATHS.mobile, label: s.mobileUnits, icon: "truck" },
     { path: STAFF_PATHS.outreach, label: s.outreach, icon: "mail" },
+    { path: STAFF_PATHS.agents, label: s.agents, icon: "activity" },
   ];
   const shared: NavEntry[] = [{ path: SHARED_PATHS.notifications, label: s.notifications, icon: "info" }];
   switch (role) {

@@ -27,6 +27,7 @@ export const dashboard: DeepStrings<typeof en> = {
     urgent: "الطلبات العاجلة",
     mobileUnits: "العربات المتنقلة",
     outreach: "التواصل مع المتبرّعين",
+    agents: "الوكلاء الأذكياء",
     notifications: "الإشعارات",
     profile: "الملف الشخصي",
     home: "الرئيسية",

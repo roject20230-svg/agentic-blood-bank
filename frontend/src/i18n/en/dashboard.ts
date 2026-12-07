@@ -24,6 +24,7 @@ export const dashboard = {
     urgent: "Urgent requests",
     mobileUnits: "Mobile units",
     outreach: "Outreach",
+    agents: "AI agents",
     notifications: "Notifications",
     profile: "Profile",
     home: "Home",

@@ -4,6 +4,7 @@
  * against `Dictionary`, so the build fails if any key is missing.
  */
 import { admin } from "./ar/admin";
+import { agents } from "./ar/agents";
 import { auth } from "./ar/auth";
 import { common } from "./ar/common";
 import { dashboard } from "./ar/dashboard";
@@ -37,5 +38,6 @@ export const ar: Dictionary = {
   donorPortal,
   lab,
   admin,
+  agents,
   styleGuide,
 };

@@ -6,7 +6,7 @@
  * - On navigation, focus moves to <main> (screen readers start at the new
  *   page, not at the old link) and the page fades in (opacity/transform only).
  */
-import { Suspense, useEffect, useRef } from "react";
+import { lazy, Suspense, useEffect, useRef } from "react";
 import { Link, Outlet, ScrollRestoration, useLocation } from "react-router-dom";
 import { useRoutePath } from "@/app/paths";
 import { Footer, Logo, Navbar, Skeleton, SkeletonText, usePageEnter, type FooterColumn, type NavItem } from "@/design-system";
@@ -15,6 +15,9 @@ import { AnnouncementBar } from "./AnnouncementBar";
 import { BackToTop } from "./BackToTop";
 import { HeaderActions } from "./HeaderActions";
 import { LanguageSwitch } from "./LanguageSwitch";
+
+/** Website assistant (FR-61): its own chunk, so the first page paint does not wait for it. */
+const AssistantWidget = lazy(() => import("@/features/assistant").then((m) => ({ default: m.AssistantWidget })));
 
 /** Public site frame used by every /en/* and /ar/* page. */
 export function SiteLayout() {
@@ -103,6 +106,9 @@ export function SiteLayout() {
         bottom={interpolate(t.footer.rights, { year: new Date().getFullYear() })}
       />
       <BackToTop />
+      <Suspense fallback={null}>
+        <AssistantWidget />
+      </Suspense>
       <ScrollRestoration />
     </div>
   );

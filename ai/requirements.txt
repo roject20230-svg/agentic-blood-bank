@@ -4,3 +4,7 @@ numpy>=1.26
 pandas>=2.2
 xgboost>=2.1
 prophet>=1.1.5
+
+# Agents (ai/agents). Installed in GitHub Actions for the daily run; locally the same nodes
+# run without it (ai/agents/graph.py falls back to a plain sequence).
+langgraph>=0.2,<2

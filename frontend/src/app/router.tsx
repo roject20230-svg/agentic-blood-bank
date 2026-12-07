@@ -79,6 +79,7 @@ const UsersPage = lazyPage(adminPages, "UsersPage");
 const SettingsPage = lazyPage(adminPages, "SettingsPage");
 const AuditLogPage = lazyPage(adminPages, "AuditLogPage");
 const MessageLogPage = lazyPage(adminPages, "MessageLogPage");
+const AgentsPage = lazyPage(() => import("@/features/agents"), "AgentsPage");
 const NotificationsPage = lazyPage(() => import("@/features/notifications"), "NotificationsPage");
 const ProfilePage = lazyPage(() => import("@/features/profile"), "ProfilePage");
 
@@ -94,6 +95,7 @@ const staffRoutes: RouteObject[] = [
   { path: "urgent", element: <UrgentPage /> },
   { path: "mobile-units", element: <MobileUnitsPage /> },
   { path: "outreach", element: <OutreachPage /> },
+  { path: "agents", element: <AgentsPage /> }, // S-57 AI agents decision log
 ];
 
 /** Hospital requester screens S-20 … S-23 (own hospital only, enforced by the API). */

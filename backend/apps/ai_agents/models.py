@@ -60,3 +60,74 @@ class DemandForecast(models.Model):
 
     def __str__(self) -> str:
         return f"{self.run_date} {self.blood_group} ({self.model})"
+
+
+class AgentRun(models.Model):
+    """One daily cycle of the agents (FR-60: every agent decision is logged).
+
+    The coordinator (ai/agents/graph.py) reads the context, the agents decide, and the
+    API stores the run here and carries out only the allowed actions (AgentDecision.Action).
+    """
+
+    class Source(models.TextChoices):
+        GITHUB_ACTIONS = "github_actions", "GitHub Actions (daily)"
+        LOCAL = "local", "Local command"
+
+    run_date = models.DateField(db_index=True)
+    source = models.CharField(max_length=20, choices=Source.choices, default=Source.GITHUB_ACTIONS)
+    #: "groq" / "gemini" / "ollama", or "template" when no LLM answered (the text is then written by rules).
+    llm_provider = models.CharField(max_length=20, default="template")
+    llm_model = models.CharField(max_length=80, blank=True)
+    #: Daily briefing for staff and admins (Reports agent), in both languages.
+    report_en = models.TextField(max_length=2000, blank=True)
+    report_ar = models.TextField(max_length=2000, blank=True)
+    #: Aggregate numbers the agents saw (counts per group only, no personal data).
+    facts = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self) -> str:
+        return f"agent run {self.run_date} ({self.llm_provider})"
+
+
+class AgentDecision(models.Model):
+    """One decision of one agent inside a run, with its reason in both languages."""
+
+    class Agent(models.TextChoices):
+        INVENTORY_WATCH = "inventory_watch", "Inventory watch"
+        DONOR_OUTREACH = "donor_outreach", "Donor outreach"
+        REPORTS = "reports", "Reports"
+
+    class Action(models.TextChoices):
+        #: Draft an outreach campaign; a human approves it before anything is sent (FR-34).
+        PROPOSE_OUTREACH = "propose_outreach", "Proposed donor outreach"
+        #: In-app notice to staff (e.g. units that will expire before they are needed).
+        NOTIFY_STAFF = "notify_staff", "Notified staff"
+        #: Observation only: logged, nothing done.
+        NOTE = "note", "Note"
+
+    class Level(models.TextChoices):
+        CRITICAL = "critical", "Critical"
+        HIGH = "high", "High"
+        MEDIUM = "medium", "Medium"
+        OK = "ok", "OK"
+
+    run = models.ForeignKey(AgentRun, on_delete=models.CASCADE, related_name="decisions")
+    agent = models.CharField(max_length=20, choices=Agent.choices)
+    action = models.CharField(max_length=20, choices=Action.choices)
+    level = models.CharField(max_length=10, choices=Level.choices, default=Level.OK)
+    blood_group = models.CharField(max_length=3, choices=BloodGroup.choices, blank=True)
+    reason_en = models.CharField(max_length=300)
+    reason_ar = models.CharField(max_length=300)
+    data = models.JSONField(default=dict, blank=True)
+    campaign = models.ForeignKey(
+        "notifications.OutreachCampaign", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+
+    class Meta:
+        ordering = ["run", "id"]
+
+    def __str__(self) -> str:
+        return f"{self.agent}: {self.action} {self.blood_group}"
