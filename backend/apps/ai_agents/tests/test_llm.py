@@ -30,3 +30,22 @@ def test_a_failing_provider_falls_through_to_the_next(monkeypatch):
     monkeypatch.setenv("LLM_PROVIDER", "groq")
     data, answer = llm.complete_json("s", "u")
     assert data == {"en": "hi", "ar": "أهلًا"} and answer.provider == "gemini"
+
+
+def test_gemini_skips_a_retired_model(monkeypatch):
+    import urllib.error
+
+    tried = []
+
+    def fake_post(url, body, headers):
+        tried.append(url.split("/models/")[1].split(":")[0])
+        if len(tried) == 1:
+            raise urllib.error.HTTPError(url, 404, "Not Found", None, None)
+        return {"candidates": [{"content": {"parts": [{"text": "ok"}]}}]}
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test")
+    monkeypatch.delenv("GEMINI_MODEL", raising=False)
+    monkeypatch.setattr(llm, "_post", fake_post)
+    answer = llm._gemini("s", "u", False)
+    assert answer.text == "ok" and answer.model == llm.GEMINI_MODELS[1]
+    assert tried == list(llm.GEMINI_MODELS[:2])

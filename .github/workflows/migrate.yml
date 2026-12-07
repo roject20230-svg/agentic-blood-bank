@@ -20,7 +20,8 @@ jobs:
       - name: Wait for the new API version to be live
         if: ${{ github.event_name == 'push' }}
         run: |
-          # Vercel builds main in about 1-3 minutes; wait until the new endpoint answers (not 404).
+          # Vercel builds main in about 1-3 minutes: give it 3 minutes, then wait until the endpoint answers.
+          sleep 180
           for i in $(seq 1 30); do
             code=$(curl -s -o /dev/null -w "%{http_code}" -X POST "${{ vars.API_URL }}/jobs/migrate/")
             if [ "$code" != "404" ]; then echo "API is live ($code)"; exit 0; fi
