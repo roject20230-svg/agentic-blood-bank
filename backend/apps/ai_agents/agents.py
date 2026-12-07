@@ -32,6 +32,7 @@ from apps.inventory.thresholds import thresholds
 from apps.notifications.models import OutreachCampaign
 from apps.notifications.services import NotificationService, OutreachService, eligible_donors_for
 
+from . import llm
 from .forecasting import latest_forecasts, recent_demand
 from .models import AgentDecision, AgentRun
 
@@ -44,6 +45,30 @@ OUTREACH_COOLDOWN_DAYS = 3
 
 class AuditAction:
     AGENT_RUN = "agent.run"
+
+
+#: Same instructions as ai/agents/report.py. Used when the agents ran without an LLM key
+#: (GitHub Actions) but the API has one (Vercel env var): the API then writes the briefing.
+BRIEFING_SYSTEM = (
+    "You are the reporting assistant of a hospital blood bank in Egypt. "
+    "Write a short daily briefing for the blood bank staff from the JSON facts you receive. "
+    "Use ONLY the numbers in the facts; never invent numbers, names or medical advice. "
+    "Mention the groups at risk first, then wasted/expiring units, then one practical tip. "
+    'Return a JSON object with two keys: "en" (English, at most 90 words) and '
+    '"ar" (Modern Standard Arabic, at most 90 words). Plain text inside, no markdown.'
+)
+
+
+def write_briefing(facts: dict[str, Any]) -> tuple[dict[str, str], llm.LlmAnswer] | None:
+    """The LLM briefing from aggregate facts, or None when no LLM answers."""
+    import json
+
+    result = llm.complete_json(BRIEFING_SYSTEM, json.dumps(facts, ensure_ascii=False))
+    if result is None:
+        return None
+    data, answer = result
+    en, ar = str(data.get("en") or "").strip(), str(data.get("ar") or "").strip()
+    return ({"en": en, "ar": ar}, answer) if en and ar else None
 
 
 def build_context(today: date) -> dict[str, Any]:
@@ -129,13 +154,18 @@ class AgentRunService(BaseService):
     @transaction.atomic
     def record(self, payload: dict[str, Any], *, source: str = AgentRun.Source.GITHUB_ACTIONS) -> AgentRun:
         today = timezone.localdate()
-        llm = payload.get("llm") or {}
+        used = payload.get("llm") or {}
         report = payload.get("report") or {}
+        if (used.get("provider") or "template") == "template" and payload.get("facts"):
+            written = write_briefing(payload["facts"])
+            if written is not None:
+                report = written[0]
+                used = {"provider": written[1].provider, "model": written[1].model}
         run = AgentRun.objects.create(
             run_date=today,
             source=source,
-            llm_provider=_text(llm.get("provider") or "template", 20),
-            llm_model=_text(llm.get("model"), 80),
+            llm_provider=_text(used.get("provider") or "template", 20),
+            llm_model=_text(used.get("model"), 80),
             report_en=_text(report.get("en"), 2000),
             report_ar=_text(report.get("ar"), 2000),
             facts=payload.get("facts") or {},

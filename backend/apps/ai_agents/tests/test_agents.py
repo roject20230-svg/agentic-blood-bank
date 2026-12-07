@@ -203,3 +203,22 @@ def test_github_actions_runner_loads_the_llm_client_without_django():
 
     module = run.load_llm()
     assert callable(module.complete_json) and module.provider_order()
+
+
+def test_api_writes_the_briefing_when_the_agents_had_no_llm(monkeypatch):
+    from apps.ai_agents import llm
+
+    answer = llm.LlmAnswer('{"en": "Brief by Gemini", "ar": "ملخص"}', "gemini", "flash")
+    monkeypatch.setattr(llm, "complete", lambda *a, **k: answer)
+    payload = {"llm": {"provider": "template"}, "report": {"en": "t", "ar": "t"}, "facts": {"x": 1}, "decisions": []}
+    run = AgentRunService().record(payload)
+    assert run.llm_provider == "gemini" and run.report_en == "Brief by Gemini"
+
+
+def test_template_briefing_is_kept_when_the_api_has_no_llm(monkeypatch):
+    from apps.ai_agents import llm
+
+    monkeypatch.setattr(llm, "complete", lambda *a, **k: None)
+    payload = {"llm": {"provider": "template"}, "report": {"en": "t", "ar": "ت"}, "facts": {"x": 1}, "decisions": []}
+    run = AgentRunService().record(payload)
+    assert run.llm_provider == "template" and run.report_ar == "ت"
