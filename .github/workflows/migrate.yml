@@ -31,3 +31,19 @@ jobs:
         run: |
           curl -fsS --retry 3 --retry-delay 20 -X POST "${{ vars.API_URL }}/jobs/migrate/" \
             -H "X-Jobs-Token: ${{ secrets.JOBS_TOKEN }}"
+      # A deploy can add agent features: run the daily AI agents once right away, so their screen
+      # (S-57) has today's decisions without waiting for the 06:00 run. Drafts only, as always.
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run the AI agents once
+        env:
+          API_URL: ${{ vars.API_URL }}
+          JOBS_TOKEN: ${{ secrets.JOBS_TOKEN }}
+          LLM_PROVIDER: groq
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          pip install --quiet "langgraph>=0.2,<2"
+          python -m ai.agents.run
