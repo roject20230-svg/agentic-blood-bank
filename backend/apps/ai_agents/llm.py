@@ -63,11 +63,14 @@ def _groq(system: str, user: str, json_mode: bool) -> LlmAnswer | None:
     return LlmAnswer(data["choices"][0]["message"]["content"], "groq", model)
 
 
+#: Free-tier Gemini models, newest first: a retired model answers 404 and the next one is tried.
+GEMINI_MODELS = ("gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash-lite")
+
+
 def _gemini(system: str, user: str, json_mode: bool) -> LlmAnswer | None:
     key = os.environ.get("GEMINI_API_KEY", "")
     if not key:
         return None
-    model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash-lite")
     body: dict = {
         "systemInstruction": {"parts": [{"text": system}]},
         "contents": [{"role": "user", "parts": [{"text": user}]}],
@@ -75,9 +78,17 @@ def _gemini(system: str, user: str, json_mode: bool) -> LlmAnswer | None:
     }
     if json_mode:
         body["generationConfig"]["responseMimeType"] = "application/json"
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-    data = _post(url, body, {"x-goog-api-key": key})
-    return LlmAnswer(data["candidates"][0]["content"]["parts"][0]["text"], "gemini", model)
+    chosen = os.environ.get("GEMINI_MODEL", "")
+    for model in ([chosen] if chosen else []) + [m for m in GEMINI_MODELS if m != chosen]:
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+        try:
+            data = _post(url, body, {"x-goog-api-key": key})
+        except urllib.error.HTTPError as error:
+            if error.code == 404:  # model retired or renamed: try the next one
+                continue
+            raise
+        return LlmAnswer(data["candidates"][0]["content"]["parts"][0]["text"], "gemini", model)
+    return None
 
 
 def _ollama(system: str, user: str, json_mode: bool) -> LlmAnswer | None:
