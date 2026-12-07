@@ -31,5 +31,6 @@ class Command(BaseCommand):
         context = build_context(timezone.localdate())
         payload = graph.run_cycle(context, None if options["no_llm"] else llm.complete_json)
         run = AgentRunService().record(payload, source=AgentRun.Source.LOCAL)
-        self.stdout.write(self.style.SUCCESS(f"Agent run {run.pk}: {run.decisions.count()} decisions ({run.llm_provider})."))
+        summary = f"Agent run {run.pk}: {run.decisions.count()} decisions ({run.llm_provider})."
+        self.stdout.write(self.style.SUCCESS(summary))
         self.stdout.write(run.report_en)

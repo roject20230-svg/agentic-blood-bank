@@ -48,7 +48,8 @@ def assess(group: dict[str, Any], today: date) -> dict[str, Any]:
         level = "ok"
     # Safety floors from the fixed thresholds: rare groups are slow to collect, so a group below
     # its critical threshold is never "ok", even when it is rarely used.
-    if group.get("status") == "critical" and level in ("ok", "medium"):
+    below_minimum = group.get("status") == "critical" and level in ("ok", "medium")
+    if below_minimum:
         level = "high"
     elif group.get("status") == "low" and level == "ok":
         level = "medium"
@@ -68,6 +69,8 @@ def assess(group: dict[str, Any], today: date) -> dict[str, Any]:
         "shortage_on": shortage_on,
         "expiring_7_days": int(group.get("expiring_7_days") or 0),
         "expiring_surplus": surplus if surplus >= WASTE_MIN_UNITS else 0,
+        "below_minimum": below_minimum,
+        "critical_below": group.get("critical_below"),
     }
 
 

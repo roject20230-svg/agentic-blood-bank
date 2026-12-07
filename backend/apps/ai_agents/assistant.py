@@ -59,7 +59,8 @@ STOCK_WORDS = {
 }  # fmt: skip
 PLACE_WORDS = {
     "where", "place", "places", "near", "nearest", "van", "vans", "centre", "center", "location", "open", "today",
-    "فين", "اين", "مكان", "اماكن", "عربيه", "عربه", "العربيه", "مركز", "المركز", "قريب", "اقرب", "مواعيد", "النهارده", "اليوم",
+    "فين", "اين", "مكان", "اماكن", "عربيه", "عربه", "العربيه", "مركز", "المركز", "قريب", "اقرب", "مواعيد",
+    "النهارده", "اليوم",
 }  # fmt: skip
 GROUP_RE = re.compile(r"\b(ab|a|b|o)\s*(\+|-|−|positive|negative|pos|neg)", re.IGNORECASE)
 AR_GROUP_RE = re.compile(r"\b(ab|a|b|o)\s*(موجب|سالب)", re.IGNORECASE)

@@ -36,6 +36,10 @@ def reason(row: dict[str, Any]) -> dict[str, str]:
     if row["shortage_on"]:
         en += f" Shortage expected from {row['shortage_on']}."
         ar += f" النقص متوقع بدءًا من {_ar(row['shortage_on'])}."
+    if row.get("below_minimum"):
+        minimum = row.get("critical_below")
+        en += f" Below its minimum stock level ({minimum} units): rare groups take long to collect."
+        ar += f" المخزون أقل من الحد الأدنى ({_ar(minimum)} وحدة)، والفصائل النادرة يصعب جمعها سريعًا."
     return {"en": en, "ar": ar}
 
 
