@@ -195,3 +195,11 @@ def test_run_agents_command_end_to_end(make_blood_unit, make_donor):
     decision = run.decisions.get(blood_group="A+", agent="donor_outreach")
     assert decision.action == AgentDecision.Action.PROPOSE_OUTREACH
     assert decision.campaign.status == "draft"
+
+
+@needs_ai
+def test_github_actions_runner_loads_the_llm_client_without_django():
+    from ai.agents import run
+
+    module = run.load_llm()
+    assert callable(module.complete_json) and module.provider_order()

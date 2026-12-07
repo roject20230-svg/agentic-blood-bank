@@ -6,7 +6,7 @@ name: Migrate database
 on:
   push:
     branches: [main]
-    paths: ["backend/apps/*/migrations/**"]
+    paths: ["backend/apps/*/migrations/**", "ai/agents/**"]
   workflow_dispatch:          # run it by hand from the Actions tab
 
 permissions:

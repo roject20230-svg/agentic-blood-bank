@@ -13,6 +13,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import os
+import sys
 import urllib.request
 from pathlib import Path
 
@@ -25,6 +26,7 @@ def load_llm():
     """The backend's llm.py (one LLM client for the whole project), loaded without Django."""
     spec = importlib.util.spec_from_file_location("bloodbank_llm", LLM_FILE)
     module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module  # dataclasses look the module up while the file runs
     spec.loader.exec_module(module)  # type: ignore[union-attr]
     return module
 
