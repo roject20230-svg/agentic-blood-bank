@@ -55,12 +55,15 @@ SECTION_LINKS: dict[int, list[str]] = {
 
 STOCK_WORDS = {
     "stock", "shortage", "needed", "need", "needs", "low", "inventory", "available", "supply",
-    "مخزون", "المخزون", "نقص", "ناقص", "ناقصه", "محتاج", "محتاجين", "تحتاجون", "متوفر", "متاح", "احتياج",
+    "مخزون", "نقص", "ناقص", "ناقصه", "محتاج", "محتاجين", "تحتاجون", "متوفر", "متاح", "احتياج", "مطلوب", "مطلوبه",
 }  # fmt: skip
 PLACE_WORDS = {
-    "where", "place", "places", "near", "nearest", "van", "vans", "centre", "center", "location", "open", "today",
-    "فين", "اين", "مكان", "اماكن", "عربيه", "عربه", "العربيه", "مركز", "المركز", "قريب", "اقرب", "مواعيد",
-    "النهارده", "اليوم",
+    "where", "place", "places", "near", "nearest", "centre", "center", "location", "open", "today",
+    "فين", "اين", "مكان", "اماكن", "مركز", "قريب", "اقرب", "مواعيد", "النهارده", "اليوم",
+}  # fmt: skip
+COMPAT_WORDS = {
+    "give", "receive", "compatible", "compatibility", "universal", "transfuse",
+    "يعطي", "يدي", "يستقبل", "ياخد", "ياخذ", "توافق", "متوافق", "يناسب",
 }  # fmt: skip
 GROUP_RE = re.compile(r"\b(ab|a|b|o)\s*(\+|-|−|positive|negative|pos|neg)", re.IGNORECASE)
 AR_GROUP_RE = re.compile(r"\b(ab|a|b|o)\s*(موجب|سالب)", re.IGNORECASE)
@@ -129,7 +132,7 @@ def _idf(lang: str) -> dict[str, float]:
     return {w: math.log((len(secs) + 1) / (n + 0.5)) for w, n in df.items()}
 
 
-def retrieve(question: str) -> list[int]:
+def retrieve(question: str, min_score: float = 0.0) -> list[int]:
     """Indexes of the best matching sections (both languages scored together, best first)."""
     all_words = set(normalize(question))
     words = all_words - STOPWORDS
@@ -142,7 +145,8 @@ def retrieve(question: str) -> list[int]:
     best = max(scores.values(), default=0.0)
     if best < MIN_SCORE and all_words & DONATE_WORDS:
         return [0]  # "can I donate…?" with no other clue: the eligibility answer
-    ranked = sorted(((s, i) for i, s in scores.items() if s >= MIN_SCORE and s >= best / 2), reverse=True)
+    floor = max(MIN_SCORE, min_score, best / 2)
+    ranked = sorted(((s, i) for i, s in scores.items() if s >= floor), reverse=True)
     return [i for _, i in ranked][:MAX_SECTIONS]
 
 
@@ -157,6 +161,13 @@ def _group(question: str) -> str | None:
     return None
 
 
+def wants_stock(question: str) -> bool:
+    """A question about which groups are needed now (or a bare blood group)."""
+    words = set(normalize(question))
+    bare_group = _group(question) and not words & (PLACE_WORDS | COMPAT_WORDS)
+    return bool(words & STOCK_WORDS or bare_group)
+
+
 def live_data(question: str, lang: str) -> tuple[list[str], list[str]]:
     """(facts, route keys) from the public tools the question asks for."""
     from apps.core.compatibility import red_cell_table
@@ -167,7 +178,7 @@ def live_data(question: str, lang: str) -> tuple[list[str], list[str]]:
     facts: list[str] = []
     links: list[str] = []
     group = _group(question)
-    if words & STOCK_WORDS or (group and not words & PLACE_WORDS):
+    if wants_stock(question):
         needs = blood_needs()
         if lang == "ar":
             names = {"critical": "حرج", "low": "منخفض"}
@@ -217,9 +228,11 @@ def fallback_text(lang: str) -> str:
 
 def answer(question: str, lang: str) -> dict[str, object]:
     """POST /api/assistant/ — {"answer", "sources", "links", "provider"}."""
-    found = retrieve(question)
-    texts = [sections(lang)[i] for i in found]
     facts, links = live_data(question, lang)
+    # A stock question ("Is O- needed?") is answered by the live data; only a clearly
+    # matching approved text is added to it.
+    found = retrieve(question, min_score=3 * MIN_SCORE if wants_stock(question) else 0.0)
+    texts = [sections(lang)[i] for i in found]
     for i in found:
         links.extend(SECTION_LINKS.get(i, []))
     links = list(dict.fromkeys(links))[:3]
