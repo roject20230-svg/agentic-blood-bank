@@ -162,6 +162,8 @@ REST_FRAMEWORK = {
         "token_refresh": "60/min",
         # Public forms that create rows (donor sign-up, van reports, urgent requests): anti-spam.
         "public_forms": "30/hour",
+        # Website chatbot (FR-61): each question may call a free-tier LLM, so keep it modest.
+        "assistant": "30/hour",
     },
     # One error shape for the whole API: {"error": {"code", "message", "details"}}.
     "EXCEPTION_HANDLER": "apps.core.exceptions.api_exception_handler",

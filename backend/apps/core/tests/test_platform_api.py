@@ -40,3 +40,12 @@ def test_daily_jobs_are_locked_when_no_token_is_configured(api_client, settings)
 
 def test_api_docs_schema_is_generated(api_client):
     assert api_client.get(reverse("schema")).status_code == 200
+
+
+def test_migrate_endpoint_needs_the_token_and_is_safe_to_repeat(api_client):
+    url = reverse("jobs-migrate")
+    assert api_client.post(url, HTTP_X_JOBS_TOKEN="wrong").status_code == 403
+    res = api_client.post(url, HTTP_X_JOBS_TOKEN="test-token")
+    assert res.status_code == 200
+    assert res.json()["status"] == "done"
+    assert any("No migrations to apply" in line for line in res.json()["output"])

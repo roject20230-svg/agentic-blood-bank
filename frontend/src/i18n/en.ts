@@ -4,6 +4,7 @@
  * keeps each file short; this file only assembles them.
  */
 import { admin } from "./en/admin";
+import { agents } from "./en/agents";
 import { auth } from "./en/auth";
 import { common } from "./en/common";
 import { dashboard } from "./en/dashboard";
@@ -36,5 +37,6 @@ export const en = {
   donorPortal,
   lab,
   admin,
+  agents,
   styleGuide,
 } as const;

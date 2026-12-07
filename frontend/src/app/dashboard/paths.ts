@@ -25,6 +25,7 @@ export const STAFF_PATHS = {
   urgent: "dashboard/staff/urgent",
   mobile: "dashboard/staff/mobile-units",
   outreach: "dashboard/staff/outreach",
+  agents: "dashboard/staff/agents",
 } as const;
 
 /** Hospital requester screens S-20 … S-23. */

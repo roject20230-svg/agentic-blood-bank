@@ -1,0 +1,49 @@
+# Apply new database migrations on the hosted database (Neon) after Vercel deploys main.
+# Nobody needs the production DATABASE_URL on a laptop: the API runs `migrate` itself
+# when called with the jobs token (POST /api/jobs/migrate/, apps/core/views.py).
+name: Migrate database
+
+on:
+  push:
+    branches: [main]
+    paths: ["backend/apps/*/migrations/**"]
+  workflow_dispatch:          # run it by hand from the Actions tab
+
+permissions:
+  contents: read
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    if: ${{ vars.API_URL != '' }}
+    steps:
+      - name: Wait for the new API version to be live
+        if: ${{ github.event_name == 'push' }}
+        run: |
+          # Vercel builds main in about 1-3 minutes; wait until the new endpoint answers (not 404).
+          for i in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" -X POST "${{ vars.API_URL }}/jobs/migrate/")
+            if [ "$code" != "404" ]; then echo "API is live ($code)"; exit 0; fi
+            sleep 20
+          done
+          echo "The new API version did not appear in 10 minutes"; exit 1
+      - name: Migrate
+        run: |
+          curl -fsS --retry 3 --retry-delay 20 -X POST "${{ vars.API_URL }}/jobs/migrate/" \
+            -H "X-Jobs-Token: ${{ secrets.JOBS_TOKEN }}"
+      # A deploy can add agent features: run the daily AI agents once right away, so their screen
+      # (S-57) has today's decisions without waiting for the 06:00 run. Drafts only, as always.
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run the AI agents once
+        env:
+          API_URL: ${{ vars.API_URL }}
+          JOBS_TOKEN: ${{ secrets.JOBS_TOKEN }}
+          LLM_PROVIDER: groq
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          pip install --quiet "langgraph>=0.2,<2"
+          python -m ai.agents.run
