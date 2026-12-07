@@ -78,7 +78,9 @@ export default defineConfig({
   resolve: {
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },
-  server: { port: 5173 },
+  // `/api` is forwarded to the local Django server, so the site can also use
+  // VITE_API_URL=http://localhost:5173/api (same origin: no CORS, works in strict browsers).
+  server: { port: 5173, proxy: { "/api": "http://localhost:8000" } },
   test: {
     environment: "node",
     include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
