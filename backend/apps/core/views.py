@@ -58,6 +58,31 @@ class RunDailyJobsView(APIView):
         return Response({"status": "done", "report": run_daily()})
 
 
+class MigrateView(APIView):
+    """POST /api/jobs/migrate/ — apply new database migrations on the hosted database.
+
+    Called by GitHub Actions after a deploy (.github/workflows/migrate.yml) with `X-Jobs-Token`,
+    so nobody needs the production DATABASE_URL on a laptop. Safe to call again: Django only
+    applies migrations that are not applied yet.
+    """
+
+    permission_classes = [HasJobsToken]
+    authentication_classes: list[type] = []
+    throttle_classes: list[type] = []
+
+    @extend_schema(request=None, responses={200: OpenApiTypes.OBJECT}, tags=["platform"])
+    def post(self, request: Request) -> Response:
+        """Run `manage.py migrate` and return its output."""
+        from io import StringIO
+
+        from django.core.management import call_command
+
+        output = StringIO()
+        call_command("migrate", interactive=False, stdout=output, verbosity=1)
+        lines = [line for line in output.getvalue().splitlines() if line.strip()]
+        return Response({"status": "done", "output": lines[-30:]})
+
+
 class PublicStatsView(APIView):
     """GET /api/stats/public/ — anonymous counts for the home page stats band."""
 

@@ -71,6 +71,12 @@ python manage.py seed --demo-users --passwords-file <private json file>   # synt
 ```
 Demo logins (`donor`, `staff`, `lab`, `hospital`, `admin`) get strong random passwords from that private file. They are never printed or committed.
 
+## New migrations after a deploy
+You do not need the production `DATABASE_URL` for this. When a merge to `main` adds a migration,
+the **Migrate database** workflow (`.github/workflows/migrate.yml`) waits for Vercel's new
+version and calls `POST /api/jobs/migrate/` with the jobs token; the API runs `migrate` itself.
+It can also be started by hand from the Actions tab. Running it again changes nothing.
+
 ## Daily jobs (GitHub Actions)
 Repository **variable** `API_URL=https://agentic-blood-bank-api.vercel.app/api` and **secret** `JOBS_TOKEN` (same value as on Vercel). The workflow runs every day at 06:00 Cairo time and can be started by hand from the Actions tab.
 

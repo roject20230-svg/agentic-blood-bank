@@ -2,11 +2,12 @@
 from django.urls import path
 
 from . import admin_views as admin
-from .views import CompatibilityView, HealthView, PublicStatsView, RunDailyJobsView, StaffTodayView
+from .views import CompatibilityView, HealthView, MigrateView, PublicStatsView, RunDailyJobsView, StaffTodayView
 
 urlpatterns = [
     path("health/", HealthView.as_view(), name="health"),
     path("jobs/run-daily/", RunDailyJobsView.as_view(), name="run-daily-jobs"),
+    path("jobs/migrate/", MigrateView.as_view(), name="jobs-migrate"),
     path("jobs/demand-history/", admin.DemandHistoryView.as_view(), name="jobs-demand-history"),
     path("jobs/forecasts/", admin.ForecastUploadView.as_view(), name="jobs-forecasts"),
     path("stats/public/", PublicStatsView.as_view(), name="public-stats"),
