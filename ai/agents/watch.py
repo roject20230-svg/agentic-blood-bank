@@ -70,6 +70,7 @@ def assess(group: dict[str, Any], today: date) -> dict[str, Any]:
         "expiring_7_days": int(group.get("expiring_7_days") or 0),
         "expiring_surplus": surplus if surplus >= WASTE_MIN_UNITS else 0,
         "below_minimum": below_minimum,
+        "urgent_open": int(group.get("urgent_requests_open") or 0),
         "critical_below": group.get("critical_below"),
     }
 

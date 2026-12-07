@@ -36,6 +36,9 @@ def reason(row: dict[str, Any]) -> dict[str, str]:
     if row["shortage_on"]:
         en += f" Shortage expected from {row['shortage_on']}."
         ar += f" النقص متوقع بدءًا من {_ar(row['shortage_on'])}."
+    if row.get("urgent_open"):
+        en += f" {row['urgent_open']} urgent request(s) for this group are open."
+        ar += f" توجد طلبات عاجلة مفتوحة لهذه الفصيلة ({_ar(row['urgent_open'])})."
     if row.get("below_minimum"):
         minimum = row.get("critical_below")
         en += f" Below its minimum stock level ({minimum} units): rare groups take long to collect."
@@ -63,8 +66,10 @@ def plan(assessments: list[dict[str, Any]], context: dict[str, Any]) -> list[dic
                         "level": row["level"],
                         "blood_group": row["blood_group"],
                         "reason": {
-                            "en": f"{why['en']} Donors were contacted {last} day(s) ago, so no new campaign yet.",
-                            "ar": f"{why['ar']} تم التواصل مع المتبرعين منذ {_ar(last)} يوم، لذلك لا حملة جديدة الآن.",
+                            "en": f"{why['en']} Donors were contacted "
+                            f"{'today' if last == 0 else f'{last} day(s) ago'}, so no new campaign yet.",
+                            "ar": f"{why['ar']} تم التواصل مع المتبرعين "
+                            f"{'اليوم' if last == 0 else f'منذ {_ar(last)} يوم'}، لذلك لا حملة جديدة الآن.",
                         },
                         "data": data,
                     }
