@@ -38,7 +38,8 @@ export function AssistantWidget() {
   }, [open]);
 
   useEffect(() => {
-    listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
+    const list = listRef.current;
+    if (list) list.scrollTop = list.scrollHeight;
   }, [messages, busy]);
 
   // A new language starts a new conversation (answers are written in one language).
