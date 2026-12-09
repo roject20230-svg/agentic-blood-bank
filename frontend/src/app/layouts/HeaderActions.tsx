@@ -63,7 +63,8 @@ export function HeaderActions({ stacked = false }: HeaderActionsProps) {
         <ButtonLink to={to("login")} variant="ghost" size="sm">
           {t.nav.login}
         </ButtonLink>
-        <Link to={to("staffLogin")} className="mt-0.5 text-xs font-semibold text-muted underline-offset-2 hover:text-brand hover:underline">
+        {/* min-h-6: a 24px tap target (WCAG 2.5.8) even for this small text link. */}
+        <Link to={to("staffLogin")} className="inline-flex min-h-6 items-center px-1 text-xs font-semibold text-muted underline-offset-2 hover:text-brand hover:underline">
           {t.nav.staffLogin}
         </Link>
       </span>
