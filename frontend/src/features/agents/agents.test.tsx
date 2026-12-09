@@ -1,8 +1,7 @@
 // @vitest-environment jsdom
-/** Screen tests: AI agents decision log (S-57) and the website assistant (FR-61). */
-import { cleanup, fireEvent, screen } from "@testing-library/react";
+/** Screen tests: AI agents decision log (S-57). */
+import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { AssistantWidget } from "@/features/assistant";
 import { mockApi, renderPage } from "@/test/render";
 import { AgentsPage } from "./components/AgentsPage";
 import type { AgentRun } from "./types";
@@ -50,21 +49,4 @@ describe("S-57 AI agents", () => {
   });
 });
 
-describe("FR-61 Website assistant", () => {
-  it("asks a suggested question and shows the answer with a page link", async () => {
-    const api = mockApi({
-      "POST /assistant/": () => ({
-        answer: "Wait 90 days between donations.",
-        sources: [],
-        links: [{ route: "eligibility" }],
-        provider: "template",
-      }),
-    });
-    renderPage(<AssistantWidget />, { path: "/en" });
-    fireEvent.click(screen.getByRole("button", { name: /Ask our assistant/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Who can donate?" }));
-    expect(await screen.findByText("Wait 90 days between donations.")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Can I donate?" }).getAttribute("href")).toBe("/en/can-i-donate");
-    expect(api.bodies["POST /assistant/"]).toEqual({ question: "Who can donate?", lang: "en" });
-  });
-});
+// The website assistant (FR-61) is tested in src/features/assistant/assistant.test.tsx.

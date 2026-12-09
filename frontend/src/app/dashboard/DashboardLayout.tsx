@@ -3,7 +3,7 @@
  * The whole tree requires a logged-in user; each screen adds its role guard.
  */
 import { AnimatePresence, m } from "motion/react";
-import { Suspense, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Outlet, ScrollRestoration, useLocation } from "react-router-dom";
 import { Skeleton, SkeletonText, usePageEnter } from "@/design-system";
 import { useDialogBehavior } from "@/design-system/Modal/useDialogBehavior";
@@ -14,6 +14,9 @@ import { cn } from "@/lib/cn";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import { navigationFor } from "./navigation";
 import { RequireRole } from "./RequireRole";
+
+/** The assistant is for visitors and donors only: never in staff, hospital, lab or admin dashboards. */
+const AssistantWidget = lazy(() => import("@/features/assistant").then((mod) => ({ default: mod.AssistantWidget })));
 import { Sidebar } from "./Sidebar";
 import { Topbar } from "./Topbar";
 
@@ -94,6 +97,11 @@ function DashboardFrame() {
           </Suspense>
         </main>
       </div>
+      {user?.role === "donor" && (
+        <Suspense fallback={null}>
+          <AssistantWidget />
+        </Suspense>
+      )}
       <ScrollRestoration />
     </div>
   );

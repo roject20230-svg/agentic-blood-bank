@@ -36,3 +36,23 @@ def test_blood_group_questions_offer_the_compatibility_quick_action(api_client):
         reverse("assistant"), {"question": "Who can give blood to A+?", "lang": "en"}, format="json"
     ).json()
     assert {"route": "compatibility"} in body["links"]
+
+
+@pytest.mark.parametrize(
+    "question,title",
+    [
+        ("Can I donate?", "Who can donate blood?"),
+        ("هل يمكنني التبرع؟", "Who can donate blood?"),
+        ("Nearest place to donate", "Where can I donate?"),
+        ("أقرب مكان للتبرع", "Where can I donate?"),
+        ("Who can donate to me?", "Blood groups: who can give to whom?"),
+        ("من يمكنه التبرع لي؟", "Blood groups: who can give to whom?"),
+        ("How often can I donate?", "How often can I donate?"),
+        ("كم مرة أتبرع؟", "How often can I donate?"),
+    ],
+)
+def test_the_suggested_questions_find_their_answer(question, title):
+    """The four chips of the assistant panel (EN + AR) reach the right approved text."""
+    from apps.ai_agents.assistant import retrieve, sections
+
+    assert sections("en")[retrieve(question)[0]].title == title
