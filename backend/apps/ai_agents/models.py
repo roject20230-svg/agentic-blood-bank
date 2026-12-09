@@ -131,3 +131,21 @@ class AgentDecision(models.Model):
 
     def __str__(self) -> str:
         return f"{self.agent}: {self.action} {self.blood_group}"
+
+
+class AssistantFeedback(models.Model):
+    """ "Was this helpful?" on an assistant answer (FR-61). Anonymous on purpose: no question,
+    no answer text, no user, no IP: only the vote and what kind of answer it was."""
+
+    helpful = models.BooleanField()
+    lang = models.CharField(max_length=2)
+    #: Who wrote the answer: an LLM provider, "template" (approved text) or "policy" (refusal).
+    provider = models.CharField(max_length=20, blank=True)
+    refused = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self) -> str:
+        return f"{'👍' if self.helpful else '👎'} {self.lang} {self.provider}"

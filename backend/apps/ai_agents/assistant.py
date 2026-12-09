@@ -117,7 +117,7 @@ EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")
 
 
 def guard(question: str) -> str | None:
-    """"personal" when the question contains personal data, "records" when it asks for cases,
+    """ "personal" when the question contains personal data, "records" when it asks for cases,
     requests, donors' or patients' data; None when the assistant may answer."""
     if PHONE_OR_ID.search(question) or EMAIL.search(question):
         return "personal"
@@ -288,6 +288,7 @@ def live_data(question: str, lang: str) -> tuple[list[str], list[str]]:
             facts.append(f"{row.name[lang]} — {row.address[lang]} — {when} {row.opens}–{row.closes}")
         links.append("whereToDonate")
     if group:
+        links.append("compatibility")  # the "who can give to whom" table on the home page
         table = red_cell_table()
         if lang == "ar":
             facts.append(

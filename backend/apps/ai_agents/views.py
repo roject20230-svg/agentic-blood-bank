@@ -4,6 +4,7 @@
 * POST /api/jobs/agent-run/      (X-Jobs-Token) the agents' decisions; drafts only (FR-34, FR-60).
 * GET  /api/agents/runs/         (staff, admin)  the decision log and daily briefing (S-57).
 * POST /api/assistant/           (public)        the website chatbot (FR-61).
+* POST /api/assistant/feedback/  (public)        anonymous "was this helpful?" vote.
 """
 
 from __future__ import annotations
@@ -19,10 +20,12 @@ from apps.accounts.permissions import HasJobsToken, IsPublic, IsStaff
 
 from .agents import AgentRunService, build_context, latest_runs
 from .assistant import answer
+from .models import AssistantFeedback
 from .serializers import (
     AgentRunSerializer,
     AgentRunUploadSerializer,
     AssistantAnswerSerializer,
+    AssistantFeedbackSerializer,
     AssistantQuestionSerializer,
 )
 
@@ -71,3 +74,19 @@ class AssistantView(APIView):
         form = AssistantQuestionSerializer(data=request.data)
         form.is_valid(raise_exception=True)
         return Response(answer(form.validated_data["question"], form.validated_data["lang"]))
+
+
+class AssistantFeedbackView(APIView):
+    """Anonymous 👍/👎 on an answer (rate-limited like the assistant itself)."""
+
+    permission_classes = [IsPublic]
+    authentication_classes: list[type] = []
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "assistant"
+
+    @extend_schema(request=AssistantFeedbackSerializer, responses={201: None}, tags=["agents"])
+    def post(self, request: Request) -> Response:
+        form = AssistantFeedbackSerializer(data=request.data)
+        form.is_valid(raise_exception=True)
+        AssistantFeedback.objects.create(**form.validated_data)
+        return Response(status=201)

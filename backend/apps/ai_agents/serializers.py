@@ -46,6 +46,15 @@ class AssistantQuestionSerializer(serializers.Serializer):
     lang = serializers.ChoiceField(choices=["en", "ar"], default="en")
 
 
+class AssistantFeedbackSerializer(serializers.Serializer):
+    """Anonymous vote on one answer: nothing that could identify the visitor or the question."""
+
+    helpful = serializers.BooleanField()
+    lang = serializers.ChoiceField(choices=["en", "ar"])
+    provider = serializers.CharField(max_length=20, allow_blank=True, default="")
+    refused = serializers.BooleanField(default=False)
+
+
 class AssistantAnswerSerializer(serializers.Serializer):
     answer = serializers.CharField()
     sources = serializers.ListField(child=serializers.CharField())
