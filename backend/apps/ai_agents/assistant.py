@@ -45,7 +45,7 @@ STOPWORDS = {
     "can", "do", "you", "the", "is", "to", "my", "if", "what", "how", "who", "me", "it", "on", "for", "of", "in",
     "and", "am", "are", "an", "be", "does", "your", "with", "at", "or", "this", "that", "blood", "donate", "im",
     "انا", "هل", "في", "من", "علي", "ممكن", "عايز", "عاوز", "كل", "دم", "تبرع", "اتبرع", "ايه", "اي", "او", "لو",
-    "عن", "الي", "ما", "ماذا", "يا", "مع", "ده", "دي", "هو", "هي",
+    "عن", "الي", "ما", "ماذا", "يا", "مع", "ده", "دي", "هو", "هي", "يمكنني", "يمكنه", "يمكن", "اقدر",
 }  # fmt: skip
 
 #: Website pages to suggest with an answer (section index → route keys of frontend/src/app/paths.ts).
@@ -55,6 +55,7 @@ SECTION_LINKS: dict[int, list[str]] = {
     4: ["whereToDonate"],
     5: ["verifyVan"],
     6: ["urgentRequest"],
+    7: ["compatibility"],
     9: ["donorSignup"],
     10: ["privacy"],
 }
@@ -117,7 +118,7 @@ EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")
 
 
 def guard(question: str) -> str | None:
-    """"personal" when the question contains personal data, "records" when it asks for cases,
+    """ "personal" when the question contains personal data, "records" when it asks for cases,
     requests, donors' or patients' data; None when the assistant may answer."""
     if PHONE_OR_ID.search(question) or EMAIL.search(question):
         return "personal"
@@ -220,8 +221,15 @@ def _idf(lang: str) -> dict[str, float]:
     return {w: math.log((len(secs) + 1) / (n + 0.5)) for w, n in df.items()}
 
 
+#: "Who can donate TO ME?" asks about compatibility, not about who may donate.
+TO_ME = re.compile(r"\b(donate|give)\b.*\bto me\b|(التبرع|يتبرع|يعطي|يدي)\s+(لي|ليا)\b", re.IGNORECASE)
+COMPATIBILITY_SECTION = 7
+
+
 def retrieve(question: str, min_score: float = 0.0) -> list[int]:
     """Indexes of the best matching sections (both languages scored together, best first)."""
+    if TO_ME.search(question):
+        return [COMPATIBILITY_SECTION]
     all_words = set(normalize(question))
     words = all_words - STOPWORDS
     scores: dict[int, float] = {}
@@ -288,6 +296,7 @@ def live_data(question: str, lang: str) -> tuple[list[str], list[str]]:
             facts.append(f"{row.name[lang]} — {row.address[lang]} — {when} {row.opens}–{row.closes}")
         links.append("whereToDonate")
     if group:
+        links.append("compatibility")  # the "who can give to whom" table on the home page
         table = red_cell_table()
         if lang == "ar":
             facts.append(

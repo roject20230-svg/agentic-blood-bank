@@ -1,4 +1,5 @@
 """URL routes of the AI agents app, mounted under /api/."""
+
 from django.urls import path
 
 from . import views
@@ -8,4 +9,5 @@ urlpatterns = [
     path("jobs/agent-run/", views.AgentRunUploadView.as_view(), name="jobs-agent-run"),
     path("agents/runs/", views.AgentRunListView.as_view(), name="agent-runs"),
     path("assistant/", views.AssistantView.as_view(), name="assistant"),
+    path("assistant/feedback/", views.AssistantFeedbackView.as_view(), name="assistant-feedback"),
 ]

@@ -41,7 +41,8 @@ export function BackToTop() {
       tabIndex={visible ? 0 : -1}
       aria-hidden={!visible}
       className={cn(
-        "fixed end-5 bottom-5 z-40 flex size-12 items-center justify-center rounded-full bg-brand text-surface shadow-raised",
+        // Bottom-start: the assistant's pill owns the bottom-end corner, so neither covers the other.
+        "fixed start-5 bottom-5 z-40 flex size-12 items-center justify-center rounded-full bg-brand text-surface shadow-raised",
         "transition-[opacity,transform,background-color] duration-200 ease-out hover:bg-brand-deep",
         visible ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-4 opacity-0",
       )}
