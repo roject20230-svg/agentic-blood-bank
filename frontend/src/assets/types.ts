@@ -12,6 +12,7 @@ export interface ImageSource {
 export interface ResponsiveImage {
   width: number;
   height: number;
+  avif: readonly ImageSource[];
   webp: readonly ImageSource[];
   png: readonly ImageSource[];
 }

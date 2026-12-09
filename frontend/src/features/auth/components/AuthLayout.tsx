@@ -5,7 +5,7 @@
  */
 import type { ReactNode } from "react";
 import { images } from "@/assets/images";
-import { Card, FloatingDecor, Picture, Section } from "@/design-system";
+import { Card, FloatingDecor, Picture, Section, sizesForHeight } from "@/design-system";
 import { useI18n } from "@/i18n";
 
 interface AuthLayoutProps {
@@ -40,7 +40,7 @@ export function AuthLayout({ title, lead, children }: AuthLayoutProps) {
       <div className="relative hidden flex-col items-center gap-6 text-center lg:flex" aria-hidden="true">
         <div className="relative flex size-80 items-center justify-center">
           <div className="absolute inset-0 rounded-full bg-glow" />
-          <Picture image={images.logoMark3d} alt="" sizes="160px" className="relative h-60 w-auto drop-shadow-xl" />
+          <Picture image={images.logoMark3d} alt="" sizes={sizesForHeight(images.logoMark3d, 240)} className="relative h-60 w-auto drop-shadow-xl" />
         </div>
         <p className="max-w-sm text-h4 font-semibold text-brand-deep">{t.meta.tagline}</p>
       </div>

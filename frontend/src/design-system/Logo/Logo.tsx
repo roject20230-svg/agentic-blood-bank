@@ -9,7 +9,7 @@
 import { images, vectors } from "@/assets/images";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/cn";
-import { Picture } from "../Picture";
+import { Picture, sizesForHeight } from "../Picture";
 
 export type LogoVariant = "3d" | "icon" | "reverse";
 
@@ -37,7 +37,7 @@ export function Logo({ variant = "3d", size = 44, withWordmark = true, inverted 
       <Picture
         image={images.logoMark3d}
         alt={alt}
-        sizes={`${Math.round((size * images.logoMark3d.width) / images.logoMark3d.height)}px`}
+        sizes={sizesForHeight(images.logoMark3d, size)}
         priority
         className="w-auto"
         wrapperClassName="flex shrink-0"

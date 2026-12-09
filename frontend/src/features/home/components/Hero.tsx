@@ -81,10 +81,12 @@ export function Hero() {
       className="flex items-center pt-12 pb-16 md:pt-22 md:pb-26 lg:min-h-[700px]"
       containerClassName="grid items-center gap-12 lg:grid-cols-2"
       decor={
+        // Two-column layouts only: in one column the cells would sit on the headline.
         <FloatingDecor
+          visibleFrom="lg"
           items={[
             { image: "bloodCell", size: 44, top: "9%", start: "44%", duration: 11, opacity: 0.55 },
-            { image: "bloodCell", size: 28, top: "80%", start: "5%", duration: 13, delay: 2, opacity: 0.35, blur: true },
+            { image: "bloodCell", size: 28, top: "80%", start: "5%", duration: 13, delay: 2, opacity: 0.35 },
             { image: "bloodCell", size: 34, top: "84%", start: "47%", duration: 10, delay: 1, opacity: 0.45 },
           ]}
         />

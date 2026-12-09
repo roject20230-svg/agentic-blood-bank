@@ -2,16 +2,20 @@
  * Image pipeline: turns the raw Figma exports in `assets-source/` into
  * web-ready files in `src/assets/`, plus a typed manifest.
  *
- * Why: Figma exported the PNGs with a solid background (white / light grey)
- * and the SVGs with the grey canvas behind them. This script:
- *   1. removes the PNG background by flood-filling from the image edges
+ * Why: some Figma exports have a solid background (white / light grey) and the
+ * SVGs have the grey canvas behind them. This script:
+ *   1. removes a flat PNG background by flood-filling from the image edges
  *      (so white areas INSIDE the subject, like the logo's drop, are kept),
- *      with a soft alpha ramp so edges are not jagged;
- *   2. trims the empty margin;
- *   3. writes each size as WebP (quality 80) + PNG fallback (never upscaled);
- *   4. strips the canvas rectangles from the SVGs;
- *   5. builds public/favicon.svg and public/apple-touch-icon.png (180×180);
- *   6. writes src/assets/images.ts (imports + width/height for <Picture>).
+ *      with a soft alpha ramp so edges are not jagged; sources that are
+ *      already transparent (the Figma originals) are left untouched;
+ *   2. renders vector sources (the 3D logo mark) at a high density, so they are
+ *      sharp at any size;
+ *   3. trims the empty margin;
+ *   4. writes 1×, 2× and 3× of each image's largest DISPLAYED width (never upscaled)
+ *      as AVIF (60) + WebP (80), both with lossless alpha, + a lossless PNG fallback;
+ *   5. strips the canvas rectangles from the SVGs;
+ *   6. builds public/favicon.svg and public/apple-touch-icon.png (180×180);
+ *   7. writes src/assets/images.ts (imports + width/height for <Picture>).
  *
  * Run: `npm run images` (only needed when assets-source/ changes).
  */
@@ -25,15 +29,25 @@ const SOURCE = path.join(ROOT, "assets-source");
 const OUT = path.join(ROOT, "src", "assets");
 const PUBLIC = path.join(ROOT, "public");
 
-/** Raster assets: key in the manifest, source file, output folder, widths to generate. */
+/**
+ * Raster assets: key in the manifest, source file, output folder, and the largest
+ * widths (CSS px) the image is DISPLAYED at. Each display width is written at 1×, 2×
+ * and 3× (capped at the source size; nothing is upscaled). Measured at 1440 and 390 px:
+ * - logo mark: navbar/footer ~30 px, FinalCta ~86 px, login side panel 161 px wide;
+ * - cell cluster: hero 240 px (phone) / 291 px;
+ * - 3D drop: page header 88 px, urgent band 96 / 112 px wide;
+ * - blood cell: floating decor 28-68 px.
+ */
 const RASTERS = [
   // cropShadow: drop the detached ground shadow under the logo (it turns grey on dark backgrounds).
-  { key: "logoMark3d", src: "brand/logo-mark-3d.png", dir: "brand", widths: [48, 96, 160, 320], cropShadow: true },
-  { key: "cellCluster", src: "hero/cell-cluster.png", dir: "hero", widths: [240, 320] },
-  { key: "bloodDrop3d", src: "hero/blood-drop-3d.png", dir: "hero", widths: [96, 160, 320] },
-  { key: "bloodCell", src: "patterns/blood-cell.png", dir: "patterns", widths: [64, 128, 240, 480] },
-  { key: "floatingCells", src: "patterns/floating-cells.png", dir: "patterns", widths: [160, 320] },
+  { key: "logoMark3d", src: "brand/logo-mark-3d.svg", dir: "brand", display: [30, 86, 161], cropShadow: true },
+  { key: "cellCluster", src: "hero/cell-cluster.png", dir: "hero", display: [240, 291] },
+  { key: "bloodDrop3d", src: "hero/blood-drop-3d.png", dir: "hero", display: [88, 112] },
+  { key: "bloodCell", src: "patterns/blood-cell.png", dir: "patterns", display: [40, 68] },
 ];
+
+/** Vector sources are rendered this tall (px) before trimming: far above any 3× need. */
+const VECTOR_RENDER_HEIGHT = 2400;
 
 const SVGS = [
   { key: "logoIcon", src: "brand/logo-icon.svg", dir: "brand" },
@@ -112,10 +126,34 @@ function heightWithoutDetachedBottom(data, width, height) {
   return y > 0 ? y : height;
 }
 
+/** True when the image border is already transparent (a cut-out original: no background to remove). */
+function alreadyTransparent(data, width, height) {
+  let opaque = 0;
+  const check = (x, y) => (data[(y * width + x) * 4 + 3] > 8 ? (opaque += 1) : 0);
+  for (let x = 0; x < width; x += 1) check(x, 0), check(x, height - 1);
+  for (let y = 0; y < height; y += 1) check(0, y), check(width - 1, y);
+  return opaque === 0;
+}
+
+/**
+ * 1×, 2× and 3× of every display width, capped at the source width (never upscaled),
+ * merged when two are within 25 % of each other, up to 3× the largest box (or the source width).
+ */
+function targetWidths(display, fullWidth) {
+  const top = Math.min(fullWidth, Math.max(...display) * 3); // nothing is shown larger than 3× the biggest box
+  const wanted = display.flatMap((w) => [w, w * 2, w * 3]).map((w) => Math.min(Math.round(w), top));
+  const sorted = [...new Set([...wanted, top])].sort((a, b) => a - b);
+  return sorted.filter((w, i) => i === sorted.length - 1 || sorted[i + 1] > w * 1.25);
+}
+
 /** Process one raster asset; returns its manifest entry. */
-async function processRaster({ key, src, dir, widths, cropShadow = false }) {
-  const { data, info } = await sharp(path.join(SOURCE, src)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-  removeBackground(data, info.width, info.height);
+async function processRaster({ key, src, dir, display, cropShadow = false }) {
+  const file = path.join(SOURCE, src);
+  const input = src.endsWith(".svg")
+    ? sharp(Buffer.from(cleanSvg(await readFile(file, "utf8")))).resize({ height: VECTOR_RENDER_HEIGHT })
+    : sharp(file);
+  const { data, info } = await input.ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  if (!alreadyTransparent(data, info.width, info.height)) removeBackground(data, info.width, info.height);
   if (cropShadow) {
     const keep = heightWithoutDetachedBottom(data, info.width, info.height);
     data.fill(0, keep * info.width * 4);
@@ -130,17 +168,23 @@ async function processRaster({ key, src, dir, widths, cropShadow = false }) {
 
   const base = path.basename(src, path.extname(src));
   const files = [];
-  // Requested widths that fit, plus the full trimmed size (the sharpest version we have).
-  const sizes = [...new Set([...widths.filter((w) => w < fullWidth), fullWidth])];
+  const sizes = targetWidths(display, fullWidth);
   for (const width of sizes) {
-    const resized = sharp(cut.data).resize({ width });
+    const resized = sharp(cut.data).resize({ width, kernel: "lanczos3" });
     const name = `${base}-${width}`;
-    await resized.clone().webp({ quality: 80, alphaQuality: 90 }).toFile(path.join(OUT, dir, `${name}.webp`));
-    await resized.clone().png({ palette: true, quality: 80, compressionLevel: 9 }).toFile(path.join(OUT, dir, `${name}.png`));
+    // AVIF 60 looks like WebP 80 (different scales) and keeps AVIF the smaller file browsers pick first.
+    await resized.clone().avif({ quality: 60, effort: 6 }).toFile(path.join(OUT, dir, `${name}.avif`));
+    await resized.clone().webp({ quality: 80, alphaQuality: 100, effort: 6 }).toFile(path.join(OUT, dir, `${name}.webp`));
+    // Lossless fallback (no palette): smooth anti-aliased edges, only fetched by old browsers.
+    await resized.clone().png({ compressionLevel: 9, adaptiveFiltering: true }).toFile(path.join(OUT, dir, `${name}.png`));
     files.push({ width, name });
   }
-  console.log(`${src}: ${fullWidth}×${fullHeight} -> ${files.map((f) => f.width).join(", ")}`);
-  return { key, dir, files, width: fullWidth, height: fullHeight };
+  const needed = Math.max(...display) * 3;
+  const short = fullWidth < needed ? ` (source is ${fullWidth}px: below 3× of ${Math.max(...display)}px = ${needed}px)` : "";
+  console.log(`${src}: ${fullWidth}×${fullHeight} -> ${files.map((f) => f.width).join(", ")}${short}`);
+  // The manifest's intrinsic size is the largest file written (keeps the aspect ratio exact).
+  const largest = sizes[sizes.length - 1];
+  return { key, dir, files, width: largest, height: Math.round((fullHeight * largest) / fullWidth), needed };
 }
 
 /** Remove Figma's canvas rectangles (the frame fill and the component-sheet backdrop). */
@@ -178,17 +222,17 @@ async function writeManifest(rasters, svgs) {
   const imports = [];
   const entries = [];
   for (const r of rasters) {
-    const sources = { webp: [], png: [] };
+    const sources = { avif: [], webp: [], png: [] };
     for (const f of r.files) {
-      for (const ext of ["webp", "png"]) {
-        const id = `${camel(f.name)}${ext === "webp" ? "Webp" : "Png"}`;
+      for (const ext of ["avif", "webp", "png"]) {
+        const id = `${camel(f.name)}${ext[0].toUpperCase()}${ext.slice(1)}`;
         imports.push(`import ${id} from "./${r.dir}/${f.name}.${ext}";`);
         sources[ext].push(`{ src: ${id}, width: ${f.width} }`);
       }
     }
     entries.push(
       `  ${r.key}: {\n    width: ${r.width},\n    height: ${r.height},\n` +
-        `    webp: [${sources.webp.join(", ")}],\n    png: [${sources.png.join(", ")}],\n  },`,
+        `    avif: [${sources.avif.join(", ")}],\n    webp: [${sources.webp.join(", ")}],\n    png: [${sources.png.join(", ")}],\n  },`,
     );
   }
   for (const s of svgs) imports.push(`import ${s.key}Url from "./${s.dir}/${s.file}";`);
@@ -196,7 +240,7 @@ async function writeManifest(rasters, svgs) {
 
   const code = `/**
  * GENERATED by scripts/optimize-images.mjs (\`npm run images\`). Do not edit by hand.
- * Every raster image with its intrinsic size and WebP/PNG sources by width,
+ * Every raster image with its intrinsic size and AVIF/WebP/PNG sources by width,
  * ready for <Picture>. Vite turns each import into a hashed, cacheable URL.
  */
 import type { ResponsiveImage } from "./types";
