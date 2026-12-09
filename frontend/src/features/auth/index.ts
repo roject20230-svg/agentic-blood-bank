@@ -1,6 +1,6 @@
 /** Auth feature (S-04 Log in, S-05 Forgot password) and the session used by the header. */
 export { ForgotPasswordPage } from "./components/ForgotPasswordPage";
-export { LoginPage } from "./components/LoginPage";
+export { LoginPage, StaffLoginPage } from "./components/LoginPage";
 export { ResetPasswordPage } from "./components/ResetPasswordPage";
 export { useLogout } from "./hooks/useAuth";
 export { useSessionUser } from "./session";

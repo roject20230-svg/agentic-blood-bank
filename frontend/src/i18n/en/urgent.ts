@@ -60,9 +60,7 @@ export const urgent = {
     notFound: "No request matches this code. Check the code and try again.",
     summary: {
       code: "Tracking code",
-      hospital: "Hospital",
-      group: "Blood group",
-      component: "Component",
+      privacy: "For privacy, this page shows progress only. The blood bank team sees the full request.",
       units: "Units ready",
       unitsValue: "{ready} of {total}",
       urgency: "Urgency",

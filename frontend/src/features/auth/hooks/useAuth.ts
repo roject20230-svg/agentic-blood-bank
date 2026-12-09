@@ -4,11 +4,13 @@ import { refreshTokens, tokenStore } from "@/lib/api";
 import { env } from "@/lib/env";
 import { authApi } from "../api";
 import { session } from "../session";
+import type { Portal } from "../types";
 
 /** Log in; on success stores tokens and the profile. */
 export function useLogin() {
   return useMutation({
-    mutationFn: ({ username, password }: { username: string; password: string }) => authApi.login(username, password),
+    mutationFn: ({ username, password, portal }: { username: string; password: string; portal: Portal }) =>
+      authApi.login(username, password, portal),
     onSuccess: ({ access, refresh, user }) => {
       tokenStore.set({ access, refresh });
       session.setUser(user);

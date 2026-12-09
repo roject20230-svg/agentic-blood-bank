@@ -14,6 +14,12 @@ in the visitor's language. It is a small RAG pipeline that costs nothing:
 Safety: no personal data is read or stored; the question is not logged; medical decisions
 are always left to the staff (the answer says so); emergencies point to 123 and the
 urgent-request page, never to a phone number posted online.
+
+Access (FR-02): the assistant is public, so it may answer ONLY from the approved texts and
+the public aggregate tools above. A question that asks for cases, patients, requests,
+donors' records or anyone's personal data is refused BEFORE retrieval or any LLM call
+(`guard`), with a pointer to the staff login; a question that itself contains personal
+data (a phone number, national ID or email) is refused and never sent to the LLM.
 """
 
 from __future__ import annotations
@@ -76,6 +82,88 @@ SYSTEM = (
     "the final decision to donate is always made by the staff on the day. Never ask for personal data. "
     "For an emergency, point to the ambulance (123) and the website's urgent request page. Plain text, no markdown."
 )
+
+
+# --- Guard: no cases, no records, no personal data ---------------------------------------------
+
+#: Things only staff may see. All word sets hold NORMALIZED words (see `normalize`: Arabic "ال"
+#: and other prefixes removed, ة→ه, ى→ي), e.g. "اليوم" → "يوم", "المرضى" → "مرضي".
+RECORD_WORDS = {
+    "patient", "patients", "case", "cases", "record", "records", "file", "files", "requests", "reserved",
+    "مريض", "مرضي", "حالات", "سجل", "سجلات", "ملف", "ملفات", "طلبات", "محجوزه", "محجوز",
+}  # fmt: skip
+#: Asking for data rather than how something works.
+DATA_WORDS = {
+    "list", "show", "give", "names", "name", "details", "data", "information", "info", "who", "which",
+    "phone", "number", "numbers", "address", "id", "national", "contact", "today", "current",
+    "قائمه", "اعرض", "اعطني", "ادني", "اسماء", "اسم", "تفاصيل", "بيانات", "معلومات", "مين", "رقم", "ارقام",
+    "تليفون", "هاتف", "عنوان", "قومي", "نهارده", "يوم", "حاليه",
+}  # fmt: skip
+#: Donors' records: asked for only with a strong data word ("Which donors can give to A+?" is fine).
+DONOR_WORDS = {"donors", "donor", "متبرعين", "متبرعون", "متبرع"}
+STRONG_DATA_WORDS = {
+    "list", "names", "name", "phone", "data", "details", "information", "contact", "address", "numbers",
+    "قائمه", "اسماء", "اسم", "بيانات", "تفاصيل", "معلومات", "تليفون", "هاتف", "عنوان", "ارقام", "رقم",
+}  # fmt: skip
+#: Personal data about someone, whatever the question.
+PERSONAL_PHRASES = (
+    "phone number", "national id", "home address", "رقم تليفون", "رقم التليفون", "رقم الهاتف", "رقم هاتف",
+    "رقم قومي", "الرقم القومي", "عنوان المتبرع", "بيانات المتبرع", "قائمة المتبرعين", "أسماء المتبرعين",
+)  # fmt: skip
+#: "How do I …?" questions are about the process, not about records ("my patient needs O-, what do I do?").
+HOW_WORDS = {"how", "كيف", "ازاي", "ازاى", "اعمل", "افعل"}
+PHONE_OR_ID = re.compile(r"(?:\+?\d[\s-]?){8,}")
+EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")
+
+
+def guard(question: str) -> str | None:
+    """"personal" when the question contains personal data, "records" when it asks for cases,
+    requests, donors' or patients' data; None when the assistant may answer."""
+    if PHONE_OR_ID.search(question) or EMAIL.search(question):
+        return "personal"
+    lowered = question.lower()
+    words = set(normalize(question))
+    if any(phrase in lowered for phrase in PERSONAL_PHRASES):
+        return "records"
+    asks_how = bool(words & HOW_WORDS) and not words & STRONG_DATA_WORDS
+    if words & RECORD_WORDS and words & DATA_WORDS and not asks_how:
+        return "records"
+    if words & DONOR_WORDS and words & STRONG_DATA_WORDS:
+        return "records"
+    return None
+
+
+def refusal(kind: str, lang: str) -> dict[str, object]:
+    """Polite refusal with a pointer to where the information really lives."""
+    texts = {
+        ("records", "ar"): (
+            "لا يمكنني عرض الحالات أو طلبات المستشفيات أو بيانات المرضى أو المتبرعين؛ فهذه متاحة لفريق العمل فقط. "
+            "إذا كنت من بنك الدم أو من وزارة الصحة أو من مستشفى أو مختبر، فاستخدم «دخول فريق العمل». "
+            "ولمتابعة طلب عاجل أرسلته، استخدم صفحة تتبّع الطلب برمز الطلب."
+        ),
+        ("records", "en"): (
+            "I can't show cases, hospital requests, or patients' or donors' data: only the team can see them. "
+            "If you work at the blood bank, the ministry, a hospital or a lab, use the staff login. "
+            "To follow an urgent request you sent, use the tracking page with its code."
+        ),
+        ("personal", "ar"): (
+            "يُرجى عدم كتابة بيانات شخصية مثل رقم الهاتف أو الرقم القومي أو البريد الإلكتروني هنا؛ لم أحفظ رسالتك. "
+            "اسألني عن التبرع وأماكنه وفصائل الدم دون أي بيانات شخصية."
+        ),
+        ("personal", "en"): (
+            "Please don't type personal data such as a phone number, national ID or email here; "
+            "your message was not kept. "
+            "Ask me about donating, places and blood groups without any personal details."
+        ),
+    }
+    links = ["staffLogin", "urgentStatus"] if kind == "records" else ["eligibility"]
+    return {
+        "answer": texts[(kind, "ar" if lang == "ar" else "en")],
+        "sources": [],
+        "links": [{"route": key} for key in links],
+        "provider": "policy",
+        "refused": True,
+    }
 
 
 @dataclass(frozen=True)
@@ -227,7 +315,10 @@ def fallback_text(lang: str) -> str:
 
 
 def answer(question: str, lang: str) -> dict[str, object]:
-    """POST /api/assistant/ — {"answer", "sources", "links", "provider"}."""
+    """POST /api/assistant/ — {"answer", "sources", "links", "provider", "refused"}."""
+    blocked = guard(question)
+    if blocked:
+        return refusal(blocked, lang)
     facts, links = live_data(question, lang)
     # A stock question ("Is O- needed?") is answered by the live data; only a clearly
     # matching approved text is added to it.
@@ -261,4 +352,5 @@ def answer(question: str, lang: str) -> dict[str, object]:
         "sources": [s.title for s in texts],
         "links": [{"route": key} for key in links],
         "provider": provider,
+        "refused": False,
     }

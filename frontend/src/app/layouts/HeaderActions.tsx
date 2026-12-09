@@ -2,6 +2,7 @@
  * Header buttons, which depend on the session: guests see "Log in" +
  * "Become a donor"; logged-in users see a link to their dashboard + "Log out".
  */
+import { Link } from "react-router-dom";
 import { ROLE_HOME, useDashPath } from "@/app/dashboard/paths";
 import { useRoutePath } from "@/app/paths";
 import { Button, ButtonLink, useToast } from "@/design-system";
@@ -51,12 +52,22 @@ export function HeaderActions({ stacked = false }: HeaderActionsProps) {
       <ButtonLink to={to("login")} variant="outline" fullWidth>
         {t.nav.login}
       </ButtonLink>
+      <Link to={to("staffLogin")} className="self-center text-sm font-semibold text-muted underline-offset-4 hover:text-brand hover:underline">
+        {t.nav.staffLogin}
+      </Link>
     </>
   ) : (
     <>
-      <ButtonLink to={to("login")} variant="ghost" size="sm">
-        {t.nav.login}
-      </ButtonLink>
+      {/* Donor login; the staff login is the small link under it (two separate logins, FR-02). */}
+      <span className="flex flex-col items-center leading-none">
+        <ButtonLink to={to("login")} variant="ghost" size="sm">
+          {t.nav.login}
+        </ButtonLink>
+        {/* min-h-6: a 24px tap target (WCAG 2.5.8) even for this small text link. */}
+        <Link to={to("staffLogin")} className="inline-flex min-h-6 items-center px-1 text-xs font-semibold text-muted underline-offset-2 hover:text-brand hover:underline">
+          {t.nav.staffLogin}
+        </Link>
+      </span>
       <ButtonLink to={to("donorSignup")} size="sm">
         {t.nav.becomeDonor}
       </ButtonLink>

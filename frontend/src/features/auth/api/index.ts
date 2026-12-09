@@ -8,10 +8,11 @@ import { apiClient } from "@/lib/api";
 import { env } from "@/lib/env";
 import { mockError, mockRespond } from "@/lib/mock";
 import { DEMO_PASSWORD, MOCK_USERS } from "@/mocks/accounts";
-import type { LoginResponse } from "../types";
+import { portalOf, type LoginResponse, type Portal } from "../types";
 
 export interface AuthApi {
-  login: (username: string, password: string) => Promise<LoginResponse>;
+  /** `portal`: the login page used ("donor" or "staff"); the wrong one is refused neutrally. */
+  login: (username: string, password: string, portal: Portal) => Promise<LoginResponse>;
   logout: (refresh: string) => Promise<void>;
   /** Always resolves (even for unknown emails) so accounts cannot be discovered. */
   requestPasswordReset: (email: string) => Promise<void>;
@@ -20,7 +21,8 @@ export interface AuthApi {
 }
 
 const http: AuthApi = {
-  login: (username, password) => apiClient.post<LoginResponse>("/auth/login/", { username, password }, { auth: false }),
+  login: (username, password, portal) =>
+    apiClient.post<LoginResponse>("/auth/login/", { username, password, portal }, { auth: false }),
   logout: (refresh) => apiClient.post<void>("/auth/logout/", { refresh }),
   requestPasswordReset: (email) => apiClient.post<void>("/auth/password-reset/", { email }, { auth: false }),
   confirmPasswordReset: (uid, token, password) =>
@@ -28,10 +30,11 @@ const http: AuthApi = {
 };
 
 const mock: AuthApi = {
-  login: (username, password) =>
+  login: (username, password, portal) =>
     mockRespond(() => {
       const user = MOCK_USERS.find((u) => u.username === username.trim().toLowerCase());
-      if (!user || password !== DEMO_PASSWORD) {
+      // Same neutral error as the API for the wrong login page.
+      if (!user || password !== DEMO_PASSWORD || portalOf(user.role) !== portal) {
         throw mockError(401, "invalid_credentials", "Username or password is incorrect.");
       }
       return { access: `mock-access-${user.id}`, refresh: `mock-refresh-${user.id}`, user };

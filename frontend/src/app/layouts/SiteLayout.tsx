@@ -51,6 +51,7 @@ export function SiteLayout() {
         { to: to("urgentRequest"), label: t.nav.urgentRequest },
         { to: to("urgentStatus"), label: t.footer.trackRequest },
         { to: to("login"), label: t.nav.login },
+        { to: to("staffLogin"), label: t.nav.staffLogin },
       ],
     },
     {

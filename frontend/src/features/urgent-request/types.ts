@@ -39,11 +39,12 @@ export interface UrgentRequestCreated {
 export const REQUEST_STAGES = ["received", "verified", "matching", "ready", "delivered"] as const;
 export type RequestStage = (typeof REQUEST_STAGES)[number];
 
+/**
+ * Public status by tracking code (S-09): progress only. Codes are short, so the API never
+ * returns case details here (hospital, blood group, component, ward, file number, contact).
+ */
 export interface UrgentRequestStatus {
   code: string;
-  hospital: Localized;
-  blood_group: BloodGroup;
-  component: BloodComponent;
   urgency: Urgency;
   units_requested: number;
   units_ready: number;

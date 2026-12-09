@@ -68,6 +68,7 @@ def test_llm_answer_is_returned_when_available(api_client, monkeypatch):
         "sources": ["How often can I donate?"],
         "links": [{"route": "eligibility"}],
         "provider": "groq",
+        "refused": False,
     }
     assert "90 days" in seen["prompt"]  # the approved text was given to the LLM
 

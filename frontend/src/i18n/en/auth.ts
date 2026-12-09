@@ -1,8 +1,15 @@
 /** English strings: S-04 Log in, S-05 Forgot password and the reset-password link page. */
 export const auth = {
+  portals: {
+    choose: "Choose how you log in",
+    donor: "Donor login",
+    staff: "Staff login",
+  },
   login: {
-    title: "Log in",
-    lead: "For donors, hospital requesters and blood bank staff.",
+    title: "Donor login",
+    lead: "Your donations, alerts and donation certificates.",
+    staffLink: "Blood bank, Ministry of Health, hospital or lab team?",
+    staffCta: "Staff login",
     username: "Username",
     password: "Password",
     submit: "Log in",
@@ -10,11 +17,22 @@ export const auth = {
     forgot: "Forgot your password?",
     noAccount: "Not a donor yet?",
     signup: "Register as a donor",
-    invalid: "Username or password is incorrect.",
+    invalid: "Username or password is incorrect. Team members use the staff login.",
     throttled: "Too many attempts. Please wait a minute and try again.",
     welcome: "Welcome back, {name}",
     demoTitle: "Demo accounts (mock mode)",
     demoText: "Username donor, staff, lab, hospital or admin, with the password {password}.",
+  },
+  staffLogin: {
+    badge: "Staff portal",
+    title: "Staff login",
+    who: "Blood bank, Ministry of Health, hospitals and the lab",
+    lead: "For the team that handles cases, requests, stock and the AI tools. Every action is recorded.",
+    invalid: "Username or password is incorrect. Donors use the donor login.",
+    noAccount: "No account? Ask your blood bank administrator.",
+    donorLink: "Are you a donor?",
+    donorCta: "Donor login",
+    points: ["Cases and hospital requests", "Stock, lab and mobile units", "Forecasts and AI agents"],
   },
   logout: {
     done: "You are logged out.",

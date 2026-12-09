@@ -28,6 +28,7 @@ export const common = {
     verifyVan: "Verify a van",
     urgentRequest: "Urgent request",
     login: "Log in",
+    staffLogin: "Staff login",
     logout: "Log out",
     becomeDonor: "Become a donor",
     greeting: "Hi, {name}",
