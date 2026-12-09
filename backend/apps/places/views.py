@@ -77,6 +77,7 @@ class UnitVerifyView(APIView):
             "plate": unit.plate,
             "team_leader": {"en": unit.team_leader_en, "ar": unit.team_leader_ar},
             "valid_until": unit.registration_valid_until,
+            "is_demo": unit.is_demo,
             "next_visit": selectors.next_visit(unit=unit, today=today),
         }
         return Response(VerificationSerializer({"status": "verified", "code": code, "van": van}).data)

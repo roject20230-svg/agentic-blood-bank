@@ -292,7 +292,7 @@ class UserAdminService(BaseService):
 
 def current_settings() -> dict[str, object]:
     levels = {t.blood_group: t for t in StockThreshold.objects.all()}
-    centre = Centre.objects.filter(is_active=True).order_by("pk").first()
+    centre = Centre.objects.filter(is_active=True, type=Centre.Type.MAIN_CENTRE).order_by("pk").first()
     general = CentreSettings.load()
     return {
         "centre": centre,
@@ -317,7 +317,7 @@ class SettingsService(BaseService):
         changed: list[str] = []
         centre_data = data.get("centre")
         if centre_data:
-            centre = Centre.objects.filter(is_active=True).order_by("pk").first()
+            centre = Centre.objects.filter(is_active=True, type=Centre.Type.MAIN_CENTRE).order_by("pk").first()
             if centre is None:
                 raise NotFound("No centre is set up.")
             if centre_data.get("opens", centre.opens) >= centre_data.get("closes", centre.closes):  # type: ignore[union-attr]

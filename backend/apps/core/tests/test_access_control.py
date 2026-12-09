@@ -170,8 +170,12 @@ def test_public_endpoints_answer_with_aggregate_non_personal_data(api_client, se
     ]:
         res = api_client.get(reverse(name, kwargs=kwargs), query)
         assert res.status_code == 200, name
-        leaked = _keys(res.json()) & PERSONAL_KEYS
+        # Places carry each centre's PUBLISHED institutional phone number (S-06), never a person's.
+        allowed = {"phone"} if name == "places" else set()
+        leaked = (_keys(res.json()) & PERSONAL_KEYS) - allowed
         assert not leaked, f"{name} returns {leaked}"
+    places = api_client.get(reverse("places")).json()
+    assert all(p["phone"] == "" for p in places if p["type"] == "mobile_van")
 
 
 def test_public_urgent_status_shows_progress_only(api_client, make_hospital):
