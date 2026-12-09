@@ -8,9 +8,10 @@ import type { Place, PlaceFilters } from "../types";
 
 export const placesQueryKey = ["places"] as const;
 
-/** All places, cached and shared by the home preview and the full page. */
-export function usePlaces() {
-  return useQuery({ queryKey: placesQueryKey, queryFn: placesApi.list, staleTime: 5 * 60_000 });
+/** All places, cached and shared by the home preview and the full page.
+ * `enabled: false` waits (the home preview loads them only when it nears the screen). */
+export function usePlaces({ enabled = true }: { enabled?: boolean } = {}) {
+  return useQuery({ queryKey: placesQueryKey, queryFn: placesApi.list, staleTime: 5 * 60_000, enabled });
 }
 
 /** Places matching `filters`, sorted centre-first then soonest. */

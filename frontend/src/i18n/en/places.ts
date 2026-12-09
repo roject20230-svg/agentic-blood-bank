@@ -21,6 +21,7 @@ export const places = {
     count: "{count}",
   },
   results: "{count} places found",
+  showMore: "Show more ({count} left)",
   groupNote: "Your blood group: {group}. Every official place accepts all blood groups. Bring your national ID.",
   empty: {
     title: "No places match these filters",
