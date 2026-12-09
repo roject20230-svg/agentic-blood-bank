@@ -26,6 +26,8 @@ type View = "list" | "map";
 const LIST_CLASS = "grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2";
 /** Lists longer than this skip the staggered entrance. */
 const STAGGER_MAX = 12;
+/** Cards shown at first and added per "Show more" (the map always shows every place). */
+const PAGE_SIZE = 24;
 
 export function WhereToDonatePage() {
   const { t, lang } = useI18n();
@@ -40,6 +42,15 @@ export function WhereToDonatePage() {
   const counts = useMemo(() => countByGovernorate(query.data ?? [], filters, lang), [query.data, filters, lang]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [view, setView] = useState<View>("list");
+  const [shown, setShown] = useState(PAGE_SIZE);
+  // New filters start again from the first page.
+  const filterKey = `${filters.type}|${filters.when}|${filters.governorate}|${filters.query}`;
+  const [lastKey, setLastKey] = useState(filterKey);
+  if (lastKey !== filterKey) {
+    setLastKey(filterKey);
+    setShown(PAGE_SIZE);
+  }
+  const visible = places.slice(0, shown);
   // Phones show the list first: Leaflet (~46 KB) downloads only once the map is actually shown.
   const isDesktop = useMediaQuery("(min-width: 1024px)");
   const mapVisible = isDesktop || view === "map";
@@ -71,7 +82,8 @@ export function WhereToDonatePage() {
         )}
 
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <p className="font-semibold text-ink" aria-live="polite">
+          {/* min-h: the line keeps its height before the data arrives (no layout shift). */}
+          <p className="min-h-7 font-semibold text-ink" aria-live="polite">
             {query.isSuccess && interpolate(t.places.results, { count: formatNumber(places.length, lang) })}
           </p>
           <SegmentedControl
@@ -116,15 +128,22 @@ export function WhereToDonatePage() {
                 ))}
               </Stagger>
             ) : (
-              // Long lists (all governorates: 350+ places) render at once: a staggered
-              // entrance would keep the last cards invisible for many seconds.
-              <ul className={LIST_CLASS}>
-                {places.map((place) => (
-                  <li key={place.id}>
-                    <PlaceCard place={place} selected={place.id === selectedId} onShowOnMap={showOnMap} headingLevel="h2" />
-                  </li>
-                ))}
-              </ul>
+              // Long lists (all governorates: 350+ places) come in pages of PAGE_SIZE cards,
+              // without the staggered entrance (it would hide the last cards for seconds).
+              <div className="flex flex-col gap-4">
+                <ul className={LIST_CLASS}>
+                  {visible.map((place) => (
+                    <li key={place.id}>
+                      <PlaceCard place={place} selected={place.id === selectedId} onShowOnMap={showOnMap} headingLevel="h2" />
+                    </li>
+                  ))}
+                </ul>
+                {places.length > shown && (
+                  <Button variant="outline" className="self-center" onClick={() => setShown((n) => n + PAGE_SIZE)}>
+                    {interpolate(t.places.showMore, { count: formatNumber(places.length - shown, lang) })}
+                  </Button>
+                )}
+              </div>
             )}
           </div>
 

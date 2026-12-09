@@ -85,3 +85,8 @@ def test_daily_job_keeps_the_demo_schedule_14_days_ahead():
     UnitVisit.objects.filter(unit__is_demo=True, date__gte=timezone.localdate() + timedelta(days=7)).delete()
     assert "new visit" in roll_demo_vans()
     assert UnitVisit.objects.filter(unit__is_demo=True, date__gte=timezone.localdate() + timedelta(days=10)).exists()
+
+
+def test_places_list_is_gzipped_for_clients_that_accept_it(api_client):
+    res = api_client.get(reverse("places"), HTTP_ACCEPT_ENCODING="gzip")
+    assert res.status_code == 200 and res["Content-Encoding"] == "gzip"

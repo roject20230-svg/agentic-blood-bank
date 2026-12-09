@@ -24,6 +24,7 @@ export const places: DeepStrings<typeof en> = {
     count: "{count}",
   },
   results: "عدد الأماكن: {count}",
+  showMore: "عرض المزيد (يتبقى {count})",
   groupNote: "فصيلة دمك: {group}. تستقبل جميع الأماكن الرسمية كل الفصائل. أحضِر بطاقة الرقم القومي.",
   empty: {
     title: "لا توجد أماكن تطابق عوامل التصفية",

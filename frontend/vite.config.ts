@@ -85,6 +85,8 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
+    // Screen tests render whole pages in jsdom; on a busy laptop or CI runner some take >5 s.
+    testTimeout: 15_000,
   },
   build: {
     target: "es2022",

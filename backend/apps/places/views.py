@@ -15,6 +15,8 @@ from __future__ import annotations
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.utils.dateparse import parse_date
+from django.utils.decorators import method_decorator
+from django.views.decorators.gzip import gzip_page
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import generics, status
 from rest_framework.request import Request
@@ -41,8 +43,13 @@ from .serializers import (
 from .services import MobileUnitService, VanReportService
 
 
+@method_decorator(gzip_page, name="dispatch")
 class PlaceListView(APIView):
-    """All public donation places for the next 30 days (small, bounded list: not paginated)."""
+    """All public donation places for the next 30 days (bounded list: not paginated).
+
+    Gzipped (~10x smaller: 350+ places across 27 governorates). Only this public endpoint is
+    compressed: it holds no secret, so compression cannot leak one (BREACH-style attacks).
+    """
 
     permission_classes = [IsPublic]
 

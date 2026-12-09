@@ -32,7 +32,8 @@ export function GovernorateList({ counts, value, onChange }: GovernorateListProp
           )}
         >
           {label}
-          <span className={cn("rounded-full px-1.5 text-xs", active ? "bg-surface/20" : "bg-page text-muted")}>
+          {/* Fixed width for up to 3 digits: chips keep their size when the counts arrive. */}
+          <span className={cn("min-w-[calc(3.5ch+0.75rem)] rounded-full px-1.5 text-center text-xs tabular-nums", active ? "bg-surface/20" : "bg-page text-muted")}>
             {formatNumber(count, lang)}
           </span>
         </button>
