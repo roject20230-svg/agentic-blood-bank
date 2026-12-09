@@ -140,6 +140,9 @@ export interface MobileUnit {
   team_leader_ar: string;
   registration_valid_until: string;
   is_active: boolean;
+  /** Synthetic demo van (shown with the demo badge). */
+  is_demo: boolean;
+  governorate: string;
   upcoming_visits: number;
 }
 

@@ -117,6 +117,8 @@ export interface Van {
   team_leader_ar: string;
   registration_valid_until: string;
   is_active: boolean;
+  /** Synthetic demo van (read-only; shown with the demo badge). */
+  is_demo?: boolean;
 }
 
 export interface AuditRow {

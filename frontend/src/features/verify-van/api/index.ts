@@ -33,7 +33,7 @@ const mock: VanApi = {
         MOCK_PLACES.filter((p) => p.code === code && (p.date ?? today) >= today).sort((a, b) =>
           (a.date ?? "").localeCompare(b.date ?? ""),
         )[0] ?? null;
-      return { status: "verified", code, van: { ...van, next_visit: nextVisit } };
+      return { status: "verified", code, van: { ...van, is_demo: true, next_visit: nextVisit } };
     }, 600),
   report: () => mockRespond(() => ({ reference: `VR-${Date.now().toString().slice(-6)}` }), 700),
 };

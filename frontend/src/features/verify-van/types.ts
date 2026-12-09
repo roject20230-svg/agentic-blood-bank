@@ -12,6 +12,8 @@ export interface VerifiedVan {
   team_leader: Localized;
   /** Registration expiry "YYYY-MM-DD". */
   valid_until: string;
+  /** Synthetic demo van: the result says "Demo data for testing only". */
+  is_demo: boolean;
   /** Today's or the next scheduled visit, if any. */
   next_visit: Place | null;
 }

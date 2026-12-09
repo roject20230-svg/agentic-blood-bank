@@ -74,6 +74,12 @@ export function VanResult({ result, onReport }: VanResultProps) {
           <p className="text-ink">{v.verified.text}</p>
         </div>
       </div>
+      {van.is_demo && (
+        <p className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning-soft px-4 py-3 text-sm font-semibold text-warning-strong">
+          <Icon name="info" size={18} className="mt-0.5 shrink-0" />
+          {t.places.demo}: {v.verified.demoNote}
+        </p>
+      )}
       <dl className="flex flex-col gap-3 rounded-md bg-surface p-5">
         <Row label={v.verified.unit}>
           <span dir="ltr">{van.code}</span>

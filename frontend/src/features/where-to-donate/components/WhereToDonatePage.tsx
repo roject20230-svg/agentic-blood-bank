@@ -1,9 +1,10 @@
 /**
- * S-06 Where to donate: filters + list of the centre and mobile-unit visits +
- * Leaflet map. Desktop shows list and map side by side; phones toggle between
+ * S-06 Where to donate: filters + a clickable governorate list with counts + the list of
+ * centres (real transfusion centres, Red Crescent, main centre) and mobile-unit visits +
+ * a clustered Leaflet map. Desktop shows list and map side by side; phones toggle between
  * them. Selecting a card flies the map to it; clicking a marker highlights the card.
  */
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Alert, BLOOD_GROUPS, Button, Icon, PageHeader, SegmentedControl, Skeleton, Stagger, StaggerItem, type BloodGroup } from "@/design-system";
 import { formatNumber, interpolate, useI18n } from "@/i18n";
@@ -12,13 +13,19 @@ import { useDocumentTitle } from "@/lib/useDocumentTitle";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import { usePlaceFilters } from "../hooks/usePlaceFilters";
 import { useFilteredPlaces, usePlaces } from "../hooks/usePlaces";
+import { countByGovernorate } from "../logic";
 import type { Place } from "../types";
+import { GovernorateList } from "./GovernorateList";
 import { PlaceCard } from "./PlaceCard";
 import { PlaceFiltersBar } from "./PlaceFiltersBar";
 
 const PlacesMap = lazy(() => import("./PlacesMap"));
 
 type View = "list" | "map";
+
+const LIST_CLASS = "grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2";
+/** Lists longer than this skip the staggered entrance. */
+const STAGGER_MAX = 12;
 
 export function WhereToDonatePage() {
   const { t, lang } = useI18n();
@@ -30,6 +37,7 @@ export function WhereToDonatePage() {
   const group = BLOOD_GROUPS.includes(groupParam as BloodGroup) ? (groupParam as BloodGroup) : null;
   const query = usePlaces();
   const places = useFilteredPlaces(query.data, filters, lang);
+  const counts = useMemo(() => countByGovernorate(query.data ?? [], filters, lang), [query.data, filters, lang]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [view, setView] = useState<View>("list");
   // Phones show the list first: Leaflet (~46 KB) downloads only once the map is actually shown.
@@ -46,6 +54,14 @@ export function WhereToDonatePage() {
       <PageHeader title={t.places.title} lead={t.places.lead} />
       <div className="container-site flex flex-col gap-6 py-10 md:py-14">
         <PlaceFiltersBar filters={filters} onChange={(patch) => { setSelectedId(null); setFilters(patch); }} />
+        <GovernorateList
+          counts={counts}
+          value={filters.governorate}
+          onChange={(governorate) => {
+            setSelectedId(null);
+            setFilters({ governorate });
+          }}
+        />
 
         {group && (
           <p className="flex items-start gap-2 rounded-md bg-blush px-4 py-3 text-sm text-brand-deep">
@@ -91,14 +107,24 @@ export function WhereToDonatePage() {
                   {t.places.filters.clear}
                 </Button>
               </div>
-            ) : (
-              <Stagger as="ul" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2" key={places.map((p) => p.id).join()}>
+            ) : places.length <= STAGGER_MAX ? (
+              <Stagger as="ul" className={LIST_CLASS} key={places.map((p) => p.id).join()}>
                 {places.map((place) => (
                   <StaggerItem as="li" key={place.id}>
                     <PlaceCard place={place} selected={place.id === selectedId} onShowOnMap={showOnMap} headingLevel="h2" />
                   </StaggerItem>
                 ))}
               </Stagger>
+            ) : (
+              // Long lists (all governorates: 350+ places) render at once: a staggered
+              // entrance would keep the last cards invisible for many seconds.
+              <ul className={LIST_CLASS}>
+                {places.map((place) => (
+                  <li key={place.id}>
+                    <PlaceCard place={place} selected={place.id === selectedId} onShowOnMap={showOnMap} headingLevel="h2" />
+                  </li>
+                ))}
+              </ul>
             )}
           </div>
 

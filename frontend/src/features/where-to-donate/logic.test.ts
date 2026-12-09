@@ -1,6 +1,6 @@
 /** Place status and filters (S-06). */
 import { describe, expect, it } from "vitest";
-import { matchesFilters, placeStatus, sortPlaces } from "./logic";
+import { countByGovernorate, matchesFilters, placeStatus, sortPlaces } from "./logic";
 import type { Place, PlaceFilters } from "./types";
 
 const NOW = new Date(2026, 11, 5, 12, 0); // Saturday 5 Dec 2026, 12:00
@@ -17,6 +17,13 @@ const place = (overrides: Partial<Place> = {}): Place => ({
   opens: "10:00",
   closes: "16:00",
   date: "2026-12-05",
+  type: "mobile_van",
+  phone: "",
+  source_url: "",
+  is_demo: true,
+  coords_precision: "exact",
+  maps_url: "https://www.google.com/maps/search/?api=1&query=30%2C31",
+  needs: [],
   ...overrides,
 });
 
@@ -69,5 +76,25 @@ describe("sortPlaces", () => {
       NOW,
     );
     expect(sorted.map((p) => p.id)).toEqual(["centre", "open", "later"]);
+  });
+});
+
+describe("real centres and governorates", () => {
+  const centre = (overrides: Partial<Place> = {}) =>
+    place({ id: "centre-1", kind: "centre", code: null, date: null, type: "regional_centre", opens: "", closes: "", is_demo: false, ...overrides });
+
+  it("says the hours are unknown when a centre does not publish them", () => {
+    expect(placeStatus(centre(), NOW)).toBe("unknown");
+  });
+
+  it("lists centres before vans: main centre, transfusion centres, Red Crescent", () => {
+    const order = sortPlaces([place(), centre({ id: "rc", type: "red_crescent" }), centre({ id: "nbts" }), centre({ id: "main", type: "main_centre", opens: "09:00", closes: "21:00" })], NOW);
+    expect(order.map((p) => p.id)).toEqual(["main", "nbts", "rc", "visit-1"]);
+  });
+
+  it("counts places per governorate with the other filters applied", () => {
+    const all = [centre(), place(), place({ id: "v2", governorate: "aswan" }), centre({ id: "c2", governorate: "aswan" })];
+    expect(countByGovernorate(all, filters(), "en", NOW)).toEqual({ giza: 2, aswan: 2 });
+    expect(countByGovernorate(all, filters({ type: "mobile", governorate: "giza" }), "en", NOW)).toEqual({ giza: 1, aswan: 1 });
   });
 });

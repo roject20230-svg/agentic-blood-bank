@@ -60,7 +60,9 @@ export function Stagger({ children, className, gap = 0.06, as = "div" }: Stagger
       className={className}
       initial="hidden"
       whileInView="shown"
-      viewport={VIEWPORT}
+      // "some": start as soon as the list enters the screen. A share of the whole list
+      // (amount: 0.2) is never visible at once when the list is many screens tall.
+      viewport={{ once: true, amount: "some" }}
       variants={{ hidden: {}, shown: { transition: { staggerChildren: gap } } }}
     >
       {children}
