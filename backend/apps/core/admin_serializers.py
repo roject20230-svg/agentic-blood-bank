@@ -151,8 +151,17 @@ class SettingsSerializer(serializers.Serializer):
 class VanSerializer(serializers.ModelSerializer):
     class Meta:
         model = MobileUnit
-        fields = ["code", "plate", "team_leader_en", "team_leader_ar", "registration_valid_until", "is_active"]
+        fields = [
+            "code",
+            "plate",
+            "team_leader_en",
+            "team_leader_ar",
+            "registration_valid_until",
+            "is_active",
+            "is_demo",
+        ]
         extra_kwargs = {"code": {"validators": []}}
+        read_only_fields = ["is_demo"]
 
 
 class AuditRowSerializer(serializers.ModelSerializer):

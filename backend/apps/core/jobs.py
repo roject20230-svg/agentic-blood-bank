@@ -81,6 +81,16 @@ def forecast_demand() -> str:
     return f"{stored} baseline forecast(s) stored" if stored else "trained model already ran today"
 
 
+def roll_demo_vans() -> str:
+    """S-06 demo: keep the synthetic vans scheduled for the next 14 days (they are clearly marked
+    "Demo data for testing only"); real centres are not touched."""
+    from apps.places import egypt
+    from apps.places.models import MobileUnit, UnitVisit
+
+    vans, visits = egypt.ensure_demo_vans(MobileUnit, UnitVisit, timezone.localdate())
+    return f"{vans} demo van(s), {visits} new visit(s)"
+
+
 JOBS: dict[str, Callable[[], str]] = {
     "expire_units": expire_units,
     "warn_expiring_units": warn_expiring_units,
@@ -88,6 +98,7 @@ JOBS: dict[str, Callable[[], str]] = {
     "send_messages": send_messages,
     "record_demand": record_demand,
     "forecast_demand": forecast_demand,
+    "roll_demo_vans": roll_demo_vans,
 }
 
 

@@ -41,7 +41,10 @@ def test_public_stats(api_client):
     call_command("seed", donors=5, verbosity=0)
     body = api_client.get(reverse("public-stats")).json()
     assert body["donors"] == 5
-    assert body["mobile_units"] == 10
+    # The seed's 10 vans plus the demo vans of all 27 governorates (places data migration).
+    from apps.places.models import MobileUnit
+
+    assert body["mobile_units"] == MobileUnit.objects.filter(is_active=True).count() > 27
     assert body["hospitals"] == 6
     assert set(body) == {"donors", "units_this_year", "mobile_units", "hospitals"}
 

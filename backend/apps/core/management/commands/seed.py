@@ -47,7 +47,8 @@ from apps.inventory.services import InventoryService
 from apps.notifications.models import OutboundMessage, OutreachCampaign
 from apps.notifications.sending import MessageSender
 from apps.notifications.services import OutreachService
-from apps.places.models import Centre, MobileUnit, UnitVisit
+from apps.places import egypt
+from apps.places.models import Centre, CentreStock, MobileUnit, UnitVisit
 
 DEMO_PASSWORD = "Demo-2026-pass"  # noqa: S105 - public demo password, DEBUG-only accounts
 DEMO_REQUEST_SUFFIX = "00042"
@@ -245,7 +246,10 @@ class Command(BaseCommand):
         self.stdout.write(self.style.SUCCESS(f"Seed done. New synthetic donors: {created}."))
 
     def _places(self, today: date) -> None:
-        Centre.objects.update_or_create(name_en=CENTRE["name_en"], defaults=CENTRE)
+        # This project's own centre is synthetic: it carries the demo badge like the vans.
+        Centre.objects.update_or_create(
+            name_en=CENTRE["name_en"], defaults={**CENTRE, "type": "main_centre", "is_demo": True}
+        )
         units = {}
         for code, plate, leader_en, leader_ar in VANS:
             units[code], _ = MobileUnit.objects.update_or_create(
@@ -256,6 +260,7 @@ class Command(BaseCommand):
                     "team_leader_ar": leader_ar,
                     "registration_valid_until": today + timedelta(days=365),
                     "is_active": True,
+                    "is_demo": True,
                 },
             )
         for code, offset, opens, closes, name, address, gov, lat, lng in VISITS:
@@ -274,6 +279,10 @@ class Command(BaseCommand):
                     "longitude": Decimal(lng),
                 },
             )
+        # Real centres of all 27 governorates + clearly marked demo vans and stock (S-06).
+        egypt.load_real_centres(Centre)
+        egypt.ensure_demo_vans(MobileUnit, UnitVisit, today)
+        egypt.ensure_demo_stock(Centre, CentreStock)
 
     def _hospitals_and_demo_request(self, today: date) -> None:
         for slug, name_en, name_ar in HOSPITALS:

@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import Decimal
+from urllib.parse import quote
 
 from django.db.models import Count, Q, QuerySet
 
-from .models import Centre, MobileUnit, UnitVisit, VanReport
+from .models import Centre, CentreStock, MobileUnit, UnitVisit, VanReport
 
 #: How far ahead the public schedule shows mobile-unit visits.
 SCHEDULE_DAYS = 30
@@ -26,13 +27,33 @@ class PlaceRow:
     governorate: str
     lat: Decimal
     lng: Decimal
+    #: "HH:MM", or "" when the centre does not publish its hours ("Call to confirm the hours").
     opens: str
     closes: str
     date: date | None
+    #: main_centre | regional_centre | red_crescent | mobile_van
+    type: str = "main_centre"
+    phone: str = ""
+    source_url: str = ""
+    #: Synthetic demo data: shown with the "Demo data for testing only" badge.
+    is_demo: bool = False
+    #: exact | geocoded | approximate_city (how exact the map pin is)
+    coords_precision: str = "exact"
+    #: Free "Open in Google Maps" link (no API key).
+    maps_url: str = ""
+    #: Blood groups low or critical at this centre (demo stock levels only).
+    needs: list[str] = field(default_factory=list)
 
 
 def _hhmm(value: object) -> str:
-    return value.strftime("%H:%M")  # type: ignore[attr-defined]
+    return value.strftime("%H:%M") if value else ""  # type: ignore[attr-defined]
+
+
+def maps_url(lat: Decimal, lng: Decimal, *, precise: bool = True, text: str = "") -> str:
+    """Google Maps link (free, no key). A city-level pin would mislead, so approximate places
+    are searched by name and address instead of coordinates."""
+    query = f"{lat},{lng}" if precise or not text else text
+    return f"https://www.google.com/maps/search/?api=1&query={quote(query)}"
 
 
 def visits_scheduled(*, today: date) -> QuerySet[UnitVisit]:
@@ -49,19 +70,29 @@ def visits_scheduled(*, today: date) -> QuerySet[UnitVisit]:
     )
 
 
-def _centre_row(centre: Centre) -> PlaceRow:
+def _centre_row(centre: Centre, needs: list[str]) -> PlaceRow:
+    precise = centre.coords_precision != "approximate_city"
     return PlaceRow(
         id=f"centre-{centre.pk}",
         kind="centre",
         code=None,
         name={"en": centre.name_en, "ar": centre.name_ar},
-        address={"en": centre.address_en, "ar": centre.address_ar},
+        address={"en": centre.address_en or centre.address_ar, "ar": centre.address_ar or centre.address_en},
         governorate=centre.governorate,
         lat=centre.latitude,
         lng=centre.longitude,
         opens=_hhmm(centre.opens),
         closes=_hhmm(centre.closes),
         date=None,
+        type=centre.type,
+        phone=centre.phone,
+        source_url=centre.source_url,
+        is_demo=centre.is_demo,
+        coords_precision=centre.coords_precision,
+        maps_url=maps_url(
+            centre.latitude, centre.longitude, precise=precise, text=f"{centre.name_ar} {centre.address_ar}"
+        ),
+        needs=needs,
     )
 
 
@@ -78,13 +109,23 @@ def _visit_row(visit: UnitVisit) -> PlaceRow:
         opens=_hhmm(visit.opens),
         closes=_hhmm(visit.closes),
         date=visit.date,
+        type="mobile_van",
+        is_demo=visit.unit.is_demo,
+        coords_precision="exact",
+        maps_url=maps_url(visit.latitude, visit.longitude),
     )
 
 
 def place_list(*, today: date) -> list[PlaceRow]:
-    """The active centre(s) followed by upcoming mobile-unit visits (two queries)."""
-    centres = [_centre_row(c) for c in Centre.objects.filter(is_active=True).order_by("pk")]
-    return centres + [_visit_row(v) for v in visits_scheduled(today=today)]
+    """The active centres (main centre first) followed by upcoming mobile-unit visits (three queries)."""
+    needs: dict[int, list[str]] = {}
+    for centre_id, group in CentreStock.objects.filter(level__in=["low", "critical"]).values_list(
+        "centre_id", "blood_group"
+    ):
+        needs.setdefault(centre_id, []).append(group)
+    centres = Centre.objects.filter(is_active=True).order_by("type", "governorate", "pk")
+    rows = [_centre_row(c, sorted(needs.get(c.pk, []))) for c in centres]
+    return rows + [_visit_row(v) for v in visits_scheduled(today=today)]
 
 
 def registered_unit(*, code: str, today: date) -> MobileUnit | None:

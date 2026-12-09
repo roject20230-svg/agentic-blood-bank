@@ -25,6 +25,7 @@ import { ApiError } from "@/lib/api";
 import { apiErrorText } from "@/lib/apiErrorText";
 import { toIsoDay } from "@/lib/dates";
 import { GOVERNORATES } from "@/lib/reference/governorates";
+import { DemoBadge } from "@/features/where-to-donate";
 import { useAdminSettings, useCreateVan, useSaveSettings, useUpdateVan, useVans } from "../api";
 import { badThresholds, vanState } from "../logic";
 import type { AdminSettings, Centre, Threshold, Van } from "../types";
@@ -195,7 +196,19 @@ function VansCard() {
     { key: "plate", header: s.vanColumns.plate, render: (v) => <span dir="ltr">{v.plate}</span> },
     { key: "leader", header: s.vanColumns.leader, render: (v) => (lang === "ar" ? v.team_leader_ar : v.team_leader_en) },
     { key: "valid", header: s.vanColumns.valid, render: (v) => shortDate(v.registration_valid_until, lang) },
-    { key: "status", header: s.vanColumns.status, render: (v) => { const st = vanState(v, today); return <Badge tone={TONE[st]} dot>{LABEL[st]}</Badge>; } },
+    {
+      key: "status",
+      header: s.vanColumns.status,
+      render: (v) => {
+        const st = vanState(v, today);
+        return (
+          <span className="inline-flex flex-wrap gap-1.5">
+            <Badge tone={TONE[st]} dot>{LABEL[st]}</Badge>
+            {v.is_demo && <DemoBadge />}
+          </span>
+        );
+      },
+    },
     {
       key: "actions",
       header: <span className="sr-only">{t.dashboard.common.actions}</span>,

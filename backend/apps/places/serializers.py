@@ -22,9 +22,16 @@ class PlaceSerializer(serializers.Serializer):
     governorate = serializers.CharField()
     lat = serializers.FloatField()
     lng = serializers.FloatField()
-    opens = serializers.CharField()
-    closes = serializers.CharField()
+    opens = serializers.CharField(allow_blank=True)
+    closes = serializers.CharField(allow_blank=True)
     date = serializers.DateField(allow_null=True)
+    type = serializers.ChoiceField(choices=["main_centre", "regional_centre", "red_crescent", "mobile_van"])
+    phone = serializers.CharField(allow_blank=True)
+    source_url = serializers.CharField(allow_blank=True)
+    is_demo = serializers.BooleanField()
+    coords_precision = serializers.ChoiceField(choices=["exact", "geocoded", "approximate_city"])
+    maps_url = serializers.CharField()
+    needs = serializers.ListField(child=serializers.CharField())
 
 
 class VerifyQuerySerializer(serializers.Serializer):
@@ -45,6 +52,8 @@ class VerifiedVanSerializer(serializers.Serializer):
     plate = serializers.CharField()
     team_leader = LocalizedSerializer()
     valid_until = serializers.DateField()
+    #: Synthetic demo van: the page says so clearly.
+    is_demo = serializers.BooleanField()
     next_visit = PlaceSerializer(allow_null=True)
 
 
@@ -112,8 +121,11 @@ class MobileUnitSerializer(serializers.ModelSerializer):
             "team_leader_ar",
             "registration_valid_until",
             "is_active",
+            "is_demo",
+            "governorate",
             "upcoming_visits",
         ]
+        read_only_fields = ["is_demo"]
         extra_kwargs = {"code": {"validators": []}}  # uniqueness answered by the service (409)
 
 

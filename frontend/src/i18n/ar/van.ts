@@ -28,6 +28,7 @@ export const van: DeepStrings<typeof en> = {
     schedule: "الموعد",
     validUntil: "التسجيل ساري حتى",
     team: "قائد الفريق",
+    demoNote: "أُنشئت هذه العربة وجدولها لأغراض العرض فقط، وليست خدمة حقيقية.",
   },
   notRegistered: {
     title: "هذه العربة غير مسجّلة",

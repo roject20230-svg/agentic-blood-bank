@@ -25,6 +25,7 @@ export const van = {
     schedule: "Schedule",
     validUntil: "Registration valid until",
     team: "Team leader",
+    demoNote: "this van and its schedule were generated for the demo; they are not a real service.",
   },
   notRegistered: {
     title: "This van is not registered",

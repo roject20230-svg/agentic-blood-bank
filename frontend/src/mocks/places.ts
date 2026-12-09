@@ -8,7 +8,21 @@ import { addDays, toIsoDay } from "@/lib/dates";
 
 const day = (offset: number) => toIsoDay(addDays(new Date(), offset));
 
-export const MOCK_PLACES: readonly Place[] = [
+type BasePlace = Omit<Place, "type" | "phone" | "source_url" | "is_demo" | "coords_precision" | "maps_url" | "needs">;
+
+/** Every mock place is synthetic demo data, like the seeded ones. */
+const demo = (place: BasePlace): Place => ({
+  ...place,
+  type: place.kind === "centre" ? "main_centre" : "mobile_van",
+  phone: "",
+  source_url: "",
+  is_demo: true,
+  coords_precision: "exact",
+  maps_url: `https://www.google.com/maps/search/?api=1&query=${place.lat}%2C${place.lng}`,
+  needs: [],
+});
+
+const BASE: readonly BasePlace[] = [
   {
     id: "centre",
     kind: "centre",
@@ -127,3 +141,5 @@ export const MOCK_PLACES: readonly Place[] = [
     date: day(6),
   },
 ];
+
+export const MOCK_PLACES: readonly Place[] = BASE.map(demo);

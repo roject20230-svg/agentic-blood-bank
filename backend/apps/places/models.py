@@ -36,16 +36,73 @@ class LocatedPlace(TimeStampedModel):
         abstract = True
 
 
-class Centre(LocatedPlace):
-    """The blood bank centre, open every day between `opens` and `closes`."""
+class CoordsPrecision(models.TextChoices):
+    """How exact a place's map pin is (shown so nobody mistakes a city-level pin for a door)."""
 
+    EXACT = "exact", "Exact"
+    GEOCODED = "geocoded", "Geocoded (OpenStreetMap)"
+    APPROXIMATE = "approximate_city", "Approximate (city)"
+
+
+class Centre(LocatedPlace):
+    """A fixed blood donation centre, open every day between `opens` and `closes` (when known).
+
+    - main_centre: this project's blood bank (synthetic demo data, `is_demo=True`);
+    - regional_centre: a real National Blood Transfusion Services centre (MoHP);
+    - red_crescent: a real Egyptian Red Crescent blood bank.
+    Real centres come from apps/places/data/blood_centres_egypt.json, with their source link.
+    """
+
+    class Type(models.TextChoices):
+        MAIN_CENTRE = "main_centre", "Main blood bank centre"
+        REGIONAL_CENTRE = "regional_centre", "National Blood Transfusion Services centre"
+        RED_CRESCENT = "red_crescent", "Egyptian Red Crescent blood bank"
+
+    type = models.CharField(max_length=20, choices=Type.choices, default=Type.MAIN_CENTRE, db_index=True)
+    #: Stable id from the data file (e.g. "NBTS-01"); empty for the main centre.
+    external_id = models.CharField(max_length=20, blank=True)
+    address_en = models.CharField(max_length=200, blank=True)
+    address_ar = models.CharField(max_length=200, blank=True)
+    #: Unknown for most real centres: the site then says "Call to confirm the hours".
+    opens = models.TimeField(null=True, blank=True)
+    closes = models.TimeField(null=True, blank=True)
+    phone = models.CharField(max_length=20, blank=True)
+    source_url = models.URLField(blank=True)
+    is_demo = models.BooleanField(default=False)
+    coords_precision = models.CharField(max_length=20, choices=CoordsPrecision.choices, default=CoordsPrecision.EXACT)
     is_active = models.BooleanField(default=True)
 
     class Meta:
-        constraints = [models.CheckConstraint(condition=Q(opens__lt=F("closes")), name="centre_opens_before_closes")]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(opens__isnull=True, closes__isnull=True) | Q(opens__lt=F("closes")),
+                name="centre_opens_before_closes",
+            ),
+            models.UniqueConstraint(
+                fields=["external_id"], condition=~Q(external_id=""), name="centre_external_id_unique"
+            ),
+        ]
 
     def __str__(self) -> str:
         return self.name_en
+
+
+class CentreStock(TimeStampedModel):
+    """Stock level of one blood group at one centre. DEMO ONLY (`is_demo`): the real centres'
+    stock is not public; these levels exist so the map can show what a "needed here" hint looks like."""
+
+    class Level(models.TextChoices):
+        OK = "ok", "Enough"
+        LOW = "low", "Low"
+        CRITICAL = "critical", "Critical"
+
+    centre = models.ForeignKey(Centre, on_delete=models.CASCADE, related_name="stock_levels")
+    blood_group = models.CharField(max_length=3)
+    level = models.CharField(max_length=8, choices=Level.choices)
+    is_demo = models.BooleanField(default=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["centre", "blood_group"], name="centre_stock_one_per_group")]
 
 
 class MobileUnit(TimeStampedModel):
@@ -57,6 +114,10 @@ class MobileUnit(TimeStampedModel):
     team_leader_ar = models.CharField(max_length=80)
     registration_valid_until = models.DateField()
     is_active = models.BooleanField(default=True)
+    #: Synthetic demo van (all vans in this project are): shown with a "Demo data" badge everywhere.
+    is_demo = models.BooleanField(default=False)
+    #: Where the van usually works (filters on S-06); empty = several governorates.
+    governorate = models.CharField(max_length=30, choices=GOVERNORATES, blank=True)
 
     class Meta:
         ordering = ["code"]

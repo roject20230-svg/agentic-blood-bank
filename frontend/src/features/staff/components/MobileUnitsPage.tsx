@@ -23,6 +23,7 @@ import { toIsoDay } from "@/lib/dates";
 import { GOVERNORATES, governorateById } from "@/lib/reference/governorates";
 import { useUrlState } from "@/lib/useUrlState";
 import { useDeleteVisit, useMobileUnits, useReports, useReviewReport, useSaveUnit, useSaveVisit, useVisits } from "../api";
+import { DemoBadge } from "@/features/where-to-donate";
 import type { MobileUnit, UnitVisit, VanReport, VanReportStatus } from "../types";
 import { dateTime, shortDate } from "./shared";
 
@@ -69,7 +70,16 @@ function UnitsTab() {
     { key: "plate", header: s.plate, render: (u) => <span dir="rtl">{u.plate}</span> },
     { key: "leader", header: t.van.verified.team, render: (u) => (lang === "ar" ? u.team_leader_ar : u.team_leader_en) },
     { key: "valid", header: s.validUntil, render: (u) => shortDate(u.registration_valid_until, lang) },
-    { key: "active", header: s.active, render: (u) => <Badge tone={u.is_active ? "success" : "neutral"} size="sm" dot>{u.is_active ? t.dashboard.common.yes : t.dashboard.common.no}</Badge> },
+    {
+      key: "active",
+      header: s.active,
+      render: (u) => (
+        <span className="inline-flex flex-wrap gap-1.5">
+          <Badge tone={u.is_active ? "success" : "neutral"} size="sm" dot>{u.is_active ? t.dashboard.common.yes : t.dashboard.common.no}</Badge>
+          {u.is_demo && <DemoBadge />}
+        </span>
+      ),
+    },
     { key: "upcoming", header: s.upcoming, align: "end", render: (u) => formatNumber(u.upcoming_visits, lang) },
     {
       key: "actions",
