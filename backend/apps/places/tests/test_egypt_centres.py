@@ -46,17 +46,21 @@ def test_two_to_four_demo_vans_per_governorate_with_a_14_day_schedule():
 
 
 def test_loaders_are_idempotent():
-    before = (
-        Centre.objects.count(),
-        MobileUnit.objects.count(),
-        UnitVisit.objects.count(),
-        CentreStock.objects.count(),
-    )
-    egypt.load_real_centres(Centre)
-    egypt.ensure_demo_vans(MobileUnit, UnitVisit, timezone.localdate())
-    egypt.ensure_demo_stock(Centre, CentreStock)
-    after = (Centre.objects.count(), MobileUnit.objects.count(), UnitVisit.objects.count(), CentreStock.objects.count())
-    assert after == before
+    """Two runs on the same day change nothing (the migration may have run on another day,
+    so the first call can add today's new 14th day: compare the second call to the first)."""
+
+    def run():
+        egypt.load_real_centres(Centre)
+        egypt.ensure_demo_vans(MobileUnit, UnitVisit, timezone.localdate())
+        egypt.ensure_demo_stock(Centre, CentreStock)
+        return (
+            Centre.objects.count(),
+            MobileUnit.objects.count(),
+            UnitVisit.objects.count(),
+            CentreStock.objects.count(),
+        )
+
+    assert run() == run()
 
 
 def test_places_api_shows_type_demo_flag_hours_and_free_maps_links(api_client):
