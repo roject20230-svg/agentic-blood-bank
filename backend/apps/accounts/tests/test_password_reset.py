@@ -55,7 +55,7 @@ def test_reset_email_link_in_users_language_and_confirm_sets_password(api_client
 def test_reset_logs_out_existing_sessions(api_client, make_user):
     make_user(username="sara", email="sara@example.com")
     refresh = api_client.post(
-        reverse("login"), {"username": "sara", "password": TEST_PASSWORD}, format="json"
+        reverse("login"), {"username": "sara", "password": TEST_PASSWORD, "portal": "donor"}, format="json"
     ).json()["refresh"]
     request_reset(api_client, "sara@example.com")
     _, uid, token = link_parts(mail.outbox[0].body)

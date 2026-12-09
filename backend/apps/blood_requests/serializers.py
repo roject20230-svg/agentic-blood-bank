@@ -50,12 +50,14 @@ class HistoryItemSerializer(serializers.Serializer):
 
 
 class UrgentRequestStatusSerializer(serializers.Serializer):
-    """Public live status (frontend `UrgentRequestStatus`). No contact or patient data."""
+    """Public live status by tracking code (frontend `UrgentRequestStatus`): progress only.
+
+    Tracking codes are short, so anyone could try them. The answer therefore holds no case
+    details (no hospital, blood group, component, ward, file number or contact): only how far
+    the request has got. The doctor who sent it already knows the rest; staff see it on S-36.
+    """
 
     code = serializers.CharField()
-    hospital = serializers.SerializerMethodField()
-    blood_group = serializers.CharField()
-    component = serializers.CharField()
     urgency = serializers.CharField()
     units_requested = serializers.IntegerField(source="units")
     units_ready = serializers.IntegerField()
@@ -63,9 +65,6 @@ class UrgentRequestStatusSerializer(serializers.Serializer):
     rejected = serializers.BooleanField()
     history = serializers.SerializerMethodField()
     updated_at = serializers.DateTimeField()
-
-    def get_hospital(self, obj: UrgentRequest) -> dict[str, str]:
-        return {"en": obj.hospital.name_en, "ar": obj.hospital.name_ar}
 
     @extend_schema_field(HistoryItemSerializer(many=True))
     def get_history(self, obj: UrgentRequest) -> list[dict[str, object]]:

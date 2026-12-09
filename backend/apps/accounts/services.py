@@ -41,6 +41,8 @@ class AuditAction:
 
     LOGIN = "auth.login"
     LOGIN_FAILED = "auth.login_failed"
+    #: Right password, wrong login page (a donor on the staff portal or the other way round).
+    LOGIN_WRONG_PORTAL = "auth.login_wrong_portal"
     LOGOUT = "auth.logout"
     PROFILE_UPDATED = "account.profile_updated"
     PASSWORD_RESET_REQUESTED = "auth.password_reset_requested"  # noqa: S105 - audit action name, not a secret
@@ -79,15 +81,32 @@ class TokenPair:
     user: User | None = None
 
 
+class Portal:
+    """The two separate login pages. Donors never share a login page with the people
+    who can see cases, requests, stock or AI (blood bank, ministry, hospitals, lab)."""
+
+    DONOR = "donor"
+    STAFF = "staff"
+    CHOICES = (DONOR, STAFF)
+
+
+def portal_of(user: User) -> str:
+    """The only portal this account may log in through."""
+    return Portal.DONOR if user.role == User.Role.DONOR else Portal.STAFF
+
+
 class AuthService(BaseService):
     """Issues, rotates and revokes JWTs. Wraps SimpleJWT so views never touch it directly."""
 
-    def login(self, *, username: str, password: str) -> TokenPair:
-        """Check credentials and return a new token pair.
+    def login(self, *, username: str, password: str, portal: str) -> TokenPair:
+        """Check credentials and the login page, and return a new token pair.
 
         Args:
             username: the account's username.
             password: the plain password (never logged or audited).
+            portal: "donor" or "staff": the login page used. A donor on the staff page,
+                or a staff account on the donor page, gets the SAME neutral error as a
+                wrong password, so the page does not reveal which accounts exist.
 
         Returns:
             TokenPair with the user attached.
@@ -100,8 +119,15 @@ class AuthService(BaseService):
             # Username only, so failed attempts can be spotted; never the password.
             self.audit(AuditAction.LOGIN_FAILED, target=username[:60])
             raise InvalidCredentials()
+        if portal_of(user) != portal:
+            self.audit(AuditAction.LOGIN_WRONG_PORTAL, target=user, portal=portal)
+            raise InvalidCredentials()
 
         refresh = RefreshToken.for_user(user)
+        # Every token carries the role and portal (copied into each access token and kept on
+        # refresh). The API still checks the role in the database on every request.
+        refresh["role"] = user.role
+        refresh["portal"] = portal
         update_last_login(sender=User, user=user)
         BaseService(actor=user).audit(AuditAction.LOGIN, target=user)
         return TokenPair(access=str(refresh.access_token), refresh=str(refresh), user=user)

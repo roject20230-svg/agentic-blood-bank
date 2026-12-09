@@ -10,8 +10,15 @@ from conftest import TEST_PASSWORD
 pytestmark = pytest.mark.django_db
 
 
-def _login(client, username, password=TEST_PASSWORD):
-    return client.post(reverse("login"), {"username": username, "password": password}, format="json")
+def _login(client, username, password=TEST_PASSWORD, portal=None):
+    """Log in through the account's own portal unless another one is given."""
+    from apps.accounts.models import User
+
+    if portal is None:
+        user = User.objects.filter(username=username).first()
+        portal = "donor" if user is None or user.role == "donor" else "staff"
+    body = {"username": username, "password": password, "portal": portal}
+    return client.post(reverse("login"), body, format="json")
 
 
 def test_login_returns_tokens_and_profile_and_is_audited(api_client, make_user):
@@ -44,7 +51,7 @@ def test_inactive_user_cannot_log_in(api_client, make_user):
 def test_login_validates_input(api_client):
     res = api_client.post(reverse("login"), {}, format="json")
     assert res.status_code == 400
-    assert set(res.json()["error"]["details"]["fields"]) == {"username", "password"}
+    assert set(res.json()["error"]["details"]["fields"]) == {"username", "password", "portal"}
 
 
 def test_login_is_rate_limited(api_client, make_user, settings):

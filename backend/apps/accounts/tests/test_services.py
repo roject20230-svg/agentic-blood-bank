@@ -13,14 +13,14 @@ pytestmark = pytest.mark.django_db
 
 def test_login_returns_pair_for_valid_credentials(make_user):
     user = make_user(username="sara")
-    pair = AuthService().login(username="sara", password=TEST_PASSWORD)
+    pair = AuthService().login(username="sara", password=TEST_PASSWORD, portal="donor")
     assert pair.user == user
     assert pair.access and pair.refresh
 
 
 def test_login_raises_for_unknown_user():
     with pytest.raises(InvalidCredentials):
-        AuthService().login(username="ghost", password="x")
+        AuthService().login(username="ghost", password="x", portal="donor")
 
 
 def test_refresh_raises_for_invalid_token():
@@ -30,7 +30,7 @@ def test_refresh_raises_for_invalid_token():
 
 def test_refresh_refuses_disabled_user(make_user):
     user = make_user(username="sara")
-    pair = AuthService().login(username="sara", password=TEST_PASSWORD)
+    pair = AuthService().login(username="sara", password=TEST_PASSWORD, portal="donor")
     user.is_active = False
     user.save()
     with pytest.raises(InvalidToken):

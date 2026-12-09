@@ -51,3 +51,5 @@ class AssistantAnswerSerializer(serializers.Serializer):
     sources = serializers.ListField(child=serializers.CharField())
     links = serializers.ListField(child=serializers.DictField())
     provider = serializers.CharField()
+    #: True when the question asked for cases, records or personal data (FR-02): nothing was looked up.
+    refused = serializers.BooleanField()

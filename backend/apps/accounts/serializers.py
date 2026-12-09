@@ -35,6 +35,8 @@ class LoginSerializer(serializers.Serializer):
 
     username = serializers.CharField(max_length=150)
     password = serializers.CharField(max_length=128, write_only=True, trim_whitespace=False)
+    #: Which login page: /login (donors) or /staff/login (blood bank, ministry, hospitals, lab).
+    portal = serializers.ChoiceField(choices=["donor", "staff"])
 
 
 class RefreshInputSerializer(serializers.Serializer):
