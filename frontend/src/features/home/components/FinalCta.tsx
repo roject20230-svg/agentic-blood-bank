@@ -7,7 +7,7 @@
  */
 import { images } from "@/assets/images";
 import { useRoutePath } from "@/app/paths";
-import { ButtonLink, HighlightedText, Picture, Section, useInViewOnce } from "@/design-system";
+import { ButtonLink, HighlightedText, Picture, Section, sizesForHeight, useInViewOnce } from "@/design-system";
 import { useI18n } from "@/i18n";
 
 const RING_DELAYS = ["0s", "1.2s", "2.4s"] as const;
@@ -34,7 +34,12 @@ export default function FinalCta() {
             />
           ))}
           <span className="absolute inset-6 rounded-full bg-surface/12" />
-          <Picture image={images.logoMark3d} alt="" sizes="120px" className="relative h-28 w-auto drop-shadow-2xl md:h-32" />
+          <Picture
+            image={images.logoMark3d}
+            alt=""
+            sizes={sizesForHeight(images.logoMark3d, 112, { "(min-width: 768px)": 128 })}
+            className="relative h-28 w-auto drop-shadow-2xl md:h-32"
+          />
         </div>
         <div className="flex flex-col items-center gap-5 text-center md:items-start md:text-start">
           <h2 id="final-cta-title" className="text-h2 font-extrabold">

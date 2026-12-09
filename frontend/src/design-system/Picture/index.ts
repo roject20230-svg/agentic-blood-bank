@@ -1,1 +1,1 @@
-export { Picture, type PictureProps } from "./Picture";
+export { Picture, sizesForHeight, widthForHeight, type PictureProps } from "./Picture";

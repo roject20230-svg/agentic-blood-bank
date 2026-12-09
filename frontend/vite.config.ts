@@ -50,11 +50,12 @@ function preloadCritical(): Plugin {
           )?.fileName;
         const latin = find("cairo-latin-wght-normal", ".woff2");
         const arabic = find("cairo-arabic-wght-normal", ".woff2");
-        const small = find("cell-cluster-240-", ".webp");
-        const large = find("cell-cluster-291-", ".webp");
+        // The <picture> serves AVIF first, so preload exactly that file (browsers without
+        // AVIF ignore a preload with type="image/avif" and avoid a double download).
+        const hero = find("cell-cluster-291-", ".avif");
         const dictEn = chunkOf("/src/i18n/en.ts");
         const dictAr = chunkOf("/src/i18n/ar.ts");
-        if (!latin || !arabic || !small || !large || !dictEn || !dictAr) {
+        if (!latin || !arabic || !hero || !dictEn || !dictAr) {
           throw new Error("preload-critical: a font, hero image or dictionary chunk was not found in the build.");
         }
         const script =
@@ -65,8 +66,8 @@ function preloadCritical(): Plugin {
           `p({rel:"modulepreload",href:ar?"/${dictAr}":"/${dictEn}"});` +
           `p(Object.assign({href:"/${latin}"},f));` +
           `if(ar)p(Object.assign({href:"/${arabic}"},f));` +
-          `if(/^\\/(en|ar)?\\/?$/.test(location.pathname))p({as:"image",type:"image/webp",fetchPriority:"high",` +
-          `imageSrcset:"/${small} 240w, /${large} 291w",imageSizes:"(min-width: 640px) 291px, 240px"})})()</script>`;
+          `if(/^\\/(en|ar)?\\/?$/.test(location.pathname))p({as:"image",type:"image/avif",fetchPriority:"high",` +
+          `imageSrcset:"/${hero} 291w",imageSizes:"(min-width: 640px) 291px, 240px"})})()</script>`;
         return html.replace("</title>", `</title>\n    ${script}`);
       },
     },
