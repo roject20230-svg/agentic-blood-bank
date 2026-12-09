@@ -5,7 +5,6 @@
  */
 import type { UrgentRequestInput, UrgentRequestStatus } from "@/features/urgent-request/types";
 import { REQUEST_STAGES } from "@/features/urgent-request/types";
-import { MOCK_HOSPITALS } from "./hospitals";
 
 const STORE_KEY = "bb.mock.urgent";
 const STAGE_SECONDS = 45;
@@ -76,12 +75,8 @@ export function mockRequestStatus(code: string): UrgentRequestStatus | null {
   const reached = Math.min(REQUEST_STAGES.length - 1, Math.floor(elapsed / STAGE_SECONDS));
   const stage = REQUEST_STAGES[reached] ?? "received";
   const units = saved.input.units;
-  const hospital = MOCK_HOSPITALS.find((h) => h.id === saved.input.hospital_id)?.name ?? { en: "Hospital", ar: "مستشفى" };
   return {
     code,
-    hospital,
-    blood_group: saved.input.blood_group,
-    component: saved.input.component,
     urgency: saved.input.urgency,
     units_requested: units,
     units_ready: reached >= 3 ? units : reached === 2 ? Math.floor(units / 2) : 0,

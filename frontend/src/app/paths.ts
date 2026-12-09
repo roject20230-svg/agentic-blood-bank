@@ -10,7 +10,8 @@ export const ROUTES = {
   home: "", // S-01
   eligibility: "can-i-donate", // S-02
   donorSignup: "become-a-donor", // S-03
-  login: "login", // S-04
+  login: "login", // S-04 donor login
+  staffLogin: "staff/login", // S-04b staff login (blood bank, ministry, hospitals, lab)
   forgotPassword: "forgot-password", // S-05
   resetPassword: "reset-password", // S-05 (link from the email)
   whereToDonate: "where-to-donate", // S-06

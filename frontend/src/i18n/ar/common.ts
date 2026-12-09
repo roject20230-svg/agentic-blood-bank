@@ -31,6 +31,7 @@ export const common: DeepStrings<typeof en> = {
     verifyVan: "تحقّق من عربة",
     urgentRequest: "طلب عاجل",
     login: "تسجيل الدخول",
+    staffLogin: "دخول فريق العمل",
     logout: "تسجيل الخروج",
     becomeDonor: "سجّل كمتبرّع",
     greeting: "مرحبًا، {name}",

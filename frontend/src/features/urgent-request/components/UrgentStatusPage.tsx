@@ -4,7 +4,7 @@
  * units progress and the stage timeline.
  */
 import { useSearchParams } from "react-router-dom";
-import { Alert, Badge, BloodGroupTag, Button, Card, Icon, PageHeader, ProgressBar, Reveal, Skeleton, TextField } from "@/design-system";
+import { Alert, Badge, Button, Card, Icon, PageHeader, ProgressBar, Reveal, Skeleton, TextField } from "@/design-system";
 import { formatNumber, interpolate, useI18n } from "@/i18n";
 import { ApiError } from "@/lib/api";
 import { formatRelative } from "@/lib/dates";
@@ -117,16 +117,6 @@ export function UrgentStatusPage() {
                     </dd>
                   </div>
                   <div className="col-span-2">
-                    <dt className="text-sm text-muted">{s.summary.hospital}</dt>
-                    <dd className="font-semibold text-ink">{data.hospital[lang]}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-sm text-muted">{s.summary.group}</dt>
-                    <dd>
-                      <BloodGroupTag group={data.blood_group} variant="solid" />
-                    </dd>
-                  </div>
-                  <div>
                     <dt className="text-sm text-muted">{s.summary.urgency}</dt>
                     <dd>
                       <Badge tone={data.urgency === "critical" ? "danger" : data.urgency === "urgent" ? "warning" : "info"}>
@@ -134,11 +124,11 @@ export function UrgentStatusPage() {
                       </Badge>
                     </dd>
                   </div>
-                  <div className="col-span-2">
-                    <dt className="text-sm text-muted">{s.summary.component}</dt>
-                    <dd className="font-semibold text-ink">{t.urgent.components[data.component]}</dd>
-                  </div>
                 </dl>
+                <p className="flex gap-2 text-sm text-muted">
+                  <Icon name="shield-check" size={16} className="mt-0.5 shrink-0 text-brand" />
+                  {s.summary.privacy}
+                </p>
                 <div className="flex flex-col gap-2">
                   <div className="flex justify-between text-sm">
                     <span className="text-muted">{s.summary.units}</span>

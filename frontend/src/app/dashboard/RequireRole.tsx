@@ -1,6 +1,7 @@
 /**
  * Route guard for dashboards.
- * - Not logged in → login page, coming back here afterwards (?next=).
+ * - Not logged in → the right login page (staff areas → staff login, else donor login),
+ *   coming back here afterwards (?next=).
  * - Logged in with another role → 403 page (inside the dashboard frame).
  */
 import type { ReactNode } from "react";
@@ -21,7 +22,9 @@ export function RequireRole({ roles, children }: RequireRoleProps) {
   const to = useRoutePath();
   if (!user) {
     const next = encodeURIComponent(`${location.pathname}${location.search}`);
-    return <Navigate to={`${to("login")}?next=${next}`} replace />;
+    // A screen donors cannot open sends people to the staff login page (FR-02: two separate logins).
+    const page = roles && !roles.includes("donor") ? "staffLogin" : "login";
+    return <Navigate to={`${to(page)}?next=${next}`} replace />;
   }
   if (roles && !roles.includes(user.role)) return <ForbiddenPage />;
   return children ?? <Outlet />;

@@ -31,6 +31,7 @@ function lazyPage<M extends Record<string, unknown>, K extends keyof M>(
 const EligibilityPage = lazyPage(() => import("@/features/eligibility"), "EligibilityPage");
 const DonorSignupPage = lazyPage(() => import("@/features/donor-signup"), "DonorSignupPage");
 const LoginPage = lazyPage(() => import("@/features/auth"), "LoginPage");
+const StaffLoginPage = lazyPage(() => import("@/features/auth"), "StaffLoginPage");
 const ForgotPasswordPage = lazyPage(() => import("@/features/auth"), "ForgotPasswordPage");
 const ResetPasswordPage = lazyPage(() => import("@/features/auth"), "ResetPasswordPage");
 const WhereToDonatePage = lazyPage(() => import("@/features/where-to-donate"), "WhereToDonatePage");
@@ -161,7 +162,8 @@ const dashboardRoutes: RouteObject = {
 const PAGES: Record<Exclude<RouteKey, "home">, ComponentType> = {
   eligibility: EligibilityPage, // S-02
   donorSignup: DonorSignupPage, // S-03
-  login: LoginPage, // S-04
+  login: LoginPage, // S-04 donor login
+  staffLogin: StaffLoginPage, // S-04b staff login
   forgotPassword: ForgotPasswordPage, // S-05
   resetPassword: ResetPasswordPage, // S-05 email link
   whereToDonate: WhereToDonatePage, // S-06

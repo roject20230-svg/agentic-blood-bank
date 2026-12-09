@@ -63,9 +63,7 @@ export const urgent: DeepStrings<typeof en> = {
     notFound: "لا يوجد طلب بهذا الرمز. تحقّق من الرمز وحاول مرة أخرى.",
     summary: {
       code: "رمز التتبّع",
-      hospital: "المستشفى",
-      group: "فصيلة الدم",
-      component: "المكوّن",
+      privacy: "حفاظًا على الخصوصية تعرض هذه الصفحة سير الطلب فقط، ويطّلع فريق بنك الدم على تفاصيله كاملة.",
       units: "الوحدات الجاهزة",
       unitsValue: "{ready} من {total}",
       urgency: "درجة الاستعجال",

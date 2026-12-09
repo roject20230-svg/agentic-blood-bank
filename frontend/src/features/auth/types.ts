@@ -21,3 +21,9 @@ export interface LoginResponse {
   refresh: string;
   user: SessionUser;
 }
+
+/** The two separate login pages (FR-02): donors never share one with the team. */
+export type Portal = "donor" | "staff";
+
+/** The only portal an account may log in through (the API enforces the same rule). */
+export const portalOf = (role: Role): Portal => (role === "donor" ? "donor" : "staff");
