@@ -1,5 +1,6 @@
 /** Place status and filters (S-06). */
 import { describe, expect, it } from "vitest";
+import { withDefaults } from "./api";
 import { countByGovernorate, matchesFilters, placeStatus, sortPlaces } from "./logic";
 import type { Place, PlaceFilters } from "./types";
 
@@ -96,5 +97,14 @@ describe("real centres and governorates", () => {
     const all = [centre(), place(), place({ id: "v2", governorate: "aswan" }), centre({ id: "c2", governorate: "aswan" })];
     expect(countByGovernorate(all, filters(), "en", NOW)).toEqual({ giza: 2, aswan: 2 });
     expect(countByGovernorate(all, filters({ type: "mobile", governorate: "giza" }), "en", NOW)).toEqual({ giza: 1, aswan: 1 });
+  });
+});
+
+describe("older API responses", () => {
+  it("get safe defaults for the new fields (no crash while the API redeploys)", () => {
+    const old = withDefaults({ id: "centre-1", kind: "centre", lat: 30, lng: 31, name: { en: "C", ar: "م" }, opens: "09:00", closes: "21:00" });
+    expect(old.needs).toEqual([]);
+    expect(old.type).toBe("main_centre");
+    expect(old.maps_url).toContain("query=30%2C31");
   });
 });
