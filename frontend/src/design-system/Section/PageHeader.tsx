@@ -46,7 +46,7 @@ export function PageHeader({ title, lead, eyebrow, children, withArt = true }: P
       {withArt && (
         <div className="relative hidden shrink-0 md:block" aria-hidden="true">
           <div className="absolute inset-0 -m-6 rounded-full bg-glow" />
-          <Picture image={images.bloodDrop3d} alt="" sizes={sizesForHeight(images.bloodDrop3d, 176)} className="relative h-44 w-auto drop-shadow-lg" priority />
+          <Picture image={images.bloodDrop3d} alt="" sizes={sizesForHeight(images.bloodDrop3d, 176)} className="relative h-44 w-auto drop-shadow-lg" />
         </div>
       )}
     </Section>
