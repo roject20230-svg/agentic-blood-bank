@@ -25,12 +25,27 @@ import logoMark3d483Png from "./brand/logo-mark-3d-483.png";
 import cellCluster291Avif from "./hero/cell-cluster-291.avif";
 import cellCluster291Webp from "./hero/cell-cluster-291.webp";
 import cellCluster291Png from "./hero/cell-cluster-291.png";
+import cellCluster582Avif from "./hero/cell-cluster-582.avif";
+import cellCluster582Webp from "./hero/cell-cluster-582.webp";
+import cellCluster582Png from "./hero/cell-cluster-582.png";
+import cellCluster873Avif from "./hero/cell-cluster-873.avif";
+import cellCluster873Webp from "./hero/cell-cluster-873.webp";
+import cellCluster873Png from "./hero/cell-cluster-873.png";
 import bloodDrop3d88Avif from "./hero/blood-drop-3d-88.avif";
 import bloodDrop3d88Webp from "./hero/blood-drop-3d-88.webp";
 import bloodDrop3d88Png from "./hero/blood-drop-3d-88.png";
-import bloodDrop3d135Avif from "./hero/blood-drop-3d-135.avif";
-import bloodDrop3d135Webp from "./hero/blood-drop-3d-135.webp";
-import bloodDrop3d135Png from "./hero/blood-drop-3d-135.png";
+import bloodDrop3d112Avif from "./hero/blood-drop-3d-112.avif";
+import bloodDrop3d112Webp from "./hero/blood-drop-3d-112.webp";
+import bloodDrop3d112Png from "./hero/blood-drop-3d-112.png";
+import bloodDrop3d176Avif from "./hero/blood-drop-3d-176.avif";
+import bloodDrop3d176Webp from "./hero/blood-drop-3d-176.webp";
+import bloodDrop3d176Png from "./hero/blood-drop-3d-176.png";
+import bloodDrop3d264Avif from "./hero/blood-drop-3d-264.avif";
+import bloodDrop3d264Webp from "./hero/blood-drop-3d-264.webp";
+import bloodDrop3d264Png from "./hero/blood-drop-3d-264.png";
+import bloodDrop3d336Avif from "./hero/blood-drop-3d-336.avif";
+import bloodDrop3d336Webp from "./hero/blood-drop-3d-336.webp";
+import bloodDrop3d336Png from "./hero/blood-drop-3d-336.png";
 import bloodCell40Avif from "./patterns/blood-cell-40.avif";
 import bloodCell40Webp from "./patterns/blood-cell-40.webp";
 import bloodCell40Png from "./patterns/blood-cell-40.png";
@@ -55,18 +70,18 @@ export const images = {
     png: [{ src: logoMark3d30Png, width: 30 }, { src: logoMark3d60Png, width: 60 }, { src: logoMark3d90Png, width: 90 }, { src: logoMark3d172Png, width: 172 }, { src: logoMark3d322Png, width: 322 }, { src: logoMark3d483Png, width: 483 }],
   },
   cellCluster: {
-    width: 291,
-    height: 279,
-    avif: [{ src: cellCluster291Avif, width: 291 }],
-    webp: [{ src: cellCluster291Webp, width: 291 }],
-    png: [{ src: cellCluster291Png, width: 291 }],
+    width: 873,
+    height: 828,
+    avif: [{ src: cellCluster291Avif, width: 291 }, { src: cellCluster582Avif, width: 582 }, { src: cellCluster873Avif, width: 873 }],
+    webp: [{ src: cellCluster291Webp, width: 291 }, { src: cellCluster582Webp, width: 582 }, { src: cellCluster873Webp, width: 873 }],
+    png: [{ src: cellCluster291Png, width: 291 }, { src: cellCluster582Png, width: 582 }, { src: cellCluster873Png, width: 873 }],
   },
   bloodDrop3d: {
-    width: 135,
-    height: 271,
-    avif: [{ src: bloodDrop3d88Avif, width: 88 }, { src: bloodDrop3d135Avif, width: 135 }],
-    webp: [{ src: bloodDrop3d88Webp, width: 88 }, { src: bloodDrop3d135Webp, width: 135 }],
-    png: [{ src: bloodDrop3d88Png, width: 88 }, { src: bloodDrop3d135Png, width: 135 }],
+    width: 336,
+    height: 718,
+    avif: [{ src: bloodDrop3d88Avif, width: 88 }, { src: bloodDrop3d112Avif, width: 112 }, { src: bloodDrop3d176Avif, width: 176 }, { src: bloodDrop3d264Avif, width: 264 }, { src: bloodDrop3d336Avif, width: 336 }],
+    webp: [{ src: bloodDrop3d88Webp, width: 88 }, { src: bloodDrop3d112Webp, width: 112 }, { src: bloodDrop3d176Webp, width: 176 }, { src: bloodDrop3d264Webp, width: 264 }, { src: bloodDrop3d336Webp, width: 336 }],
+    png: [{ src: bloodDrop3d88Png, width: 88 }, { src: bloodDrop3d112Png, width: 112 }, { src: bloodDrop3d176Png, width: 176 }, { src: bloodDrop3d264Png, width: 264 }, { src: bloodDrop3d336Png, width: 336 }],
   },
   bloodCell: {
     width: 204,

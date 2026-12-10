@@ -142,8 +142,12 @@ function alreadyTransparent(data, width, height) {
 function targetWidths(display, fullWidth) {
   const top = Math.min(fullWidth, Math.max(...display) * 3); // nothing is shown larger than 3× the biggest box
   const wanted = display.flatMap((w) => [w, w * 2, w * 3]).map((w) => Math.min(Math.round(w), top));
-  const sorted = [...new Set([...wanted, top])].sort((a, b) => a - b);
-  return sorted.filter((w, i) => i === sorted.length - 1 || sorted[i + 1] > w * 1.25);
+  const largestFirst = [...new Set([...wanted, top])].sort((a, b) => b - a);
+  // Compare with the last width KEPT (not the next candidate): otherwise a chain such as
+  // 480 → 582 → 720 → 873 collapses into one 873 file and phones download 3× for a 2× screen.
+  const kept = [];
+  for (const w of largestFirst) if (!kept.length || w * 1.25 < kept[kept.length - 1]) kept.push(w);
+  return kept.reverse();
 }
 
 /** Process one raster asset; returns its manifest entry. */
