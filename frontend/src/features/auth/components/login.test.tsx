@@ -97,6 +97,32 @@ describe("route guard", () => {
     guard(["donor"], "/en/dashboard/x");
     expect(screen.getByText("donor login page")).toBeTruthy();
   });
+
+  // The whole dashboard is wrapped in a guard without roles (DashboardLayout): it must pick the login from the URL.
+  it("the outer dashboard guard sends staff sections to the staff login (FR-02)", () => {
+    const outer = (path: string) =>
+      render(
+        <I18nContext.Provider value={{ lang: "en", dir: dirOf("en"), t: en }}>
+          <MemoryRouter initialEntries={[path]}>
+            <Routes>
+              <Route path="/:lang/dashboard/*" element={<RequireRole><p>secret</p></RequireRole>} />
+              <Route path="/en/login" element={<p>donor login page</p>} />
+              <Route path="/en/staff/login" element={<p>staff login page</p>} />
+            </Routes>
+          </MemoryRouter>
+        </I18nContext.Provider>,
+      );
+    for (const path of ["/en/dashboard/staff/agents", "/en/dashboard/admin", "/en/dashboard/lab", "/en/dashboard/hospital"]) {
+      outer(path);
+      expect(screen.getByText("staff login page"), path).toBeTruthy();
+      cleanup();
+    }
+    for (const path of ["/en/dashboard/donor", "/en/dashboard", "/en/dashboard/staffing"]) {
+      outer(path);
+      expect(screen.getByText("donor login page"), path).toBeTruthy();
+      cleanup();
+    }
+  });
 });
 
 describe("navigation", () => {
