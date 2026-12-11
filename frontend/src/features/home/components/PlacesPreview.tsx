@@ -14,12 +14,11 @@ import {
   StaggerItem,
   useNearViewport,
 } from "@/design-system";
-import {
-  PlaceCard,
-  placeStatus,
-  sortPlaces,
-  usePlaces,
-} from "@/features/where-to-donate";
+// Direct imports, not the feature's index: the index also exports WhereToDonatePage,
+// which would pull the whole S-06 page into the home page's first download.
+import { PlaceCard } from "@/features/where-to-donate/components/PlaceCard";
+import { usePlaces } from "@/features/where-to-donate/hooks/usePlaces";
+import { placeStatus, sortPlaces } from "@/features/where-to-donate/logic";
 import { useI18n } from "@/i18n";
 
 export function PlacesPreview() {

@@ -26,7 +26,8 @@ function useInView(ref: RefObject<HTMLElement | null>): boolean {
 
 /** Whether the tab is visible (Page Visibility API). */
 function usePageVisible(): boolean {
-  const [visible, setVisible] = useState(() => document.visibilityState === "visible");
+  // No `document` in the build-time prerender (src/prerender.tsx): assume visible, like a fresh tab.
+  const [visible, setVisible] = useState(() => typeof document === "undefined" || document.visibilityState === "visible");
   useEffect(() => {
     const update = () => setVisible(document.visibilityState === "visible");
     document.addEventListener("visibilitychange", update);
