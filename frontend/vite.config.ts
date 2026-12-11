@@ -85,6 +85,8 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
+    // Makes localStorage/sessionStorage work in jsdom tests on Node 22 and Node 25+.
+    setupFiles: ["./src/test/setup.ts"],
     // Screen tests render whole pages in jsdom; on a busy laptop or CI runner some take >5 s.
     testTimeout: 15_000,
   },
