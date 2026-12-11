@@ -11,7 +11,7 @@
  * only the shell plus the page being opened.
  */
 import { lazy, Suspense, type ComponentType, type LazyExoticComponent } from "react";
-import { createBrowserRouter, type RouteObject } from "react-router-dom";
+import type { RouteObject } from "react-router-dom";
 // Home is the landing page: bundled with the shell (no extra round trip before the hero).
 import { HomePage } from "@/features/home";
 import { LangRoute, RootRedirect } from "./LangRoute";
@@ -183,7 +183,11 @@ const pageRoutes: RouteObject[] = [
   { path: "*", element: <NotFoundPage /> },
 ];
 
-export const router = createBrowserRouter([
+/**
+ * The route table. main.tsx turns it into the browser router; the build-time
+ * prerender (src/prerender.tsx) renders /en and /ar from the same table.
+ */
+export const routes: RouteObject[] = [
   { path: "/", element: <RootRedirect /> },
   {
     path: ":lang",
@@ -196,4 +200,4 @@ export const router = createBrowserRouter([
       },
     ],
   },
-]);
+];

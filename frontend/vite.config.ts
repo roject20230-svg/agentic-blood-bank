@@ -92,6 +92,10 @@ export default defineConfig({
   },
   build: {
     target: "es2022",
+    // Never inline raster images as base64: each <picture> lists AVIF + WebP + PNG, so
+    // inlining put all three into the JS (and three times into the prerendered HTML) when the
+    // browser needs only one. As files they are fetched once, in the format used, and cached.
+    assetsInlineLimit: (file) => (/\.(png|jpe?g|webp|avif)$/i.test(file) ? false : undefined),
     rollupOptions: {
       output: { manualChunks: vendorChunk },
     },

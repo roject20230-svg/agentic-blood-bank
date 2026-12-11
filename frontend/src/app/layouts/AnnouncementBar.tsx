@@ -9,7 +9,7 @@
  * - Dismissible; hidden for the rest of the browser session (sessionStorage).
  * - Never shows people: only blood groups and official places.
  */
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { Link } from "react-router-dom";
 import { useRoutePath } from "@/app/paths";
 import { Icon } from "@/design-system";
@@ -17,6 +17,9 @@ import { useBloodNeeds } from "@/features/home/hooks/useHomeData";
 import { interpolate, useI18n } from "@/i18n";
 
 const STORAGE_KEY = "bb.announce.hidden";
+
+/** Dismissal is per tab; nothing to subscribe to. */
+const noSubscribe = () => () => undefined;
 
 function wasDismissed(): boolean {
   try {
@@ -31,8 +34,11 @@ export function AnnouncementBar() {
   const a = t.home.announce;
   const to = useRoutePath();
   const needs = useBloodNeeds();
-  const [hidden, setHidden] = useState(wasDismissed);
-  if (hidden) return null;
+  // Read through useSyncExternalStore: the prerendered /en and /ar HTML has the bar
+  // (server snapshot `false`), so hydration matches; it then hides if dismissed earlier.
+  const dismissedBefore = useSyncExternalStore(noSubscribe, wasDismissed, () => false);
+  const [hidden, setHidden] = useState(false);
+  if (hidden || dismissedBefore) return null;
 
   const critical = (needs.data ?? []).filter((need) => need.status === "critical").map((need) => need.group);
   // Blood group codes stay left-to-right inside Arabic text (Unicode isolates).

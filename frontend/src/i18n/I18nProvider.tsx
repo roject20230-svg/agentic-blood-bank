@@ -27,8 +27,14 @@ const cache = new Map<Lang, Promise<Dictionary>>();
 export function loadDictionary(lang: Lang): Promise<Dictionary> {
   let promise = cache.get(lang);
   if (!promise) {
-    promise = LOADERS[lang]();
-    promise.catch(() => cache.delete(lang));
+    const loading = LOADERS[lang]();
+    promise = loading;
+    // Mark the promise as settled for React's `use()`: once the dictionary is in, `use()` returns it
+    // synchronously instead of suspending again (main.tsx relies on this before hydrating).
+    loading.then(
+      (value) => Object.assign(loading, { status: "fulfilled", value }),
+      () => cache.delete(lang),
+    );
     cache.set(lang, promise);
   }
   return promise;
