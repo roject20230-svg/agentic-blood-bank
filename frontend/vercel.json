@@ -5,7 +5,8 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "rewrites": [
-    { "source": "/(en|ar)/?", "destination": "/$1/index.html" },
+    { "source": "/:lang(en|ar)", "destination": "/:lang/index.html" },
+    { "source": "/:lang(en|ar)/", "destination": "/:lang/index.html" },
     { "source": "/(.*)", "destination": "/index.html" }
   ],
   "headers": [
