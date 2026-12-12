@@ -18,6 +18,7 @@ import { places } from "./ar/places";
 import { privacy } from "./ar/privacy";
 import { staff } from "./ar/staff";
 import { styleGuide } from "./ar/styleGuide";
+import { teamAccess } from "./ar/teamAccess";
 import { urgent } from "./ar/urgent";
 import { van } from "./ar/van";
 import type { Dictionary } from "./types";
@@ -39,5 +40,6 @@ export const ar: Dictionary = {
   lab,
   admin,
   agents,
+  teamAccess,
   styleGuide,
 };

@@ -83,3 +83,70 @@ class CentreSettings(models.Model):
     def load(cls) -> CentreSettings:
         settings_row, _ = cls.objects.get_or_create(id=1)
         return settings_row
+
+
+class AccessRequest(TimeStampedModel):
+    """A request for a team account (blood bank staff, lab or hospital requester), FR-02b.
+
+    Nobody gets a team account by signing up. The person fills the public form, then an
+    admin verifies them by calling the workplace's OFFICIAL number (stored in the system,
+    never the number the person typed), checks the medical licence when given, and only
+    then approves. Approval creates the account and emails a one-time link to choose a
+    password. Every step is audited.
+    """
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Waiting for verification"
+        VERIFIED = "verified", "Verified by phone, waiting for approval"
+        APPROVED = "approved", "Approved, account created"
+        REJECTED = "rejected", "Rejected"
+
+    class Role(models.TextChoices):
+        """The team roles a person may ask for (admin is never requested from outside)."""
+
+        STAFF = "staff", "Blood bank staff"
+        LAB = "lab", "Lab technician"
+        REQUESTER = "requester", "Hospital requester"
+
+    code = models.CharField(max_length=20, unique=True)
+    full_name = models.CharField(max_length=120)
+    job_title = models.CharField(max_length=80)
+    role = models.CharField(max_length=20, choices=Role.choices)
+    #: Required for hospital requesters; staff and lab work at this blood bank.
+    hospital = models.ForeignKey(
+        "blood_requests.Hospital", null=True, blank=True, on_delete=models.PROTECT, related_name="access_requests"
+    )
+    department = models.CharField(max_length=80, blank=True)
+    work_email = models.EmailField()
+    work_phone = models.CharField(max_length=20)
+    #: Medical syndicate / professional licence number, checked by the admin on the official site.
+    licence_number = models.CharField(max_length=30, blank=True)
+    preferred_language = models.CharField(max_length=2, default="ar")
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING, db_index=True)
+
+    # Verification by phone (step 1, by an admin).
+    official_phone_called = models.CharField(max_length=20, blank=True)
+    confirmed_by_name = models.CharField(max_length=120, blank=True)
+    confirmed_by_title = models.CharField(max_length=80, blank=True)
+    licence_checked = models.BooleanField(default=False)
+    verification_notes = models.TextField(blank=True)
+    verified_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    verified_at = models.DateTimeField(null=True, blank=True)
+
+    # Decision (step 2).
+    decided_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    decided_at = models.DateTimeField(null=True, blank=True)
+    rejection_reason = models.TextField(blank=True)
+    account = models.OneToOneField(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="access_request"
+    )
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self) -> str:
+        return f"{self.code} {self.full_name} ({self.status})"

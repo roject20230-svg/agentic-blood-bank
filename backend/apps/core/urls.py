@@ -1,6 +1,7 @@
 """URL routes of the core app, mounted under /api/."""
 from django.urls import path
 
+from . import access_request_views as access
 from . import admin_views as admin
 from .views import CompatibilityView, HealthView, MigrateView, PublicStatsView, RunDailyJobsView, StaffTodayView
 
@@ -26,4 +27,23 @@ urlpatterns = [
     path("admin/vans/<str:code>/", admin.VanDetailView.as_view(), name="admin-van"),
     path("admin/audit-log/", admin.AuditLogView.as_view(), name="admin-audit-log"),
     path("admin/messages/", admin.MessageLogView.as_view(), name="admin-messages"),
+    # FR-02b team account requests: public form + admin verification queue (S-04d, S-58).
+    path("access-requests/", access.AccessRequestCreateView.as_view(), name="access-request-create"),
+    path("admin/access-requests/", access.AccessRequestListView.as_view(), name="admin-access-requests"),
+    path("admin/access-requests/<str:code>/", access.AccessRequestDetailView.as_view(), name="admin-access-request"),
+    path(
+        "admin/access-requests/<str:code>/verify/",
+        access.AccessRequestVerifyView.as_view(),
+        name="admin-access-request-verify",
+    ),
+    path(
+        "admin/access-requests/<str:code>/approve/",
+        access.AccessRequestApproveView.as_view(),
+        name="admin-access-request-approve",
+    ),
+    path(
+        "admin/access-requests/<str:code>/reject/",
+        access.AccessRequestRejectView.as_view(),
+        name="admin-access-request-reject",
+    ),
 ]

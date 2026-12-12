@@ -55,6 +55,7 @@ export function navigationFor(role: Role, t: Dictionary): NavEntry[] {
         { path: ADMIN_PATHS.forecasts, label: t.admin.nav.forecasts, icon: "activity" },
         { path: ADMIN_PATHS.reports, label: t.admin.nav.reports, icon: "calendar" },
         { path: ADMIN_PATHS.users, label: t.admin.nav.users, icon: "user" },
+        { path: ADMIN_PATHS.accessRequests, label: t.teamAccess.admin.nav, icon: "shield-check" },
         { path: ADMIN_PATHS.settings, label: t.admin.nav.settings, icon: "scale" },
         { path: ADMIN_PATHS.audit, label: t.admin.nav.audit, icon: "shield-check" },
         { path: ADMIN_PATHS.messages, label: t.admin.nav.messages, icon: "mail" },

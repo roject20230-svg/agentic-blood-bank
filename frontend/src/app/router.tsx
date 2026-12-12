@@ -33,6 +33,8 @@ const DonorSignupPage = lazyPage(() => import("@/features/donor-signup"), "Donor
 const LoginPage = lazyPage(() => import("@/features/auth"), "LoginPage");
 const StaffLoginPage = lazyPage(() => import("@/features/auth"), "StaffLoginPage");
 const HospitalLoginPage = lazyPage(() => import("@/features/auth"), "HospitalLoginPage");
+const RequestAccessPage = lazyPage(() => import("@/features/team-access"), "RequestAccessPage");
+const AccessRequestsPage = lazyPage(() => import("@/features/team-access"), "AccessRequestsPage");
 const ForgotPasswordPage = lazyPage(() => import("@/features/auth"), "ForgotPasswordPage");
 const ResetPasswordPage = lazyPage(() => import("@/features/auth"), "ResetPasswordPage");
 const WhereToDonatePage = lazyPage(() => import("@/features/where-to-donate"), "WhereToDonatePage");
@@ -129,6 +131,7 @@ const adminRoutes: RouteObject[] = [
   { path: "forecasts", element: <ForecastsPage /> },
   { path: "reports", element: <ReportsPage /> },
   { path: "users", element: <UsersPage /> },
+  { path: "access-requests", element: <AccessRequestsPage /> }, // S-58 FR-02b
   { path: "settings", element: <SettingsPage /> },
   { path: "audit-log", element: <AuditLogPage /> },
   { path: "messages", element: <MessageLogPage /> },
@@ -166,6 +169,7 @@ const PAGES: Record<Exclude<RouteKey, "home">, ComponentType> = {
   login: LoginPage, // S-04 donor login
   staffLogin: StaffLoginPage, // S-04b medical team login
   hospitalLogin: HospitalLoginPage, // S-04c hospital login
+  teamAccess: RequestAccessPage, // S-04d request a team account
   forgotPassword: ForgotPasswordPage, // S-05
   resetPassword: ResetPasswordPage, // S-05 email link
   whereToDonate: WhereToDonatePage, // S-06

@@ -18,6 +18,7 @@ import { places } from "./en/places";
 import { privacy } from "./en/privacy";
 import { staff } from "./en/staff";
 import { styleGuide } from "./en/styleGuide";
+import { teamAccess } from "./en/teamAccess";
 import { urgent } from "./en/urgent";
 import { van } from "./en/van";
 
@@ -38,5 +39,6 @@ export const en = {
   lab,
   admin,
   agents,
+  teamAccess,
   styleGuide,
 } as const;
