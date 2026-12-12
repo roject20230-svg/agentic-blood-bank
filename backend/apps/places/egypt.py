@@ -2,8 +2,9 @@
 
 - REAL: 28 National Blood Transfusion Services centres (MoHP) + 5 Egyptian Red Crescent blood
   banks, from data/blood_centres_egypt.json (each with its public source link). Coordinates
-  were refined with OpenStreetMap Nominatim (`manage.py geocode_centres`); the ones not found
-  stay at city level and are marked "approximate_city". Opening hours are not published, so
+  were refined with OpenStreetMap Nominatim: 26/33 sit on the building or on the landmark or
+  street named in the address (`geocode_query`); the 7 not in OpenStreetMap stay at city level
+  and are marked "approximate_city". Opening hours are not published, so
   the site says "Call to confirm the hours".
 - DEMO (`is_demo=True`, shown with the "Demo data for testing only" badge everywhere):
   2–4 mobile vans per governorate at public venues with a 14-day schedule, and a stock level
