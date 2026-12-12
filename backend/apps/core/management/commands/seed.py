@@ -50,7 +50,7 @@ from apps.notifications.services import OutreachService
 from apps.places import egypt
 from apps.places.models import Centre, CentreStock, MobileUnit, UnitVisit
 
-DEMO_PASSWORD = "Demo-2026-pass"  # noqa: S105 - public demo password, DEBUG-only accounts
+DEMO_PASSWORD = "123456"  # noqa: S105 - public demo password chosen by the team (see accounts 0002)
 DEMO_REQUEST_SUFFIX = "00042"
 
 CENTRE = {
