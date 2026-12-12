@@ -1,8 +1,9 @@
 /**
- * S-04 Log in, as two separate pages (FR-02):
+ * S-04 Log in, as three separate tabs (FR-02):
  * - /{lang}/login: donors (their donations, alerts, certificates);
- * - /{lang}/staff/login: blood bank, Ministry of Health, hospitals and the lab.
- * The API refuses an account on the other page with the same neutral error as a
+ * - /{lang}/staff/login: the medical team (blood bank staff, lab, admin);
+ * - /{lang}/hospital/login: hospital requesters (S-20…S-23).
+ * The API refuses an account on another tab with the same neutral error as a
  * wrong password. Username + password, inline validation, clear server errors
  * (wrong password, too many attempts, offline). On success: welcome toast and
  * redirect to `?next=` (same-site paths only) or the user's role dashboard.
@@ -40,13 +41,16 @@ function safeNext(next: string | null, fallback: string): string {
   return next && next.startsWith("/") && !next.startsWith("//") ? next : fallback;
 }
 
-/** The two login pages as one clear choice at the top of both. */
+/** Each tab's page. */
+const PORTAL_PAGE = { donor: "login", staff: "staffLogin", hospital: "hospitalLogin" } as const;
+
+/** The three login tabs as one clear choice at the top of each. */
 function PortalSwitch({ current }: { current: Portal }) {
   const { t } = useI18n();
   const to = useRoutePath();
-  const tab = (portal: Portal, label: string, icon: "heart" | "shield-check") => (
+  const tab = (portal: Portal, label: string, icon: "heart" | "shield-check" | "hospital") => (
     <NavLink
-      to={to(portal === "donor" ? "login" : "staffLogin")}
+      to={to(PORTAL_PAGE[portal])}
       aria-current={portal === current ? "page" : undefined}
       className={
         portal === current
@@ -62,18 +66,25 @@ function PortalSwitch({ current }: { current: Portal }) {
     <nav aria-label={t.auth.portals.choose} className="mb-6 flex gap-1 rounded-lg bg-page p-1">
       {tab("donor", t.auth.portals.donor, "heart")}
       {tab("staff", t.auth.portals.staff, "shield-check")}
+      {tab("hospital", t.auth.portals.hospital, "hospital")}
     </nav>
   );
 }
 
-/** The staff login page (/{lang}/staff/login). */
+/** The medical team login page (/{lang}/staff/login). */
 export function StaffLoginPage() {
   return <LoginPage portal="staff" />;
 }
 
+/** The hospital login page (/{lang}/hospital/login). */
+export function HospitalLoginPage() {
+  return <LoginPage portal="hospital" />;
+}
+
 export function LoginPage({ portal = "donor" }: { portal?: Portal }) {
   const { t } = useI18n();
-  const staff = portal === "staff";
+  /** The two team tabs (medical team, hospital) share the team look and texts. */
+  const team = portal === "donor" ? null : portal === "hospital" ? t.auth.hospitalLogin : t.auth.staffLogin;
   const to = useRoutePath();
   const dash = useDashPath();
   const navigate = useNavigate();
@@ -81,7 +92,7 @@ export function LoginPage({ portal = "donor" }: { portal?: Portal }) {
   const toast = useToast();
   const login = useLogin();
   const form = useForm({ initial: INITIAL, validate });
-  const title = staff ? t.auth.staffLogin.title : t.auth.login.title;
+  const title = team ? team.title : t.auth.login.title;
   useDocumentTitle(title, t.meta.siteName);
 
   const onValid = (values: LoginValues) =>
@@ -99,9 +110,7 @@ export function LoginPage({ portal = "donor" }: { portal?: Portal }) {
       : serverError?.code === "network_error"
         ? t.errors.network
         : serverError
-          ? staff
-            ? t.auth.staffLogin.invalid
-            : t.auth.login.invalid
+          ? (team ?? t.auth.login).invalid
           : null;
   const fieldError = (field: keyof LoginValues) => (form.errors[field] ? t.validation.required : undefined);
 
@@ -109,7 +118,7 @@ export function LoginPage({ portal = "donor" }: { portal?: Portal }) {
     <AuthLayout
       portal={portal}
       title={title}
-      lead={staff ? t.auth.staffLogin.lead : t.auth.login.lead}
+      lead={team ? team.lead : t.auth.login.lead}
       top={<PortalSwitch current={portal} />}
     >
       <form onSubmit={form.handleSubmit(onValid)} noValidate className="flex flex-col gap-5">
@@ -143,9 +152,9 @@ export function LoginPage({ portal = "donor" }: { portal?: Portal }) {
         <Button type="submit" fullWidth size="lg" loading={login.isPending}>
           {login.isPending ? t.auth.login.submitting : t.auth.login.submit}
         </Button>
-        {staff ? (
+        {team ? (
           <>
-            <p className="text-center text-sm text-muted">{t.auth.staffLogin.noAccount}</p>
+            <p className="text-center text-sm text-muted">{team.noAccount}</p>
             <p className="text-center text-xs text-muted">
               {t.auth.staffLogin.donorLink}{" "}
               <Link to={to("login")} className="font-semibold text-brand hover:text-brand-deep">

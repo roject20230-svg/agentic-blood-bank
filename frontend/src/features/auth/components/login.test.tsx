@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** Two separate logins (FR-02): donor page, staff page, and the right redirects. */
+/** Three separate login tabs (FR-02): donor, medical team, hospital, and the right redirects. */
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
@@ -11,7 +11,7 @@ import { dirOf } from "@/i18n/lang";
 import { tokenStore } from "@/lib/api";
 import { mockApi, renderPage } from "@/test/render";
 import { session } from "../session";
-import { LoginPage, StaffLoginPage } from "./LoginPage";
+import { HospitalLoginPage, LoginPage, StaffLoginPage } from "./LoginPage";
 
 afterEach(() => {
   cleanup();
@@ -29,12 +29,13 @@ globalThis.IntersectionObserver ??= class {
 const user = { id: 1, username: "staff", first_name: "Salma", last_name: "", email: "", phone: "", role: "staff", preferred_language: "en" };
 
 describe("donor login (/login)", () => {
-  it("offers both choices and links the staff login in small text", async () => {
+  it("offers the three tabs and links the team login in small text", async () => {
     renderPage(<LoginPage />, { path: "/en/login" });
     expect(screen.getByRole("heading", { name: "Donor login" })).toBeTruthy();
     const choices = screen.getByRole("navigation", { name: "Choose how you log in" });
-    expect(choices.querySelector('[aria-current="page"]')?.textContent).toBe("Donor login");
-    expect(screen.getAllByRole("link", { name: "Staff login" }).length).toBe(2);
+    expect([...choices.querySelectorAll("a")].map((a) => a.textContent)).toEqual(["Donor", "Medical team", "Hospital"]);
+    expect(choices.querySelector('[aria-current="page"]')?.textContent).toBe("Donor");
+    expect(screen.getByRole("link", { name: "Team login" })).toBeTruthy();
   });
 
   it("logs in through the donor portal", async () => {
@@ -48,13 +49,13 @@ describe("donor login (/login)", () => {
   });
 });
 
-describe("staff login (/staff/login)", () => {
+describe("medical team login (/staff/login)", () => {
   it("has its own header and sends portal=staff", async () => {
     const api = mockApi({ "POST /auth/login/": () => ({ access: "a", refresh: "r", user }) });
     renderPage(<StaffLoginPage />, { path: "/ar/staff/login" });
-    expect(screen.getByRole("heading", { name: "دخول فريق العمل" })).toBeTruthy();
-    expect(screen.getByText("بوابة فريق العمل")).toBeTruthy();
-    expect(screen.getByText("بنك الدم، وزارة الصحة، المستشفيات، المختبر")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "دخول الفريق الطبي" })).toBeTruthy();
+    expect(screen.getByText("بوابة الفريق الطبي")).toBeTruthy();
+    expect(screen.getByText("موظفو بنك الدم والمختبر ومسؤولو النظام")).toBeTruthy();
     fireEvent.change(screen.getByLabelText(/اسم المستخدم/), { target: { value: "staff" } });
     fireEvent.change(screen.getByLabelText(/كلمة المرور/, { selector: "input" }), { target: { value: "secret-123" } });
     fireEvent.click(screen.getByRole("button", { name: "تسجيل الدخول" }));
@@ -72,7 +73,29 @@ describe("staff login (/staff/login)", () => {
     fireEvent.change(screen.getByLabelText(/Username/), { target: { value: "donor" } });
     fireEvent.change(screen.getByLabelText(/Password/, { selector: "input" }), { target: { value: "x" } });
     fireEvent.click(screen.getByRole("button", { name: "Log in" }));
-    expect(await screen.findByText("Username or password is incorrect. Donors use the donor login.")).toBeTruthy();
+    expect(await screen.findByText("Username or password is incorrect. Donors and hospitals use their own tabs.")).toBeTruthy();
+  });
+});
+
+describe("hospital login (/hospital/login)", () => {
+  it("has its own header, marks its tab and sends portal=hospital", async () => {
+    const api = mockApi({ "POST /auth/login/": () => ({ access: "a", refresh: "r", user: { ...user, username: "hospital", role: "requester" } }) });
+    renderPage(<HospitalLoginPage />, { path: "/en/hospital/login" });
+    expect(screen.getByRole("heading", { name: "Hospital login" })).toBeTruthy();
+    expect(screen.getByText("Hospital portal")).toBeTruthy();
+    const choices = screen.getByRole("navigation", { name: "Choose how you log in" });
+    expect(choices.querySelector('[aria-current="page"]')?.textContent).toBe("Hospital");
+    fireEvent.change(screen.getByLabelText(/Username/), { target: { value: "hospital" } });
+    fireEvent.change(screen.getByLabelText(/Password/, { selector: "input" }), { target: { value: "secret-123" } });
+    fireEvent.click(screen.getByRole("button", { name: "Log in" }));
+    await screen.findByText("navigated");
+    expect(api.bodies["POST /auth/login/"]).toEqual({ username: "hospital", password: "secret-123", portal: "hospital" });
+  });
+
+  it("is in Arabic on /ar", () => {
+    renderPage(<HospitalLoginPage />, { path: "/ar/hospital/login" });
+    expect(screen.getByRole("heading", { name: "دخول المستشفيات" })).toBeTruthy();
+    expect(screen.getByText("بوابة المستشفيات")).toBeTruthy();
   });
 });
 
@@ -85,21 +108,25 @@ describe("route guard", () => {
             <Route path="/:lang/dashboard/x" element={<RequireRole roles={roles}><p>secret</p></RequireRole>} />
             <Route path="/en/login" element={<p>donor login page</p>} />
             <Route path="/en/staff/login" element={<p>staff login page</p>} />
+            <Route path="/en/hospital/login" element={<p>hospital login page</p>} />
           </Routes>
         </MemoryRouter>
       </I18nContext.Provider>,
     );
 
-  it("sends staff-only screens to the staff login and donor screens to the donor login", () => {
+  it("sends each screen to its own login tab", () => {
     guard(["staff", "admin"], "/en/dashboard/x");
     expect(screen.getByText("staff login page")).toBeTruthy();
+    cleanup();
+    guard(["requester"], "/en/dashboard/x");
+    expect(screen.getByText("hospital login page")).toBeTruthy();
     cleanup();
     guard(["donor"], "/en/dashboard/x");
     expect(screen.getByText("donor login page")).toBeTruthy();
   });
 
   // The whole dashboard is wrapped in a guard without roles (DashboardLayout): it must pick the login from the URL.
-  it("the outer dashboard guard sends staff sections to the staff login (FR-02)", () => {
+  it("the outer dashboard guard sends team sections to their login tab (FR-02)", () => {
     const outer = (path: string) =>
       render(
         <I18nContext.Provider value={{ lang: "en", dir: dirOf("en"), t: en }}>
@@ -108,13 +135,19 @@ describe("route guard", () => {
               <Route path="/:lang/dashboard/*" element={<RequireRole><p>secret</p></RequireRole>} />
               <Route path="/en/login" element={<p>donor login page</p>} />
               <Route path="/en/staff/login" element={<p>staff login page</p>} />
+              <Route path="/en/hospital/login" element={<p>hospital login page</p>} />
             </Routes>
           </MemoryRouter>
         </I18nContext.Provider>,
       );
-    for (const path of ["/en/dashboard/staff/agents", "/en/dashboard/admin", "/en/dashboard/lab", "/en/dashboard/hospital"]) {
+    for (const path of ["/en/dashboard/staff/agents", "/en/dashboard/admin", "/en/dashboard/lab"]) {
       outer(path);
       expect(screen.getByText("staff login page"), path).toBeTruthy();
+      cleanup();
+    }
+    for (const path of ["/en/dashboard/hospital", "/en/dashboard/hospital/requests/new"]) {
+      outer(path);
+      expect(screen.getByText("hospital login page"), path).toBeTruthy();
       cleanup();
     }
     for (const path of ["/en/dashboard/donor", "/en/dashboard", "/en/dashboard/staffing"]) {

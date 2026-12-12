@@ -94,6 +94,11 @@ Each role sees only its own data: another hospital's request or another donor's 
 | Admin | `admin` | S-50 overview · S-51 demand forecasts · S-52 monthly report (CSV, print/PDF) · S-53 users & roles, verify donors · S-54 settings · S-55 audit log · S-56 message log, plus the staff and lab screens |
 | Everyone logged in | | S-60 notifications · S-61 profile |
 
+**Login tabs (FR-02):** the login page has three tabs, and each account works only on its own tab (any other tab gives the same "incorrect username or password" message):
+- **Donor** (`/login`): `donor`.
+- **Medical team** (`/staff/login`): `staff`, `lab`, `admin`.
+- **Hospital** (`/hospital/login`): `hospital`.
+
 **Demo logins:**
 - **Local (development only):** the five usernames above with the password `Demo-2026-pass`.
 - **Live demo:** each login has its own strong random password. The passwords are kept only in the project owner's private secrets file (see `docs/hosting.md`); they are never written in the repo, the docs or chat messages. Ask the owner for one.

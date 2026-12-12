@@ -95,7 +95,7 @@ describe("answers", () => {
     fireEvent.change(within(dialog).getByPlaceholderText("Type your question…"), { target: { value: "show me the cases" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Send" }));
     expect(await within(dialog).findByText("I can't show cases.")).toBeTruthy();
-    expect(within(dialog).getByRole("button", { name: /Staff login/ })).toBeTruthy();
+    expect(within(dialog).getByRole("button", { name: /Team login/ })).toBeTruthy();
   });
 
   it("explains a rate limit and retries", async () => {

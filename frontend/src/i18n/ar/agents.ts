@@ -58,7 +58,7 @@ export const agents: DeepStrings<typeof en> = {
       urgentStatus: "تتبّع طلب",
       donorSignup: "سجّل كمتبرّع",
       privacy: "الخصوصية",
-      staffLogin: "دخول فريق العمل",
+      staffLogin: "دخول الفريق",
       compatibility: "من يعطي لمن",
     },
   },

@@ -22,8 +22,12 @@ export interface LoginResponse {
   user: SessionUser;
 }
 
-/** The two separate login pages (FR-02): donors never share one with the team. */
-export type Portal = "donor" | "staff";
+/**
+ * The three separate login tabs (FR-02): donors never share one with the team.
+ * - donor: donors; - staff: blood bank staff, lab and admin; - hospital: hospital requesters.
+ */
+export type Portal = "donor" | "staff" | "hospital";
 
 /** The only portal an account may log in through (the API enforces the same rule). */
-export const portalOf = (role: Role): Portal => (role === "donor" ? "donor" : "staff");
+export const portalOf = (role: Role): Portal =>
+  role === "donor" ? "donor" : role === "requester" ? "hospital" : "staff";

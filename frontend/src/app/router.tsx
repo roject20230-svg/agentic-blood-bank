@@ -32,6 +32,7 @@ const EligibilityPage = lazyPage(() => import("@/features/eligibility"), "Eligib
 const DonorSignupPage = lazyPage(() => import("@/features/donor-signup"), "DonorSignupPage");
 const LoginPage = lazyPage(() => import("@/features/auth"), "LoginPage");
 const StaffLoginPage = lazyPage(() => import("@/features/auth"), "StaffLoginPage");
+const HospitalLoginPage = lazyPage(() => import("@/features/auth"), "HospitalLoginPage");
 const ForgotPasswordPage = lazyPage(() => import("@/features/auth"), "ForgotPasswordPage");
 const ResetPasswordPage = lazyPage(() => import("@/features/auth"), "ResetPasswordPage");
 const WhereToDonatePage = lazyPage(() => import("@/features/where-to-donate"), "WhereToDonatePage");
@@ -163,7 +164,8 @@ const PAGES: Record<Exclude<RouteKey, "home">, ComponentType> = {
   eligibility: EligibilityPage, // S-02
   donorSignup: DonorSignupPage, // S-03
   login: LoginPage, // S-04 donor login
-  staffLogin: StaffLoginPage, // S-04b staff login
+  staffLogin: StaffLoginPage, // S-04b medical team login
+  hospitalLogin: HospitalLoginPage, // S-04c hospital login
   forgotPassword: ForgotPasswordPage, // S-05
   resetPassword: ResetPasswordPage, // S-05 email link
   whereToDonate: WhereToDonatePage, // S-06

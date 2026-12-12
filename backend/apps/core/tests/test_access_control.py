@@ -192,7 +192,7 @@ def test_public_urgent_status_shows_progress_only(api_client, make_hospital):
     assert set(body) == expected
 
 
-# --- Two separate logins ---------------------------------------------------------------------------
+# --- Three separate login tabs (FR-02) ---------------------------------------------------------------
 
 
 def _login(client, username, portal):
@@ -208,13 +208,28 @@ def test_a_donor_cannot_log_in_on_the_staff_portal(api_client, make_donor):
     assert _login(api_client, donor.user.username, "donor").status_code == 200
 
 
+#: Each role's own login tab: donor -> donor, hospital requester -> hospital, everyone else -> staff.
+OWN_PORTAL = {"donor": "donor", "staff": "staff", "admin": "staff", "lab": "staff", "requester": "hospital"}
+
+
 @pytest.mark.parametrize("role", ["staff", "admin", "lab", "requester"])
 def test_staff_accounts_cannot_log_in_on_the_donor_portal(api_client, make_user, role):
     user = make_user(role=role)
     res = _login(api_client, user.username, "donor")
     # The same neutral answer as a wrong password: the page does not reveal the account exists.
     assert res.status_code == 401 and res.json()["error"]["code"] == "invalid_credentials"
-    assert _login(api_client, user.username, "staff").status_code == 200
+    assert _login(api_client, user.username, OWN_PORTAL[role]).status_code == 200
+
+
+@pytest.mark.parametrize("role,own", OWN_PORTAL.items())
+def test_every_role_logs_in_only_on_its_own_tab(api_client, make_user, role, own):
+    user = make_user(role=role)
+    for portal in ("donor", "staff", "hospital"):
+        res = _login(api_client, user.username, portal)
+        if portal == own:
+            assert res.status_code == 200
+        else:
+            assert res.status_code == 401 and res.json()["error"]["code"] == "invalid_credentials"
 
 
 def test_the_portal_is_required(api_client, make_user):
@@ -223,7 +238,9 @@ def test_the_portal_is_required(api_client, make_user):
     assert res.status_code == 400 and "portal" in res.json()["error"]["details"]["fields"]
 
 
-@pytest.mark.parametrize("role,portal", [("donor", "donor"), ("staff", "staff"), ("lab", "staff")])
+@pytest.mark.parametrize(
+    "role,portal", [("donor", "donor"), ("staff", "staff"), ("lab", "staff"), ("requester", "hospital")]
+)
 def test_every_jwt_carries_the_role_also_after_refresh(api_client, make_user, role, portal):
     user = make_user(role=role)
     body = _login(api_client, user.username, portal).json()

@@ -55,7 +55,7 @@ export const agents = {
       urgentStatus: "Track a request",
       donorSignup: "Become a donor",
       privacy: "Privacy",
-      staffLogin: "Staff login",
+      staffLogin: "Team login",
       compatibility: "Who can give to whom",
     },
   },

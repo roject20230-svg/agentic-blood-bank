@@ -2,9 +2,10 @@
  * AuthLayout: two columns for S-04/S-05: the form card on the start side, a branded
  * panel on the end side (hidden on phones so the form comes first).
  *
- * Two looks, so nobody confuses the two separate logins (FR-02):
+ * Two looks, so nobody confuses a donor login with a team login (FR-02):
  * - "donor" (default): warm soft band, 3D logo over a pink glow, floating cells;
- * - "staff": dark band, "Staff portal" badge, shield emblem and who the portal is for.
+ * - "staff" / "hospital": dark band, a portal badge, an emblem (shield / hospital) and who
+ *   the tab is for.
  */
 import type { ReactNode } from "react";
 import { images } from "@/assets/images";
@@ -25,8 +26,9 @@ interface AuthLayoutProps {
 /** Centered auth form with a decorative side panel. */
 export function AuthLayout({ title, lead, children, top, portal = "donor" }: AuthLayoutProps) {
   const { t } = useI18n();
-  const staff = portal === "staff";
-  const s = t.auth.staffLogin;
+  const staff = portal !== "donor";
+  const s = portal === "hospital" ? t.auth.hospitalLogin : t.auth.staffLogin;
+  const emblem = portal === "hospital" ? "hospital" : "shield-check";
   return (
     <Section
       tone={staff ? "ink" : "soft"}
@@ -47,7 +49,7 @@ export function AuthLayout({ title, lead, children, top, portal = "donor" }: Aut
           {top}
           {staff && (
             <p className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-ink px-3 py-1 text-xs font-bold text-cream">
-              <Icon name="shield-check" size={14} />
+              <Icon name={emblem} size={14} />
               {s.badge}
             </p>
           )}
@@ -61,7 +63,7 @@ export function AuthLayout({ title, lead, children, top, portal = "donor" }: Aut
         <div className="relative hidden flex-col items-center gap-6 text-center lg:flex" aria-hidden="true">
           <div className="relative flex size-72 items-center justify-center rounded-full border border-cream/15 bg-cream/5">
             <span className="flex size-40 items-center justify-center rounded-full bg-gold/15 text-gold">
-              <Icon name="shield-check" size={88} />
+              <Icon name={emblem} size={88} />
             </span>
           </div>
           <ul className="flex flex-col gap-2 text-start text-cream/90">
