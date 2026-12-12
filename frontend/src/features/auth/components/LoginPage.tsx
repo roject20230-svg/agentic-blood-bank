@@ -154,7 +154,12 @@ export function LoginPage({ portal = "donor" }: { portal?: Portal }) {
         </Button>
         {team ? (
           <>
-            <p className="text-center text-sm text-muted">{team.noAccount}</p>
+            <p className="text-center text-sm text-muted">
+              {team.noAccount}{" "}
+              <Link to={to("teamAccess")} className="font-semibold text-brand hover:text-brand-deep">
+                {t.teamAccess.request.link}
+              </Link>
+            </p>
             <p className="text-center text-xs text-muted">
               {t.auth.staffLogin.donorLink}{" "}
               <Link to={to("login")} className="font-semibold text-brand hover:text-brand-deep">

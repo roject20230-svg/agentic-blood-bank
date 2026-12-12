@@ -20,6 +20,9 @@ class Hospital(TimeStampedModel):
     slug = models.SlugField(max_length=40, unique=True)
     name_en = models.CharField(max_length=120)
     name_ar = models.CharField(max_length=120)
+    #: The hospital's official switchboard number, entered by the admin (never by a requester).
+    #: Team access requests are verified by calling THIS number, not the one the person typed.
+    phone = models.CharField(max_length=20, blank=True)
     is_active = models.BooleanField(default=True)
 
     class Meta:

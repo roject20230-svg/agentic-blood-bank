@@ -171,13 +171,16 @@ VISITS = [
     ),
 ]
 
+#: (slug, name EN, name AR, official phone). The phones are DEMO numbers (not the hospitals' real
+#: lines): in a real deployment the admin enters each hospital's official switchboard number,
+#: which is the number called to verify team access requests (FR-02b).
 HOSPITALS = [
-    ("kasr-alainy", "Kasr Al Ainy University Hospital", "مستشفى قصر العيني الجامعي"),
-    ("ain-shams", "Ain Shams University Hospital", "مستشفى عين شمس الجامعي"),
-    ("nasser-institute", "Nasser Institute Hospital", "مستشفى معهد ناصر"),
-    ("el-sahel", "El Sahel Teaching Hospital", "مستشفى الساحل التعليمي"),
-    ("national-cancer", "National Cancer Institute", "المعهد القومي للأورام"),
-    ("arish-general", "El Arish General Hospital", "مستشفى العريش العام"),
+    ("kasr-alainy", "Kasr Al Ainy University Hospital", "مستشفى قصر العيني الجامعي", "0200000101"),
+    ("ain-shams", "Ain Shams University Hospital", "مستشفى عين شمس الجامعي", "0200000102"),
+    ("nasser-institute", "Nasser Institute Hospital", "مستشفى معهد ناصر", "0200000103"),
+    ("el-sahel", "El Sahel Teaching Hospital", "مستشفى الساحل التعليمي", "0200000104"),
+    ("national-cancer", "National Cancer Institute", "المعهد القومي للأورام", "0200000105"),
+    ("arish-general", "El Arish General Hospital", "مستشفى العريش العام", "0200000106"),
 ]
 
 # Available units per group (O- critical, B-/A-/AB- low, the rest fine); split across components below.
@@ -285,8 +288,10 @@ class Command(BaseCommand):
         egypt.ensure_demo_stock(Centre, CentreStock)
 
     def _hospitals_and_demo_request(self, today: date) -> None:
-        for slug, name_en, name_ar in HOSPITALS:
-            Hospital.objects.update_or_create(slug=slug, defaults={"name_en": name_en, "name_ar": name_ar})
+        for slug, name_en, name_ar, phone in HOSPITALS:
+            Hospital.objects.update_or_create(
+                slug=slug, defaults={"name_en": name_en, "name_ar": name_ar, "phone": phone}
+            )
         code = f"UR-{today.year}-{DEMO_REQUEST_SUFFIX}"
         request, created = UrgentRequest.objects.get_or_create(
             code=code,

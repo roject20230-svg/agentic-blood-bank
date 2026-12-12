@@ -30,7 +30,7 @@ export const auth = {
     who: "Blood bank staff, the lab and administrators",
     lead: "For the team that handles cases, requests, stock and the AI tools. Every action is recorded.",
     invalid: "Username or password is incorrect. Donors and hospitals use their own tabs.",
-    noAccount: "No account? Ask your blood bank administrator.",
+    noAccount: "No account?",
     donorLink: "Are you a donor?",
     donorCta: "Donor login",
     points: ["Cases and hospital requests", "Stock, lab and mobile units", "Forecasts and AI agents"],
@@ -41,7 +41,7 @@ export const auth = {
     who: "Hospital teams that request blood",
     lead: "Request blood for your hospital, follow your requests and confirm urgent cases. Every action is recorded.",
     invalid: "Username or password is incorrect. Donors and the blood bank team use their own tabs.",
-    noAccount: "No account? Ask the blood bank administrator to add your hospital.",
+    noAccount: "No account?",
     points: ["Blood requests for your hospital", "Live tracking of each request", "Confirm urgent requests"],
   },
   logout: {

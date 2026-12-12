@@ -77,6 +77,7 @@ export const ADMIN_PATHS = {
   forecasts: "dashboard/admin/forecasts",
   reports: "dashboard/admin/reports",
   users: "dashboard/admin/users",
+  accessRequests: "dashboard/admin/access-requests",
   settings: "dashboard/admin/settings",
   audit: "dashboard/admin/audit-log",
   messages: "dashboard/admin/messages",

@@ -236,3 +236,8 @@ LOGGING = {
     "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "plain"}},
     "root": {"handlers": ["console"], "level": os.environ.get("LOG_LEVEL", "INFO")},
 }
+
+
+# FR-02b: when True, the admin who approves a team access request must be a different admin
+# from the one who verified it by phone (two people agree). Off by default: the demo has one admin.
+ACCESS_REQUEST_FOUR_EYES = env_bool("ACCESS_REQUEST_FOUR_EYES", False)

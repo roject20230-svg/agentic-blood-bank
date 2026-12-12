@@ -86,18 +86,20 @@ Each role sees only its own data: another hospital's request or another donor's 
 
 | Role | Login (demo) | Screens |
 |---|---|---|
-| Public (no login) | — | S-01 home · S-02 can I donate? · S-03 become a donor · S-06 where to donate (map) · S-07 verify a van · S-08/S-09 urgent request + status |
+| Public (no login) | — | S-01 home · S-02 can I donate? · S-03 become a donor · S-06 where to donate (map) · S-07 verify a van · S-08/S-09 urgent request + status · S-04d request a team account |
 | Donor | `donor` | S-10 home (eligibility, next date, nearest verified places, "your group is needed") · S-11 donation history + certificate · S-12 messages & consent |
 | Hospital requester | `hospital` | S-20 my requests · S-21 new request · S-22 request detail (timeline, cancel) · S-23 confirm or reject urgent requests naming the hospital |
 | Blood bank staff | `staff` | S-30 today · S-31 donors · S-32 record donation · S-33 unit label · S-34 inventory · S-35 requests · S-36 urgent requests · S-37 mobile units · S-38 outreach approval |
 | Lab technician | `lab` | S-40 screening queue · S-41 record results (pass releases to stock, discard needs a reason) · recent results |
-| Admin | `admin` | S-50 overview · S-51 demand forecasts · S-52 monthly report (CSV, print/PDF) · S-53 users & roles, verify donors · S-54 settings · S-55 audit log · S-56 message log, plus the staff and lab screens |
+| Admin | `admin` | S-50 overview · S-51 demand forecasts · S-52 monthly report (CSV, print/PDF) · S-53 users & roles, verify donors · S-58 team access requests (phone check with the workplace, then approve) · S-54 settings · S-55 audit log · S-56 message log, plus the staff and lab screens |
 | Everyone logged in | | S-60 notifications · S-61 profile |
 
 **Login tabs (FR-02):** the login page has three tabs, and each account works only on its own tab (any other tab gives the same "incorrect username or password" message):
 - **Donor** (`/login`): `donor`.
 - **Medical team** (`/staff/login`): `staff`, `lab`, `admin`.
 - **Hospital** (`/hospital/login`): `hospital`.
+
+**Team accounts (FR-02b):** nobody signs up for a team account. A person sends a request (S-04d, `/team/request-access`); an admin calls the workplace on its **official** number stored in the system (never the number the person typed), records who confirmed it, checks a doctor's licence on the Egyptian Medical Syndicate site, then approves (S-58). Approval creates the account and emails a one-time link to choose a password. Set `ACCESS_REQUEST_FOUR_EYES=True` to require a second admin to approve.
 
 **Demo logins:**
 - **Local and live demo:** the five usernames above with the password `123456` (set by migration `accounts/0002`; synthetic data only).
