@@ -8,11 +8,13 @@ import { apiClient } from "@/lib/api";
 import { env } from "@/lib/env";
 import { mockError, mockRespond } from "@/lib/mock";
 import { DEMO_PASSWORD, MOCK_USERS } from "@/mocks/accounts";
-import { portalOf, type LoginResponse, type Portal } from "../types";
+import { portalOf, type LoginResponse, type LoginStart, type Portal } from "../types";
 
 export interface AuthApi {
   /** `portal`: the login page used ("donor" or "staff"); the wrong one is refused neutrally. */
-  login: (username: string, password: string, portal: Portal) => Promise<LoginResponse>;
+  login: (username: string, password: string, portal: Portal) => Promise<LoginStart>;
+  /** FR-01b second step: the 6-digit code from the authenticator app. */
+  loginMfa: (mfaToken: string, code: string) => Promise<LoginResponse>;
   logout: (refresh: string) => Promise<void>;
   /** Always resolves (even for unknown emails) so accounts cannot be discovered. */
   requestPasswordReset: (email: string) => Promise<void>;
@@ -22,7 +24,8 @@ export interface AuthApi {
 
 const http: AuthApi = {
   login: (username, password, portal) =>
-    apiClient.post<LoginResponse>("/auth/login/", { username, password, portal }, { auth: false }),
+    apiClient.post<LoginStart>("/auth/login/", { username, password, portal }, { auth: false }),
+  loginMfa: (mfa_token, code) => apiClient.post<LoginResponse>("/auth/login/mfa/", { mfa_token, code }, { auth: false }),
   logout: (refresh) => apiClient.post<void>("/auth/logout/", { refresh }),
   requestPasswordReset: (email) => apiClient.post<void>("/auth/password-reset/", { email }, { auth: false }),
   confirmPasswordReset: (uid, token, password) =>
@@ -39,6 +42,10 @@ const mock: AuthApi = {
       }
       return { access: `mock-access-${user.id}`, refresh: `mock-refresh-${user.id}`, user };
     }, 600),
+  // Mock accounts are demo accounts: they never get the second step.
+  loginMfa: () => mockRespond(() => {
+    throw mockError(401, "mfa_expired", "This login step expired. Log in again.");
+  }, 300),
   logout: () => mockRespond(() => undefined, 200),
   requestPasswordReset: () => mockRespond(() => undefined, 600),
   confirmPasswordReset: (_uid, token) =>

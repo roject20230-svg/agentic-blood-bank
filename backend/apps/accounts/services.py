@@ -4,6 +4,7 @@ Why it exists: views stay thin and only translate HTTP <-> Python; the rules
 (who may log in, token rotation and blacklisting, what a user may change about
 themselves, what gets audited) live here and are unit-tested directly.
 """
+
 from __future__ import annotations
 
 import logging
@@ -15,6 +16,7 @@ from django.contrib.auth import authenticate
 from django.contrib.auth.models import update_last_login
 from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.tokens import default_token_generator
+from django.core import signing
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.mail import send_mail
 from django.db import transaction
@@ -28,9 +30,11 @@ from rest_framework_simplejwt.settings import api_settings as jwt_settings
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from apps.core import crypto
 from apps.core.exceptions import Forbidden, ServiceError, ValidationFailed
 from apps.core.services import BaseService
 
+from . import totp
 from .models import User
 
 logger = logging.getLogger(__name__)
@@ -47,6 +51,9 @@ class AuditAction:
     PROFILE_UPDATED = "account.profile_updated"
     PASSWORD_RESET_REQUESTED = "auth.password_reset_requested"  # noqa: S105 - audit action name, not a secret
     PASSWORD_RESET_DONE = "auth.password_reset_done"  # noqa: S105 - audit action name, not a secret
+    MFA_CHALLENGE = "auth.mfa_challenge"
+    MFA_FAILED = "auth.mfa_failed"
+    MFA_ENABLED = "auth.mfa_enabled"
 
 
 class InvalidCredentials(ServiceError):
@@ -56,6 +63,48 @@ class InvalidCredentials(ServiceError):
     code = "invalid_credentials"
     status_code = status.HTTP_401_UNAUTHORIZED
     default_message = "Username or password is incorrect."
+
+
+class InvalidMfaCode(ServiceError):
+    """The 6-digit code is wrong, already used, or the login step expired (start again)."""
+
+    code = "invalid_mfa_code"
+    status_code = status.HTTP_401_UNAUTHORIZED
+    default_message = "The code is not valid. Check the app and try again."
+
+
+class MfaExpired(ServiceError):
+    """The second step came too late: log in with the password again."""
+
+    code = "mfa_expired"
+    status_code = status.HTTP_401_UNAUTHORIZED
+    default_message = "This login step expired. Log in again."
+
+
+#: How long the second step may take after the password was accepted.
+MFA_STEP_SECONDS = 300
+_MFA_SALT = "accounts.mfa-login"
+
+
+def mfa_required(user: User) -> bool:
+    """Team accounts (staff, lab, admin, hospital) need the second step (FR-01b).
+
+    Donors do not (they see only their own data), nor do the team's shared demo logins.
+    TEAM_MFA_REQUIRED=False switches it off (local development).
+    """
+    return bool(
+        getattr(settings, "TEAM_MFA_REQUIRED", True) and user.role != User.Role.DONOR and not user.is_demo_account
+    )
+
+
+@dataclass(frozen=True)
+class MfaChallenge:
+    """Password accepted; now the code. `setup` is True the first time (scan the QR first)."""
+
+    mfa_token: str
+    setup: bool
+    secret: str = ""
+    otpauth_url: str = ""
 
 
 class InvalidToken(ServiceError):
@@ -122,6 +171,14 @@ class AuthService(BaseService):
         Raises:
             InvalidCredentials: wrong password, unknown user or inactive account.
         """
+        user = self.check_password(username=username, password=password, portal=portal)
+        if mfa_required(user):
+            # Never skip the code step: callers must use start_mfa / finish_mfa for these accounts.
+            raise Forbidden("This account also needs a code from the authenticator app.", code="mfa_required")
+        return self.issue(user, portal)
+
+    def check_password(self, *, username: str, password: str, portal: str) -> User:
+        """First step: right password on the right tab. Raises InvalidCredentials otherwise."""
         user = authenticate(username=username, password=password)
         if not isinstance(user, User) or not user.is_active:
             # Username only, so failed attempts can be spotted; never the password.
@@ -130,7 +187,51 @@ class AuthService(BaseService):
         if portal_of(user) != portal:
             self.audit(AuditAction.LOGIN_WRONG_PORTAL, target=user, portal=portal)
             raise InvalidCredentials()
+        return user
 
+    def start_mfa(self, user: User, portal: str) -> MfaChallenge:
+        """After the password: hand out a short-lived signed token for the code step.
+
+        The first time, a new secret is created (stored encrypted) and returned once, with the
+        QR link, so the person can add it to their authenticator app.
+        """
+        token = signing.dumps({"uid": user.pk, "portal": portal}, salt=_MFA_SALT)
+        BaseService(actor=user).audit(AuditAction.MFA_CHALLENGE, target=user, setup=not user.mfa_enabled)
+        if user.mfa_enabled:
+            return MfaChallenge(mfa_token=token, setup=False)
+        if not user.mfa_secret:
+            user.mfa_secret = crypto.encrypt(totp.new_secret())
+            user.save(update_fields=["mfa_secret"])
+        secret = crypto.decrypt(user.mfa_secret)
+        return MfaChallenge(
+            mfa_token=token, setup=True, secret=secret, otpauth_url=totp.otpauth_url(secret, user.username)
+        )
+
+    @transaction.atomic
+    def finish_mfa(self, *, mfa_token: str, code: str) -> TokenPair:
+        """Second step: check the 6-digit code, then issue the tokens."""
+        try:
+            data = signing.loads(mfa_token, salt=_MFA_SALT, max_age=MFA_STEP_SECONDS)
+        except signing.BadSignature as exc:  # includes SignatureExpired
+            raise MfaExpired() from exc
+        user = User.objects.select_for_update().filter(pk=data.get("uid"), is_active=True).first()
+        if user is None or not user.mfa_secret or portal_of(user) != data.get("portal"):
+            raise MfaExpired()
+        step = totp.verify(crypto.decrypt(user.mfa_secret), code, last_step=user.mfa_last_step)
+        if step is None:
+            BaseService(actor=user).audit(AuditAction.MFA_FAILED, target=user)
+            raise InvalidMfaCode()
+        user.mfa_last_step = step
+        fields = ["mfa_last_step"]
+        if not user.mfa_enabled:
+            user.mfa_enabled = True
+            fields.append("mfa_enabled")
+            BaseService(actor=user).audit(AuditAction.MFA_ENABLED, target=user)
+        user.save(update_fields=fields)
+        return self.issue(user, data["portal"])
+
+    def issue(self, user: User, portal: str) -> TokenPair:
+        """Create the JWT pair for a user who passed every step."""
         refresh = RefreshToken.for_user(user)
         # Every token carries the role and portal (copied into each access token and kept on
         # refresh). The API still checks the role in the database on every request.

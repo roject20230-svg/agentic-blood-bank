@@ -51,6 +51,7 @@ class AuditAction:
     DONOR_VERIFIED = "donor.verified"
     SETTINGS_UPDATED = "settings.updated"
     VAN_SAVED = "mobile_unit.saved"
+    MFA_RESET = "user.mfa_reset"
 
 
 #: Roles an admin can give from S-53. Donor accounts come only from sign-up / staff
@@ -197,6 +198,8 @@ class UserChanges:
     role: str | None = None
     is_active: bool | None = None
     hospital: str | None = None
+    #: FR-01b: lost phone -> the next login sets up the authenticator app again.
+    reset_mfa: bool = False
 
 
 class UserAdminService(BaseService):
@@ -267,7 +270,10 @@ class UserAdminService(BaseService):
             )
         if changes.is_active is not None:
             user.is_active = changes.is_active
-        user.save(update_fields=["role", "is_staff", "is_active"])
+        if changes.reset_mfa:
+            user.mfa_secret, user.mfa_enabled, user.mfa_last_step = "", False, 0
+            self.audit(AuditAction.MFA_RESET, target=user)
+        user.save(update_fields=["role", "is_staff", "is_active", "mfa_secret", "mfa_enabled", "mfa_last_step"])
         self.audit(
             AuditAction.USER_UPDATED, target=user, before=before, after={"role": user.role, "is_active": user.is_active}
         )

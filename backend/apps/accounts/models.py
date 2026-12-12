@@ -3,6 +3,7 @@
 Why it exists: one account per person; the `role` decides which dashboard
 they see and which API views they may call (see permissions.py).
 """
+
 from __future__ import annotations
 
 from django.contrib.auth.models import AbstractUser
@@ -30,6 +31,17 @@ class User(AbstractUser):
     role = models.CharField(max_length=20, choices=Role.choices, default=Role.DONOR)
     phone = models.CharField(max_length=20, blank=True)
     preferred_language = models.CharField(max_length=2, choices=Language.choices, default=Language.ARABIC)
+
+    # Two-step login (FR-01b): team accounts also type a code from an authenticator app.
+    #: The TOTP secret, encrypted (apps.core.crypto). Empty until the first login sets it up.
+    mfa_secret = models.TextField(blank=True)
+    #: True once the person typed a first valid code (the app is set up).
+    mfa_enabled = models.BooleanField(default=False)
+    #: Last time step used: a code is never accepted twice.
+    mfa_last_step = models.BigIntegerField(default=0)
+    #: The team's shared test logins (donor, staff, lab, hospital, admin) for the graduation
+    #: demo. They skip the two-step login; every real account goes through it.
+    is_demo_account = models.BooleanField(default=False)
 
     def __str__(self) -> str:
         return f"{self.get_full_name() or self.username} ({self.role})"

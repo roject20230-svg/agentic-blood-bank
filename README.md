@@ -101,6 +101,8 @@ Each role sees only its own data: another hospital's request or another donor's 
 
 **Team accounts (FR-02b):** nobody signs up for a team account. A person sends a request (S-04d, `/team/request-access`); an admin calls the workplace on its **official** number stored in the system (never the number the person typed), records who confirmed it, checks a doctor's licence on the Egyptian Medical Syndicate site, then approves (S-58). Approval creates the account and emails a one-time link to choose a password. Set `ACCESS_REQUEST_FOUR_EYES=True` to require a second admin to approve.
 
+**Two-step login (FR-01b):** every real team account (staff, lab, admin, hospital) types a 6-digit code from a free authenticator app (Google/Microsoft Authenticator) after the password; the first login shows a QR code to set it up. Codes change every 30 s and work once. An admin can reset a lost phone (S-53). Donors and the team's five demo logins skip it. `TEAM_MFA_REQUIRED=False` turns it off for local development.
+
 **Demo logins:**
 - **Local and live demo:** the five usernames above with the password `123456` (set by migration `accounts/0002`; synthetic data only).
 

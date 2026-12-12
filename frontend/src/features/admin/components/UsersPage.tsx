@@ -172,6 +172,7 @@ function EditUserPanel({ user, isMe, onClose }: { user: AdminUser; isMe: boolean
   const [role, setRole] = useState<Role>(user.role);
   const [active, setActive] = useState(user.is_active);
   const [hospital, setHospital] = useState(user.hospital?.slug ?? "");
+  const [resetMfa, setResetMfa] = useState(false);
   const fields = fieldsOf(update.error);
   const name = [user.first_name, user.last_name].filter(Boolean).join(" ") || user.username;
 
@@ -182,6 +183,7 @@ function EditUserPanel({ user, isMe, onClose }: { user: AdminUser; isMe: boolean
         ...(role !== user.role && !isDonor ? { role: role as AssignableRole } : {}),
         ...(active !== user.is_active ? { is_active: active } : {}),
         ...(role === "requester" ? { hospital } : {}),
+        ...(resetMfa ? { reset_mfa: true } : {}),
       },
       {
         onSuccess: () => {
@@ -218,6 +220,16 @@ function EditUserPanel({ user, isMe, onClose }: { user: AdminUser; isMe: boolean
           <Checkbox label={s.accountActive} checked={active} disabled={isMe} onChange={(e) => setActive(e.target.checked)} />
           <p className="ms-8 text-sm text-muted">{s.accountActiveHint}</p>
         </div>
+        {!isDonor &&
+          (user.is_demo_account ? (
+            <Alert tone="info">{s.demoAccount}</Alert>
+          ) : (
+            <div>
+              <p className="mb-2 text-sm text-muted">{user.mfa_enabled ? s.mfaOn : s.mfaOff}</p>
+              {user.mfa_enabled && <Checkbox label={s.resetMfa} checked={resetMfa} onChange={(e) => setResetMfa(e.target.checked)} />}
+              {user.mfa_enabled && <p className="ms-8 text-sm text-muted">{s.resetMfaHint}</p>}
+            </div>
+          ))}
         {update.isError && Object.keys(fields).length === 0 && <Alert tone="danger">{apiErrorText(t, update.error)}</Alert>}
       </div>
     </SidePanel>
