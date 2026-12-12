@@ -238,7 +238,9 @@ def test_the_portal_is_required(api_client, make_user):
     assert res.status_code == 400 and "portal" in res.json()["error"]["details"]["fields"]
 
 
-@pytest.mark.parametrize("role,portal", [("donor", "donor"), ("staff", "staff"), ("lab", "staff"), ("requester", "hospital")])
+@pytest.mark.parametrize(
+    "role,portal", [("donor", "donor"), ("staff", "staff"), ("lab", "staff"), ("requester", "hospital")]
+)
 def test_every_jwt_carries_the_role_also_after_refresh(api_client, make_user, role, portal):
     user = make_user(role=role)
     body = _login(api_client, user.username, portal).json()
