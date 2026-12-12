@@ -82,17 +82,25 @@ class TokenPair:
 
 
 class Portal:
-    """The two separate login pages. Donors never share a login page with the people
-    who can see cases, requests, stock or AI (blood bank, ministry, hospitals, lab)."""
+    """The three separate login tabs (FR-02):
+    - donor: donors (their donations, alerts, certificates);
+    - staff: the blood bank team (staff, lab technicians, admins);
+    - hospital: hospital requesters (blood requests for their own hospital).
+    Donors never share a login page with the people who see cases, requests, stock or AI."""
 
     DONOR = "donor"
     STAFF = "staff"
-    CHOICES = (DONOR, STAFF)
+    HOSPITAL = "hospital"
+    CHOICES = (DONOR, STAFF, HOSPITAL)
 
 
 def portal_of(user: User) -> str:
     """The only portal this account may log in through."""
-    return Portal.DONOR if user.role == User.Role.DONOR else Portal.STAFF
+    if user.role == User.Role.DONOR:
+        return Portal.DONOR
+    if user.role == User.Role.REQUESTER:
+        return Portal.HOSPITAL
+    return Portal.STAFF
 
 
 class AuthService(BaseService):
@@ -104,8 +112,8 @@ class AuthService(BaseService):
         Args:
             username: the account's username.
             password: the plain password (never logged or audited).
-            portal: "donor" or "staff": the login page used. A donor on the staff page,
-                or a staff account on the donor page, gets the SAME neutral error as a
+            portal: "donor", "staff" or "hospital": the login tab used. An account on any tab
+                other than its own (e.g. a donor on the staff tab) gets the SAME neutral error as a
                 wrong password, so the page does not reveal which accounts exist.
 
         Returns:

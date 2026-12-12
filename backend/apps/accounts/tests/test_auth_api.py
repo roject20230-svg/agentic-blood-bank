@@ -16,7 +16,8 @@ def _login(client, username, password=TEST_PASSWORD, portal=None):
 
     if portal is None:
         user = User.objects.filter(username=username).first()
-        portal = "donor" if user is None or user.role == "donor" else "staff"
+        role = user.role if user else "donor"
+        portal = {"donor": "donor", "requester": "hospital"}.get(role, "staff")
     body = {"username": username, "password": password, "portal": portal}
     return client.post(reverse("login"), body, format="json")
 
