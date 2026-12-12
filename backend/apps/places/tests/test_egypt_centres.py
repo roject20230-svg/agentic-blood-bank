@@ -26,6 +26,27 @@ def test_data_file_has_28_nbts_and_5_red_crescent_centres_with_sources():
     assert {c["coords_precision"] for c in centres} <= {"geocoded", "approximate_city"}
 
 
+def test_geocoded_centres_are_in_their_own_city():
+    """A geocoded point must stay near its city (catches matches in another city, like the old
+    Abbasiya point that had landed on a road in Giza). The farthest real one is Marsa Matrouh,
+    km 7 on the Alam El Rum road (~11 km from the city point)."""
+    import math
+
+    def km(a: tuple[float, float], b: tuple[float, float]) -> float:
+        lat1, lng1, lat2, lng2 = map(math.radians, (*a, *b))
+        h = math.sin((lat2 - lat1) / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin((lng2 - lng1) / 2) ** 2
+        return 6371 * 2 * math.asin(math.sqrt(h))
+
+    centres = egypt.load_data()["centres"]
+    geocoded = [c for c in centres if c["coords_precision"] == "geocoded"]
+    assert len(geocoded) >= 26
+    for c in geocoded:
+        assert c["geocode_query"], c["id"]
+        assert km((c["lat"], c["lng"]), (c["city_lat"], c["city_lng"])) < 12, c["id"]
+    abbasiya = next(c for c in centres if c["id"] == "NBTS-02")
+    assert 31.27 < abbasiya["lng"] < 31.30  # east of the Nile, in Abbasiya
+
+
 def test_migration_loaded_real_centres_in_every_governorate():
     real = Centre.objects.exclude(type=Centre.Type.MAIN_CENTRE)
     assert real.count() == 33 and not real.filter(is_demo=True).exists()
@@ -68,7 +89,10 @@ def test_places_api_shows_type_demo_flag_hours_and_free_maps_links(api_client):
     real = next(r for r in rows if r["type"] == "regional_centre" and r["coords_precision"] == "geocoded")
     assert real["is_demo"] is False and real["source_url"].startswith("https://") and real["phone"]
     assert real["opens"] == "" and real["closes"] == ""  # unknown: the site says "call to confirm"
-    assert real["maps_url"] == f"https://www.google.com/maps/search/?api=1&query={real['lat']}%2C{real['lng']}"
+    prefix = "https://www.google.com/maps/search/?api=1&query="
+    lat, lng = real["maps_url"].removeprefix(prefix).split("%2C")
+    # Compare as numbers: the link keeps 6 decimals ("29.913950"), the JSON drops trailing zeros.
+    assert real["maps_url"].startswith(prefix) and (float(lat), float(lng)) == (float(real["lat"]), float(real["lng"]))
     rough = next(r for r in rows if r["coords_precision"] == "approximate_city")
     assert "google.com/maps/search/?api=1&query=" in rough["maps_url"] and "%2C" not in rough["maps_url"]
     van = next(r for r in rows if r["type"] == "mobile_van")
