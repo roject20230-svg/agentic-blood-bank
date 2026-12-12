@@ -5,7 +5,7 @@
 import type { SessionUser } from "@/features/auth/types";
 
 /** One shared demo password (meets the real password policy). */
-export const DEMO_PASSWORD = "Demo-2026-pass";
+export const DEMO_PASSWORD = "123456";
 
 export const MOCK_USERS: readonly SessionUser[] = [
   { id: 1, username: "donor", first_name: "Omar", last_name: "Hassan", email: "donor@example.com", phone: "01000000001", role: "donor", preferred_language: "ar" },

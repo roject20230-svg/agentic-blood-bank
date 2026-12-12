@@ -43,7 +43,7 @@ export function FieldSection() {
           placeholder={f.groupPlaceholder}
           options={BLOOD_GROUPS.map((group) => ({ value: group, label: group }))}
         />
-        <PasswordField label={f.passwordLabel} autoComplete="off" defaultValue="Demo-2026-pass" />
+        <PasswordField label={f.passwordLabel} autoComplete="off" defaultValue="123456" />
         <TextareaField label={f.notesLabel} placeholder={f.notesPlaceholder} rows={3} />
         <Checkbox label={f.consentLabel} className="md:col-span-2" />
       </div>

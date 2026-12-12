@@ -49,7 +49,7 @@ docker compose up --build
 
 On start the backend runs `python manage.py seed`: synthetic demo data (centre, 10 official vans with
 this week's visits, hospitals, stock, 250 fake donors, demo urgent request `UR-<year>-00042`).
-Demo logins (development only): `donor`, `staff`, `lab`, `hospital`, `admin` with password `Demo-2026-pass`.
+Demo logins (local and live demo): `donor`, `staff`, `lab`, `hospital`, `admin` with password `123456`.
 
 Create your own admin user:
 ```bash
@@ -95,8 +95,7 @@ Each role sees only its own data: another hospital's request or another donor's 
 | Everyone logged in | | S-60 notifications · S-61 profile |
 
 **Demo logins:**
-- **Local (development only):** the five usernames above with the password `Demo-2026-pass`.
-- **Live demo:** each login has its own strong random password. The passwords are kept only in the project owner's private secrets file (see `docs/hosting.md`); they are never written in the repo, the docs or chat messages. Ask the owner for one.
+- **Local and live demo:** the five usernames above with the password `123456` (set by migration `accounts/0002`; synthetic data only).
 
 Safety rules visible in the screens:
 - The AI agent and the rules only **propose**: a person approves every donor alert.
