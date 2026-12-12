@@ -23,6 +23,20 @@ export interface LoginResponse {
 }
 
 /**
+ * FR-01b: a team account's password was accepted; now the 6-digit code is needed.
+ * "setup" (first time) also carries the secret and the QR link for the authenticator app.
+ */
+export interface MfaChallenge {
+  mfa: "setup" | "required";
+  mfa_token: string;
+  secret?: string;
+  otpauth_url?: string;
+}
+
+export type LoginStart = LoginResponse | MfaChallenge;
+export const isMfaChallenge = (r: LoginStart): r is MfaChallenge => "mfa" in r;
+
+/**
  * The three separate login tabs (FR-02): donors never share one with the team.
  * - donor: donors; - staff: blood bank staff, lab and admin; - hospital: hospital requesters.
  */

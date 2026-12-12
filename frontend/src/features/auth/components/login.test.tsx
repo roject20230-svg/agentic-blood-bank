@@ -77,6 +77,43 @@ describe("medical team login (/staff/login)", () => {
   });
 });
 
+describe("two-step login (FR-01b)", () => {
+  it("shows the QR code the first time, then sends the 6-digit code", async () => {
+    const api = mockApi({
+      "POST /auth/login/": () => ({ mfa: "setup", mfa_token: "tok", secret: "ABCDEF", otpauth_url: "otpauth://totp/x?secret=ABCDEF" }),
+      "POST /auth/login/mfa/": () => ({ access: "a", refresh: "r", user }),
+    });
+    renderPage(<StaffLoginPage />, { path: "/en/staff/login" });
+    fireEvent.change(screen.getByLabelText(/Username/), { target: { value: "sara" } });
+    fireEvent.change(screen.getByLabelText(/Password/, { selector: "input" }), { target: { value: "secret-123" } });
+    fireEvent.click(screen.getByRole("button", { name: "Log in" }));
+    expect(await screen.findByRole("heading", { name: "Set up two-step login" })).toBeTruthy();
+    expect(screen.getByText("ABCDEF")).toBeTruthy();
+    expect(session.getUser()).toBeNull(); // no tokens before the code
+    fireEvent.change(screen.getByLabelText(/6-digit code/), { target: { value: "123 456" } });
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    await screen.findByText("navigated");
+    expect(api.bodies["POST /auth/login/mfa/"]).toEqual({ mfa_token: "tok", code: "123456" });
+  });
+
+  it("explains a wrong code and lets the person try again", async () => {
+    mockApi({
+      "POST /auth/login/": () => ({ mfa: "required", mfa_token: "tok" }),
+      "POST /auth/login/mfa/": () => {
+        throw { status: 401, body: { error: { code: "invalid_mfa_code", message: "x", details: {} } } };
+      },
+    });
+    renderPage(<StaffLoginPage />, { path: "/ar/staff/login" });
+    fireEvent.change(screen.getByLabelText(/اسم المستخدم/), { target: { value: "sara" } });
+    fireEvent.change(screen.getByLabelText(/كلمة المرور/, { selector: "input" }), { target: { value: "secret-123" } });
+    fireEvent.click(screen.getByRole("button", { name: "تسجيل الدخول" }));
+    expect(await screen.findByRole("heading", { name: "أدخل الرمز المكوّن من 6 أرقام" })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText(/الرمز/), { target: { value: "000000" } });
+    fireEvent.click(screen.getByRole("button", { name: "تأكيد" }));
+    expect(await screen.findByText(/الرمز غير صحيح/)).toBeTruthy();
+  });
+});
+
 describe("hospital login (/hospital/login)", () => {
   it("has its own header, marks its tab and sends portal=hospital", async () => {
     const api = mockApi({ "POST /auth/login/": () => ({ access: "a", refresh: "r", user: { ...user, username: "hospital", role: "requester" } }) });

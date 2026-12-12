@@ -4,17 +4,29 @@ import { refreshTokens, tokenStore } from "@/lib/api";
 import { env } from "@/lib/env";
 import { authApi } from "../api";
 import { session } from "../session";
-import type { Portal } from "../types";
+import { isMfaChallenge, type LoginResponse, type Portal } from "../types";
 
-/** Log in; on success stores tokens and the profile. */
+function keep({ access, refresh, user }: LoginResponse) {
+  tokenStore.set({ access, refresh });
+  session.setUser(user);
+}
+
+/** Log in; stores tokens and the profile, unless a team account still needs its code (FR-01b). */
 export function useLogin() {
   return useMutation({
     mutationFn: ({ username, password, portal }: { username: string; password: string; portal: Portal }) =>
       authApi.login(username, password, portal),
-    onSuccess: ({ access, refresh, user }) => {
-      tokenStore.set({ access, refresh });
-      session.setUser(user);
+    onSuccess: (result) => {
+      if (!isMfaChallenge(result)) keep(result);
     },
+  });
+}
+
+/** FR-01b second step: send the authenticator code; on success stores tokens and the profile. */
+export function useLoginMfa() {
+  return useMutation({
+    mutationFn: ({ mfaToken, code }: { mfaToken: string; code: string }) => authApi.loginMfa(mfaToken, code),
+    onSuccess: keep,
   });
 }
 

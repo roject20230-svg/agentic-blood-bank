@@ -44,6 +44,8 @@ const me: AdminUser = {
   hospital: null,
   last_login: null,
   date_joined: "2026-01-01T00:00:00Z",
+  mfa_enabled: true,
+  is_demo_account: false,
 };
 const staff: AdminUser = { ...me, id: 2, username: "nour", first_name: "Nour", role: "staff" };
 
