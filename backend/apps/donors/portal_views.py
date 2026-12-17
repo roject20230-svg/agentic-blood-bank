@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema
-from rest_framework import generics
+from rest_framework import generics, serializers
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -74,3 +74,38 @@ class PreferencesView(APIView):
             portal.Preferences(**payload.validated_data),
         )
         return Response(PreferencesSerializer(donor).data)
+
+
+class LocationInputSerializer(serializers.Serializer):
+    latitude = serializers.FloatField(min_value=21.5, max_value=32.0)  # Egypt only
+    longitude = serializers.FloatField(min_value=24.5, max_value=37.5)
+
+
+class LocationView(APIView):
+    """FR-47: the donor shares an approximate location (rounded to ~1 km) for nearby urgent alerts.
+
+    PUT    /api/me/location/   {latitude, longitude} -> stored rounded
+    DELETE /api/me/location/   forget it (the governorate is used again)
+    """
+
+    permission_classes = [IsDonor]
+
+    @extend_schema(request=LocationInputSerializer, responses={200: dict}, tags=["donor"])
+    def put(self, request: Request) -> Response:
+        from apps.core.geo import round_location
+
+        payload = LocationInputSerializer(data=request.data)
+        payload.is_valid(raise_exception=True)
+        donor = portal.donor_of(request.user)  # type: ignore[arg-type]
+        donor.latitude, donor.longitude = round_location(
+            payload.validated_data["latitude"], payload.validated_data["longitude"]
+        )
+        donor.save(update_fields=["latitude", "longitude", "updated_at"])
+        return Response({"latitude": str(donor.latitude), "longitude": str(donor.longitude)})
+
+    @extend_schema(responses={204: None}, tags=["donor"])
+    def delete(self, request: Request) -> Response:
+        donor = portal.donor_of(request.user)  # type: ignore[arg-type]
+        donor.latitude = donor.longitude = None
+        donor.save(update_fields=["latitude", "longitude", "updated_at"])
+        return Response(status=204)

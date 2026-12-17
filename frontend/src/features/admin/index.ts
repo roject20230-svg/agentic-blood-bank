@@ -6,3 +6,4 @@ export { MessageLogPage } from "./components/MessageLogPage";
 export { ReportsPage } from "./components/ReportsPage";
 export { SettingsPage } from "./components/SettingsPage";
 export { UsersPage } from "./components/UsersPage";
+export { HospitalsPage } from "./components/HospitalsPage";

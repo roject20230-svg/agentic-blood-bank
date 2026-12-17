@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import secrets
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -31,6 +32,7 @@ from apps.inventory.services import InventoryService
 
 from .models import ConsentRecord, Donation, Donor
 
+logger = logging.getLogger(__name__)
 
 class AuditAction:
     DONOR_REGISTERED = "donor.registered"
@@ -158,6 +160,8 @@ class DonorRegistrationService(BaseService):
         BaseService(actor=actor).audit(
             AuditAction.DONOR_REGISTERED, target=donor, donor_code=donor.donor_code, by_staff=by_staff
         )
+        if user.email:
+            transaction.on_commit(lambda: send_welcome_email(donor))
         return donor
 
     def _unique_donor_code(self) -> str:
@@ -167,6 +171,37 @@ class DonorRegistrationService(BaseService):
             if not Donor.objects.filter(donor_code=code).exists():
                 return code
         return f"D-{secrets.token_hex(4).upper()}"  # pragma: no cover - fallback after 5 collisions
+
+
+_WELCOME = {
+    "en": (
+        "Welcome to the Blood Bank",
+        "Hello {name},\n\nThank you for registering as a blood donor. Your donor code is {code}.\n"
+        "Show it at the centre or an official van. We will only contact you when your blood type is needed.\n\n"
+        "Your dashboard: {link}",
+    ),
+    "ar": (
+        "مرحبًا بك في بنك الدم",
+        "مرحبًا {name}،\n\nشكرًا لتسجيلك متبرعًا بالدم. كود المتبرع الخاص بك هو {code}.\n"
+        "اعرضه في المركز أو في إحدى العربات الرسمية. لن نتواصل معك إلا عند الحاجة إلى فصيلتك.\n\n"
+        "لوحتك: {link}",
+    ),
+}
+
+
+def send_welcome_email(donor: Donor) -> None:
+    """Welcome email with the donor code (sent after the sign-up is saved; never breaks the sign-up)."""
+    from django.conf import settings
+    from django.core.mail import send_mail
+
+    user = donor.user
+    lang = user.preferred_language if user.preferred_language in _WELCOME else "ar"
+    subject, body = _WELCOME[lang]
+    link = f"{settings.FRONTEND_URL}/{lang}/dashboard/donor"
+    try:
+        send_mail(subject, body.format(name=user.first_name, code=donor.donor_code, link=link), None, [user.email])
+    except Exception:  # noqa: BLE001 - a mail outage must not undo a registration
+        logger.exception("Welcome email could not be sent (donor %s).", donor.donor_code)
 
 
 def registration_from(validated: dict[str, Any]) -> Registration:

@@ -60,8 +60,8 @@ class AuditLog(models.Model):
 class CentreSettings(models.Model):
     """S-54: blood-bank-wide settings (one row, id=1). Read with `CentreSettings.load()`."""
 
-    #: Donors within this distance of a need may be alerted (used by outreach once donor
-    #: locations exist; today donors are matched by governorate).
+    #: FR-47: for an urgent request, only donors within this distance of the hospital are
+    #: proposed (donor's shared location, else the centre of their governorate).
     alert_radius_km = models.PositiveSmallIntegerField(default=25)
     contact_phone = models.CharField(max_length=20, blank=True)
     contact_email = models.EmailField(blank=True)

@@ -18,6 +18,7 @@ import json
 import random
 from datetime import date, time, timedelta
 from decimal import Decimal
+from importlib import import_module
 from typing import Any
 
 from django.conf import settings
@@ -183,6 +184,9 @@ HOSPITALS = [
     ("arish-general", "El Arish General Hospital", "مستشفى العريش العام", "0200000106"),
 ]
 
+#: FR-47: hospital locations, shared with the blood_requests 0005 data migration.
+HOSPITAL_LOCATIONS = import_module("apps.blood_requests.migrations.0005_location").DEMO_LOCATIONS
+
 # Available units per group (O- critical, B-/A-/AB- low, the rest fine); split across components below.
 # Chosen so the AI agents have real decisions (ai/agents): A+ looks "fine" by threshold (45 ≥ 25) but
 # hospitals use ~12 a day, so it lasts under 4 days; AB- looks "low" (21) but lasts ~50 days, and
@@ -289,8 +293,13 @@ class Command(BaseCommand):
 
     def _hospitals_and_demo_request(self, today: date) -> None:
         for slug, name_en, name_ar, phone in HOSPITALS:
+            gov, addr_en, addr_ar, lat, lng = HOSPITAL_LOCATIONS[slug]
             Hospital.objects.update_or_create(
-                slug=slug, defaults={"name_en": name_en, "name_ar": name_ar, "phone": phone}
+                slug=slug,
+                defaults={
+                    "name_en": name_en, "name_ar": name_ar, "phone": phone, "governorate": gov,
+                    "address_en": addr_en, "address_ar": addr_ar, "latitude": lat, "longitude": lng,
+                },
             )
         code = f"UR-{today.year}-{DEMO_REQUEST_SUFFIX}"
         request, created = UrgentRequest.objects.get_or_create(
