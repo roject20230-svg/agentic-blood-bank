@@ -20,6 +20,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from apps.accounts.permissions import IsPublic, IsStaff
+from apps.core.services import BaseService
 from apps.inventory.serializers import BloodUnitSerializer
 
 from . import selectors
@@ -133,6 +134,10 @@ class DonorLookupView(APIView):
         payload = NationalIdLookupSerializer(data=request.data)
         payload.is_valid(raise_exception=True)
         donor = find_by_national_id(payload.validated_data["national_id"])
+        # Who searched donors by national ID is recorded (never the ID itself).
+        BaseService(actor=request.user).audit(  # type: ignore[arg-type]
+            "donor.looked_up", target=donor or "no_match", found=donor is not None
+        )
         if donor is None:
             return Response({"found": False, "donor": None})
         return Response(
@@ -145,7 +150,11 @@ class DonorDetailView(APIView):
 
     @extend_schema(responses={200: DonorDetailSerializer}, tags=["donors"])
     def get(self, request: Request, donor_code: str) -> Response:
-        return Response(DonorDetailSerializer(selectors.donor_by_code(donor_code=donor_code)).data)
+        donor = selectors.donor_by_code(donor_code=donor_code)
+        # Privacy (Law 151/2020): every opening of a donor's file is recorded in the audit log,
+        # and the donor can see who opened it (privacy centre).
+        BaseService(actor=request.user).audit("donor.viewed", target=donor, donor_code=donor.donor_code)  # type: ignore[arg-type]
+        return Response(DonorDetailSerializer(donor).data)
 
 
 class RecordDonationView(APIView):

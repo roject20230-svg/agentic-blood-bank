@@ -77,6 +77,8 @@ export const admin = {
     hospitalPlaceholder: "Choose a hospital",
     accountActive: "Account active",
     accountActiveHint: "An inactive user cannot log in. Their records stay.",
+    locked: "Locked after 5 wrong passwords (15 minutes).",
+    unlock: "Unlock now",
     resetMfa: "Reset the authenticator app",
     resetMfaHint: "For a lost or new phone: at the next login the person scans a new QR code.",
     mfaOn: "Two-step login is set up.",
