@@ -163,6 +163,9 @@ describe("S-54 Settings", () => {
     alert_radius_km: 25,
     contact_phone: "",
     contact_email: "",
+        interval_days_male: 90,
+        interval_days_female: 120,
+        reminders_enabled: true,
     thresholds: [{ blood_group: "O-", critical_below: 10, low_below: 25 }],
   };
 

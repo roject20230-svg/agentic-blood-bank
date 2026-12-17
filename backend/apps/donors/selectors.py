@@ -2,15 +2,12 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
-
 from django.db.models import Count, Max, Q, QuerySet
-from django.utils import timezone
 
 from apps.core.exceptions import NotFound
+from apps.core.models import rested_since_last_donation
 
 from .models import Donation, Donor
-from .services import DAYS_BETWEEN_DONATIONS
 
 
 def donor_list(
@@ -41,8 +38,7 @@ def donor_list(
     if governorate:
         qs = qs.filter(governorate=governorate)
     if eligible_only:
-        cutoff = timezone.localdate() - timedelta(days=DAYS_BETWEEN_DONATIONS)
-        qs = qs.filter(Q(last_donation__isnull=True) | Q(last_donation__lte=cutoff))
+        qs = qs.filter(Q(last_donation__isnull=True) | rested_since_last_donation("last_donation"))
     return qs.order_by("-created_at")
 
 

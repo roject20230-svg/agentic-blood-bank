@@ -63,6 +63,8 @@ export interface AdminUser {
   mfa_enabled: boolean;
   /** One of the team's shared demo logins (they skip the two-step login). */
   is_demo_account: boolean;
+  /** Locked after 5 wrong passwords until this time (or null). */
+  locked_until?: string | null;
 }
 
 export interface NewUser {
@@ -81,6 +83,8 @@ export interface UserChanges {
   hospital?: string;
   /** FR-01b: lost phone -> set up the authenticator app again at the next login. */
   reset_mfa?: boolean;
+  /** Clear a lockout after too many wrong passwords. */
+  unlock?: boolean;
 }
 
 export interface PendingDonor {
@@ -113,6 +117,10 @@ export interface AdminSettings {
   alert_radius_km: number;
   contact_phone: string;
   contact_email: string;
+  /** FR-59 days between donations, and FR-11 reminders on/off. */
+  interval_days_male: number;
+  interval_days_female: number;
+  reminders_enabled: boolean;
   thresholds: Threshold[];
 }
 

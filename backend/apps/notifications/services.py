@@ -13,6 +13,7 @@ from django.utils import timezone
 from apps.accounts.models import User
 from apps.core.compatibility import donor_groups_for_shortage
 from apps.core.exceptions import Conflict, ValidationFailed
+from apps.core.models import rested_since_last_donation
 from apps.core.services import BaseService
 from apps.donors.models import Donor
 
@@ -94,7 +95,6 @@ def eligible_donors_for(
     from apps.core.geo import as_point, distance_km, governorate_centres
 
     groups = donor_groups_for_shortage(blood_group)
-    cutoff = today - timedelta(days=DAYS_BETWEEN_DONATIONS)
     donors = (
         Donor.objects.filter(
             blood_group__in=groups, consent_messages=True, user__is_active=True, verified_at__isnull=False
@@ -104,7 +104,7 @@ def eligible_donors_for(
         .filter(Q(paused_until__isnull=True) | Q(paused_until__lt=today))
         .exclude(pk__in=recently_messaged_donor_ids())
         .annotate(last=Max("donations__donated_on"))
-        .filter(Q(last__isnull=True) | Q(last__lte=cutoff))
+        .filter(Q(last__isnull=True) | rested_since_last_donation("last", today=today))
         .select_related("user")
     )
     distances: dict[int, float] = {}
@@ -271,3 +271,56 @@ class OutreachService(BaseService):
     def _ensure_draft(campaign: OutreachCampaign) -> None:
         if campaign.status != OutreachCampaign.Status.DRAFT:
             raise Conflict("This outreach was already decided.", code="outreach_decided")
+
+
+#: FR-11: at most this many reminders per daily run (spreads a big backlog over days).
+MAX_REMINDERS_PER_RUN = 200
+
+
+def remind_eligible_donors(*, today: date | None = None) -> int:
+    """FR-11: "You can donate again" — one in-app notification + one message per eligible date.
+
+    Only verified, consenting, active donors with alerts on and not paused; once per
+    next-eligible date (Donor.reminded_for), and never during the weekly outreach limit.
+    """
+    from apps.core.models import CentreSettings, donation_interval_days
+
+    today = today or timezone.localdate()
+    row = CentreSettings.load()
+    if not row.reminders_enabled:
+        return 0
+    busy = recently_messaged_donor_ids()
+    donors = (
+        Donor.objects.filter(consent_messages=True, user__is_active=True, verified_at__isnull=False)
+        .filter(Q(notify_whatsapp=True) | Q(notify_email=True))
+        .filter(Q(paused_until__isnull=True) | Q(paused_until__lt=today))
+        .annotate(last=Max("donations__donated_on"))
+        .filter(last__isnull=False)
+        .filter(rested_since_last_donation("last", today=today))
+        .select_related("user")
+    )
+    sent = 0
+    for donor in donors:
+        due = donor.last + timedelta(days=donation_interval_days(donor.sex, row))
+        if donor.reminded_for == due or donor.pk in busy:
+            continue
+        ar = donor.user.preferred_language == "ar"
+        body = (
+            "يمكنك التبرع بالدم مرة أخرى من اليوم. اختر أقرب مكان على الموقع. أرسل STOP لإيقاف الرسائل."
+            if ar
+            else "You can donate blood again from today. Find the nearest place on the website. Reply STOP to stop."
+        )
+        OutboundMessage.objects.create(donor=donor, channel=donor.channel, body=body)
+        NotificationService.notify_users(
+            [donor.user],
+            kind="donation_reminder",
+            title=("You can donate again", "يمكنك التبرع مرة أخرى"),
+            body=("Thank you for being a donor. Find a place near you.", "شكرًا لأنك متبرع. اعثر على مكان قريب منك."),
+            link="/where-to-donate",
+        )
+        donor.reminded_for = due
+        donor.save(update_fields=["reminded_for", "updated_at"])
+        sent += 1
+        if sent >= MAX_REMINDERS_PER_RUN:
+            break
+    return sent

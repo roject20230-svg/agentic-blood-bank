@@ -43,6 +43,7 @@ export const adminApi = {
   forecasts: () => apiClient.get<Forecasts>("/admin/forecasts/"),
   report: () => apiClient.get<MonthRow[]>("/admin/reports/monthly/"),
   reportCsv: () => apiClient.download("/admin/reports/monthly/", { export: "csv" }),
+  reportXlsx: () => apiClient.download("/admin/reports/monthly/", { export: "xlsx" }),
   users: (query: Query) => apiClient.get<Paginated<AdminUser>>("/admin/users/", { query }),
   createUser: (body: NewUser) => apiClient.post<AdminUser>("/admin/users/", body),
   updateUser: ({ id, ...body }: UserChanges & { id: number }) => apiClient.patch<AdminUser>(`/admin/users/${id}/`, body),

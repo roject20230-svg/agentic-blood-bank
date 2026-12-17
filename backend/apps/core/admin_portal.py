@@ -144,6 +144,40 @@ def monthly_report_csv(today: date) -> str:
     return buffer.getvalue()
 
 
+def monthly_report_xlsx(today: date) -> bytes:
+    """FR-24: the same report as an Excel workbook (English + Arabic headers, a total row)."""
+    from openpyxl import Workbook
+    from openpyxl.styles import Alignment, Font, PatternFill
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Monthly report"
+    ws.append(["Agentic Based Blood Bank — monthly report / التقرير الشهري"])
+    ws.append([f"Generated {today:%Y-%m-%d}"])
+    ws.append([])
+    headers = ["Month / الشهر", "Donations / التبرعات", "Units used / المستخدمة"]
+    ws.append([*headers, "Discarded / المستبعدة", "Expired / المنتهية"])
+    header_row = ws.max_row
+    rows = monthly_report(today)
+    for row in rows:
+        ws.append([row["month"], row["donations"], row["used"], row["discarded"], row["expired"]])
+    first, last = header_row + 1, ws.max_row
+    ws.append(["Total / الإجمالي", *[f"=SUM({c}{first}:{c}{last})" for c in "BCDE"]])
+    ws["A1"].font = Font(bold=True, size=14, color="A8323C")
+    for cell in ws[header_row]:
+        cell.font = Font(bold=True, color="FFFFFF")
+        cell.fill = PatternFill("solid", fgColor="C8404B")
+        cell.alignment = Alignment(horizontal="center", wrap_text=True)
+    for cell in ws[ws.max_row]:
+        cell.font = Font(bold=True)
+    for col, width in zip("ABCDE", (18, 18, 20, 20, 18), strict=True):
+        ws.column_dimensions[col].width = width
+    ws.freeze_panes = ws.cell(row=header_row + 1, column=1)
+    buffer = io.BytesIO()
+    wb.save(buffer)
+    return buffer.getvalue()
+
+
 # --- S-53 users & roles ------------------------------------------------------------------------
 
 
@@ -200,6 +234,8 @@ class UserChanges:
     hospital: str | None = None
     #: FR-01b: lost phone -> the next login sets up the authenticator app again.
     reset_mfa: bool = False
+    #: Clear an account lockout (too many wrong passwords).
+    unlock: bool = False
 
 
 class UserAdminService(BaseService):
@@ -273,7 +309,14 @@ class UserAdminService(BaseService):
         if changes.reset_mfa:
             user.mfa_secret, user.mfa_enabled, user.mfa_last_step = "", False, 0
             self.audit(AuditAction.MFA_RESET, target=user)
-        user.save(update_fields=["role", "is_staff", "is_active", "mfa_secret", "mfa_enabled", "mfa_last_step"])
+        if changes.unlock:
+            user.failed_logins, user.locked_until = 0, None
+        user.save(
+            update_fields=[
+                "role", "is_staff", "is_active", "mfa_secret", "mfa_enabled", "mfa_last_step",
+                "failed_logins", "locked_until",
+            ]
+        )
         self.audit(
             AuditAction.USER_UPDATED, target=user, before=before, after={"role": user.role, "is_active": user.is_active}
         )
@@ -305,6 +348,9 @@ def current_settings() -> dict[str, object]:
         "alert_radius_km": general.alert_radius_km,
         "contact_phone": general.contact_phone,
         "contact_email": general.contact_email,
+        "interval_days_male": general.interval_days_male,
+        "interval_days_female": general.interval_days_female,
+        "reminders_enabled": general.reminders_enabled,
         "thresholds": [
             {
                 "blood_group": g,
@@ -333,7 +379,10 @@ class SettingsService(BaseService):
             centre.save()
             changed.append("centre")
         general = CentreSettings.load()
-        for field in ("alert_radius_km", "contact_phone", "contact_email"):
+        for field in (
+            "alert_radius_km", "contact_phone", "contact_email",
+            "interval_days_male", "interval_days_female", "reminders_enabled",
+        ):
             if field in data:
                 setattr(general, field, data[field])
                 changed.append(field)

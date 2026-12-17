@@ -57,6 +57,8 @@ export const DONOR_PATHS = {
   home: "dashboard/donor",
   history: "dashboard/donor/donations",
   preferences: "dashboard/donor/preferences",
+  booking: "dashboard/donor/booking",
+  privacy: "dashboard/donor/privacy",
 } as const;
 
 /** Printable certificate of one of the donor's donations (S-11). */

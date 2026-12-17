@@ -89,6 +89,7 @@ class AdminUserSerializer(serializers.ModelSerializer):
         fields = [
             "id", "username", "first_name", "last_name", "email", "role", "is_active",
             "preferred_language", "hospital", "last_login", "date_joined", "mfa_enabled", "is_demo_account",
+            "locked_until",
         ]  # fmt: skip
 
     def get_hospital(self, obj: User) -> dict[str, str] | None:
@@ -113,6 +114,7 @@ class UserChangesSerializer(serializers.Serializer):
     is_active = serializers.BooleanField(required=False)
     hospital = serializers.CharField(max_length=60, required=False, allow_blank=True)
     reset_mfa = serializers.BooleanField(required=False, default=False)
+    unlock = serializers.BooleanField(required=False, default=False)
 
 
 class PendingDonorSerializer(serializers.ModelSerializer):
@@ -146,6 +148,10 @@ class SettingsSerializer(serializers.Serializer):
     alert_radius_km = serializers.IntegerField(min_value=1, max_value=200, required=False)
     contact_phone = serializers.RegexField(r"^[0-9+ ]{0,20}$", allow_blank=True, required=False)
     contact_email = serializers.EmailField(allow_blank=True, required=False)
+    #: FR-59: days between donations (56–365, the shortest any guideline allows is 8 weeks).
+    interval_days_male = serializers.IntegerField(min_value=56, max_value=365, required=False)
+    interval_days_female = serializers.IntegerField(min_value=56, max_value=365, required=False)
+    reminders_enabled = serializers.BooleanField(required=False)
     thresholds = ThresholdSerializer(many=True, required=False)
 
 

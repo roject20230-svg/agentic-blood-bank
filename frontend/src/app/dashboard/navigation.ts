@@ -46,7 +46,9 @@ export function navigationFor(role: Role, t: Dictionary): NavEntry[] {
       return [
         { path: DONOR_PATHS.home, label: t.donorPortal.nav.home, icon: "heart", end: true },
         { path: DONOR_PATHS.history, label: t.donorPortal.nav.history, icon: "calendar" },
+        { path: DONOR_PATHS.booking, label: t.donorSelf.nav.booking, icon: "calendar" },
         { path: DONOR_PATHS.preferences, label: t.donorPortal.nav.preferences, icon: "mail" },
+        { path: DONOR_PATHS.privacy, label: t.donorSelf.nav.privacy, icon: "shield-check" },
         ...shared,
       ];
     case "admin":

@@ -16,12 +16,12 @@ from django.utils import timezone
 from apps.accounts.models import User
 from apps.core.compatibility import donor_groups_for_shortage
 from apps.core.exceptions import NotFound, ValidationFailed
+from apps.core.models import donation_interval_days
 from apps.core.services import BaseService
 from apps.inventory.selectors import blood_needs
 from apps.places.selectors import PlaceRow, place_list
 
 from .models import ConsentRecord, Donation, Donor
-from .services import DAYS_BETWEEN_DONATIONS
 
 #: How many places S-10 suggests.
 NEAREST_PLACES = 4
@@ -43,9 +43,10 @@ def last_donation(donor: Donor) -> date | None:
 
 
 def eligibility(donor: Donor, today: date) -> dict[str, object]:
-    """S-10: may the donor give blood today? Next date = last donation + 90 days."""
+    """S-10: may the donor give blood today? Next date = last donation + the admin's interval
+    for the donor's sex (FR-59: 90 days for men, 120 for women by default)."""
     last = last_donation(donor)
-    next_date = last + timedelta(days=DAYS_BETWEEN_DONATIONS) if last else None
+    next_date = last + timedelta(days=donation_interval_days(donor.sex)) if last else None
     eligible = next_date is None or next_date <= today
     return {
         "eligible": eligible,

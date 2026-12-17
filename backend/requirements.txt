@@ -10,6 +10,7 @@ psycopg[binary]>=3.2,<4
 whitenoise>=6.7,<7
 cryptography>=43,<47        # encrypts national IDs at rest (FR-07)
 gunicorn>=23,<24
+openpyxl>=3.1,<4           # FR-24: reports as Excel (.xlsx)
 
 # Background jobs (local dev; production uses GitHub Actions cron)
 celery>=5.4,<6

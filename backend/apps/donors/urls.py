@@ -1,6 +1,7 @@
 """URL routes of the donors app, mounted under /api/."""
 from django.urls import path
 
+from . import self_service as me
 from .portal_views import CertificateView, DonorHomeView, LocationView, OwnDonationListView, PreferencesView
 from .views import (
     DonorDetailView,
@@ -12,6 +13,14 @@ from .views import (
 )
 
 urlpatterns = [
+    # Term-2 donor self-service: booking (FR-49), blood journey (FR-51), privacy centre (FR-57).
+    path("me/appointments/", me.MyAppointmentsView.as_view(), name="donor-appointments"),
+    path("me/appointments/<str:code>/cancel/", me.CancelAppointmentView.as_view(), name="donor-appointment-cancel"),
+    path("appointments/", me.StaffAppointmentsView.as_view(), name="staff-appointments"),
+    path("me/journey/", me.JourneyView.as_view(), name="donor-journey"),
+    path("me/privacy/", me.PrivacyView.as_view(), name="donor-privacy"),
+    path("me/export/", me.ExportView.as_view(), name="donor-export"),
+    path("me/delete-request/", me.DeleteRequestView.as_view(), name="donor-delete-request"),
     # Donor dashboard (S-10…S-12): the logged-in donor's own data only.
     path("me/donor/", DonorHomeView.as_view(), name="donor-home"),
     path("me/donations/", OwnDonationListView.as_view(), name="donor-donations"),

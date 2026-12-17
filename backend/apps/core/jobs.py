@@ -91,10 +91,18 @@ def roll_demo_vans() -> str:
     return f"{vans} demo van(s), {visits} new visit(s)"
 
 
+def remind_donors() -> str:
+    """FR-11: remind donors (consent given) on the day they may donate again."""
+    from apps.notifications.services import remind_eligible_donors
+
+    return f"{remind_eligible_donors()} donors reminded"
+
+
 JOBS: dict[str, Callable[[], str]] = {
     "expire_units": expire_units,
     "warn_expiring_units": warn_expiring_units,
     "propose_shortage_outreach": propose_shortage_outreach,
+    "remind_donors": remind_donors,  # before send_messages, so today's reminders go out today
     "send_messages": send_messages,
     "record_demand": record_demand,
     "forecast_demand": forecast_demand,

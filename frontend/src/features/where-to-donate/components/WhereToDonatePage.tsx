@@ -29,6 +29,15 @@ const STAGGER_MAX = 12;
 /** Cards shown at first and added per "Show more" (the map always shows every place). */
 const PAGE_SIZE = 24;
 
+/** Straight-line distance in km between the visitor and a place (haversine). */
+function distanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
+  const rad = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * rad;
+  const dLng = (b.lng - a.lng) * rad;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLng / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(h));
+}
+
 export function WhereToDonatePage() {
   const { t, lang } = useI18n();
   useDocumentTitle(t.places.title, t.meta.siteName);
@@ -38,7 +47,32 @@ export function WhereToDonatePage() {
   const groupParam = params.get("group");
   const group = BLOOD_GROUPS.includes(groupParam as BloodGroup) ? (groupParam as BloodGroup) : null;
   const query = usePlaces();
-  const places = useFilteredPlaces(query.data, filters, lang);
+  const filtered = useFilteredPlaces(query.data, filters, lang);
+  // "Nearest to me": the browser's location, used only here to sort (never sent or stored).
+  const [me, setMe] = useState<{ lat: number; lng: number } | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [locateFailed, setLocateFailed] = useState(false);
+  const places = useMemo(
+    () => (me ? [...filtered].sort((a, b) => distanceKm(me, a) - distanceKm(me, b)) : filtered),
+    [filtered, me],
+  );
+  const locate = () => {
+    setLocateFailed(false);
+    if (!("geolocation" in navigator)) return setLocateFailed(true);
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLocating(false);
+        setMe({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        setFilters({ governorate: "" });
+      },
+      () => {
+        setLocating(false);
+        setLocateFailed(true);
+      },
+      { enableHighAccuracy: false, timeout: 15_000, maximumAge: 600_000 },
+    );
+  };
   const counts = useMemo(() => countByGovernorate(query.data ?? [], filters, lang), [query.data, filters, lang]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [view, setView] = useState<View>("list");
@@ -83,9 +117,20 @@ export function WhereToDonatePage() {
 
         <div className="flex flex-wrap items-center justify-between gap-4">
           {/* min-h: the line keeps its height before the data arrives (no layout shift). */}
-          <p className="min-h-7 font-semibold text-ink" aria-live="polite">
-            {query.isSuccess && interpolate(t.places.results, { count: formatNumber(places.length, lang) })}
-          </p>
+          <div className="flex flex-col gap-1">
+            <p className="min-h-7 font-semibold text-ink" aria-live="polite">
+              {query.isSuccess && interpolate(t.places.results, { count: formatNumber(places.length, lang) })}
+            </p>
+            {me && places[0] && (
+              <p className="text-sm text-muted">
+                {interpolate(t.places.nearest.sorted, { km: formatNumber(Math.round(distanceKm(me, places[0])), lang) })}
+              </p>
+            )}
+            {locateFailed && <p role="alert" className="text-sm font-semibold text-danger">{t.places.nearest.failed}</p>}
+          </div>
+          <Button variant={me ? "secondary" : "outline"} size="sm" leadingIcon="map-pin" loading={locating} onClick={locate}>
+            {t.places.nearest.button}
+          </Button>
           <SegmentedControl
             className="lg:hidden"
             label={t.places.view.label}

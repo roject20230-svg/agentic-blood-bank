@@ -17,6 +17,7 @@ from django.utils import timezone
 from apps.accounts.models import User
 from apps.core import crypto
 from apps.core.exceptions import Conflict, ValidationFailed
+from apps.core.models import donation_interval_days
 from apps.core.services import BaseService
 from apps.core.validators import (
     MAX_DONOR_AGE,
@@ -257,8 +258,9 @@ class DonationService(BaseService):
             raise _field_error("volume_ml", f"Between {MIN_VOLUME_ML} and {MAX_VOLUME_ML} ml.")
         donor = Donor.objects.select_for_update().get(pk=donor.pk)
         last = donor.donations.aggregate(last=Max("donated_on"))["last"]
-        if last and donated_on < last + timedelta(days=DAYS_BETWEEN_DONATIONS):
-            next_date = last + timedelta(days=DAYS_BETWEEN_DONATIONS)
+        interval = donation_interval_days(donor.sex)  # FR-59
+        if last and donated_on < last + timedelta(days=interval):
+            next_date = last + timedelta(days=interval)
             raise Conflict(
                 f"This donor gave blood on {last}; next possible date is {next_date}.",
                 code="donated_recently",
