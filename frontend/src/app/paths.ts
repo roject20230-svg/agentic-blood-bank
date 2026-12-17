@@ -10,6 +10,7 @@ export const ROUTES = {
   home: "", // S-01
   eligibility: "can-i-donate", // S-02
   donorSignup: "become-a-donor", // S-03
+  createAccount: "create-account", // S-04e choose: donor sign-up or a team/hospital account request
   login: "login", // S-04 donor login
   staffLogin: "staff/login", // S-04b medical team login (blood bank staff, lab, admin)
   hospitalLogin: "hospital/login", // S-04c hospital login (hospital requesters)

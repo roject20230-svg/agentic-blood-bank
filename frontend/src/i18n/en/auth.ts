@@ -1,5 +1,21 @@
 /** English strings: S-04 Log in, S-05 Forgot password and the reset-password link page. */
 export const auth = {
+  mode: {
+    choose: "Log in or create an account",
+    login: "Log in",
+    signup: "Create account",
+  },
+  create: {
+    title: "Create an account",
+    lead: "Who are you? Donors start at once; team and hospital accounts are confirmed with your workplace first.",
+    instant: "Instant",
+    approval: "After approval",
+    donor: { title: "Donor", text: "Anyone 18–60 who wants to donate: alerts, history and certificates." },
+    staff: { title: "Medical team", text: "Blood bank staff, the lab and administrators." },
+    hospital: { title: "Hospital", text: "Hospital teams that request blood and follow their requests." },
+    haveAccount: "Already have an account?",
+    login: "Log in",
+  },
   portals: {
     choose: "Choose how you log in",
     donor: "Donor",

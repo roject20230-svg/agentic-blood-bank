@@ -5,7 +5,7 @@
  * own password from a one-time emailed link.
  */
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useRoutePath } from "@/app/paths";
 import { Alert, Button, Card, Checkbox, Code, Icon, PageHeader, SelectField, TextField } from "@/design-system";
 import { useHospitals } from "@/features/urgent-request/hooks/useUrgentRequest";
@@ -51,7 +51,12 @@ export function RequestAccessPage() {
   const to = useRoutePath();
   const hospitals = useHospitals();
   const submit = useSubmitAccessRequest();
-  const [values, setValues] = useState<Values>(EMPTY);
+  // "Create account" links here with ?role=staff or ?role=requester (S-04e).
+  const [params] = useSearchParams();
+  const askedRole = params.get("role");
+  const [values, setValues] = useState<Values>(() =>
+    ROLES.includes(askedRole as AccessRole) ? { ...EMPTY, role: askedRole as AccessRole } : EMPTY,
+  );
   const [website, setWebsite] = useState("");
   const [tried, setTried] = useState(false);
   useDocumentTitle(s.title, t.meta.siteName);

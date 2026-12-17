@@ -31,6 +31,7 @@ function lazyPage<M extends Record<string, unknown>, K extends keyof M>(
 const EligibilityPage = lazyPage(() => import("@/features/eligibility"), "EligibilityPage");
 const DonorSignupPage = lazyPage(() => import("@/features/donor-signup"), "DonorSignupPage");
 const LoginPage = lazyPage(() => import("@/features/auth"), "LoginPage");
+const CreateAccountPage = lazyPage(() => import("@/features/auth"), "CreateAccountPage");
 const StaffLoginPage = lazyPage(() => import("@/features/auth"), "StaffLoginPage");
 const HospitalLoginPage = lazyPage(() => import("@/features/auth"), "HospitalLoginPage");
 const RequestAccessPage = lazyPage(() => import("@/features/team-access"), "RequestAccessPage");
@@ -168,6 +169,7 @@ const dashboardRoutes: RouteObject = {
 const PAGES: Record<Exclude<RouteKey, "home">, ComponentType> = {
   eligibility: EligibilityPage, // S-02
   donorSignup: DonorSignupPage, // S-03
+  createAccount: CreateAccountPage, // S-04e create an account (donor, or a team/hospital request)
   login: LoginPage, // S-04 donor login
   staffLogin: StaffLoginPage, // S-04b medical team login
   hospitalLogin: HospitalLoginPage, // S-04c hospital login
