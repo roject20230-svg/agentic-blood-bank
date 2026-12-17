@@ -34,6 +34,7 @@ export const common: DeepStrings<typeof en> = {
     staffLogin: "دخول الفريق",
     logout: "تسجيل الخروج",
     becomeDonor: "سجّل كمتبرّع",
+    createAccount: "إنشاء حساب",
     greeting: "مرحبًا، {name}",
   },
   footer: {
