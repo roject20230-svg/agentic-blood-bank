@@ -1,5 +1,6 @@
 /** English strings: dashboard shell and shared dashboard screens (S-60 Notifications, S-61 Profile). */
 export const dashboard = {
+  idleLogout: "You were logged out after 15 minutes without activity, to protect blood bank data.",
   nav: {
     label: "Dashboard navigation",
     collapse: "Collapse sidebar",

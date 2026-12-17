@@ -81,6 +81,8 @@ export const admin: DeepStrings<typeof en> = {
     hospitalPlaceholder: "اختر المستشفى",
     accountActive: "الحساب نشط",
     accountActiveHint: "لا يستطيع المستخدم الموقوف تسجيل الدخول، وتبقى سجلاته محفوظة.",
+    locked: "مقفل بعد 5 محاولات خاطئة لكلمة المرور (15 دقيقة).",
+    unlock: "إلغاء القفل الآن",
     resetMfa: "إعادة ضبط تطبيق المصادقة",
     resetMfaHint: "للهاتف المفقود أو الجديد: عند الدخول التالي يمسح الشخص رمز QR جديدًا.",
     mfaOn: "الدخول بخطوتين مُفعّل.",

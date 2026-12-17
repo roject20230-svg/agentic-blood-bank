@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
+from datetime import timedelta
 from typing import Any
 
 from django.conf import settings
@@ -20,6 +21,7 @@ from django.core import signing
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.mail import send_mail
 from django.db import transaction
+from django.utils import timezone
 from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from rest_framework import exceptions as drf_exceptions
@@ -45,6 +47,8 @@ class AuditAction:
 
     LOGIN = "auth.login"
     LOGIN_FAILED = "auth.login_failed"
+    LOGIN_LOCKED = "auth.login_while_locked"
+    ACCOUNT_LOCKED = "auth.account_locked"
     #: Right password, wrong login page (a donor on the staff portal or the other way round).
     LOGIN_WRONG_PORTAL = "auth.login_wrong_portal"
     LOGOUT = "auth.logout"
@@ -54,6 +58,19 @@ class AuditAction:
     MFA_CHALLENGE = "auth.mfa_challenge"
     MFA_FAILED = "auth.mfa_failed"
     MFA_ENABLED = "auth.mfa_enabled"
+
+
+class AccountLocked(ServiceError):
+    """Too many wrong passwords in a row: the account waits LOCK_MINUTES before trying again."""
+
+    code = "account_locked"
+    status_code = status.HTTP_429_TOO_MANY_REQUESTS
+    default_message = "Too many wrong passwords. This account is locked for 15 minutes."
+
+
+#: After this many wrong passwords in a row, the account is locked for LOCK_MINUTES.
+MAX_FAILED_LOGINS = 5
+LOCK_MINUTES = 15
 
 
 class InvalidCredentials(ServiceError):
@@ -179,11 +196,29 @@ class AuthService(BaseService):
 
     def check_password(self, *, username: str, password: str, portal: str) -> User:
         """First step: right password on the right tab. Raises InvalidCredentials otherwise."""
+        account = User.objects.filter(username__iexact=username).first()
+        now = timezone.now()
+        if account and account.locked_until and account.locked_until > now:
+            self.audit(AuditAction.LOGIN_LOCKED, target=account)
+            raise AccountLocked()
         user = authenticate(username=username, password=password)
         if not isinstance(user, User) or not user.is_active:
             # Username only, so failed attempts can be spotted; never the password.
             self.audit(AuditAction.LOGIN_FAILED, target=username[:60])
+            # The team's shared demo logins are never locked (anyone could lock them during the demo).
+            if account and account.is_active and not account.is_demo_account:
+                account.failed_logins += 1
+                fields = ["failed_logins"]
+                if account.failed_logins >= MAX_FAILED_LOGINS:
+                    account.locked_until = now + timedelta(minutes=LOCK_MINUTES)
+                    account.failed_logins = 0
+                    fields.append("locked_until")
+                    self.audit(AuditAction.ACCOUNT_LOCKED, target=account, minutes=LOCK_MINUTES)
+                account.save(update_fields=fields)
             raise InvalidCredentials()
+        if user.failed_logins or user.locked_until:
+            user.failed_logins, user.locked_until = 0, None
+            user.save(update_fields=["failed_logins", "locked_until"])
         if portal_of(user) != portal:
             self.audit(AuditAction.LOGIN_WRONG_PORTAL, target=user, portal=portal)
             raise InvalidCredentials()

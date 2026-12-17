@@ -89,6 +89,7 @@ class AdminUserSerializer(serializers.ModelSerializer):
         fields = [
             "id", "username", "first_name", "last_name", "email", "role", "is_active",
             "preferred_language", "hospital", "last_login", "date_joined", "mfa_enabled", "is_demo_account",
+            "locked_until",
         ]  # fmt: skip
 
     def get_hospital(self, obj: User) -> dict[str, str] | None:
@@ -113,6 +114,7 @@ class UserChangesSerializer(serializers.Serializer):
     is_active = serializers.BooleanField(required=False)
     hospital = serializers.CharField(max_length=60, required=False, allow_blank=True)
     reset_mfa = serializers.BooleanField(required=False, default=False)
+    unlock = serializers.BooleanField(required=False, default=False)
 
 
 class PendingDonorSerializer(serializers.ModelSerializer):

@@ -20,6 +20,7 @@ export const auth = {
     signup: "Register as a donor",
     invalid: "Username or password is incorrect. The medical team and hospitals use their own tabs.",
     throttled: "Too many attempts. Please wait a minute and try again.",
+    locked: "Too many wrong passwords: this account is locked for 15 minutes. Use 'Forgot your password?' if needed.",
     welcome: "Welcome back, {name}",
     demoTitle: "Demo accounts (mock mode)",
     demoText: "Username donor, staff, lab, hospital or admin, with the password {password}.",

@@ -42,6 +42,10 @@ class User(AbstractUser):
     #: The team's shared test logins (donor, staff, lab, hospital, admin) for the graduation
     #: demo. They skip the two-step login; every real account goes through it.
     is_demo_account = models.BooleanField(default=False)
+    #: Account lockout (NFR security): wrong passwords in a row, and the lock end time.
+    #: Stored in the database (not the cache) so it holds across serverless instances.
+    failed_logins = models.PositiveSmallIntegerField(default=0)
+    locked_until = models.DateTimeField(null=True, blank=True)
 
     def __str__(self) -> str:
         return f"{self.get_full_name() or self.username} ({self.role})"

@@ -119,6 +119,8 @@ export function LoginPage({ portal = "donor" }: { portal?: Portal }) {
   const errorText =
     serverError?.code === "throttled"
       ? t.auth.login.throttled
+      : serverError?.code === "account_locked"
+        ? t.auth.login.locked
       : serverError?.code === "network_error"
         ? t.errors.network
         : serverError

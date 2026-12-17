@@ -173,6 +173,8 @@ function EditUserPanel({ user, isMe, onClose }: { user: AdminUser; isMe: boolean
   const [active, setActive] = useState(user.is_active);
   const [hospital, setHospital] = useState(user.hospital?.slug ?? "");
   const [resetMfa, setResetMfa] = useState(false);
+  const locked = Boolean(user.locked_until && new Date(user.locked_until) > new Date());
+  const [unlock, setUnlock] = useState(false);
   const fields = fieldsOf(update.error);
   const name = [user.first_name, user.last_name].filter(Boolean).join(" ") || user.username;
 
@@ -184,6 +186,7 @@ function EditUserPanel({ user, isMe, onClose }: { user: AdminUser; isMe: boolean
         ...(active !== user.is_active ? { is_active: active } : {}),
         ...(role === "requester" ? { hospital } : {}),
         ...(resetMfa ? { reset_mfa: true } : {}),
+        ...(unlock ? { unlock: true } : {}),
       },
       {
         onSuccess: () => {
@@ -207,6 +210,11 @@ function EditUserPanel({ user, isMe, onClose }: { user: AdminUser; isMe: boolean
     >
       <div className="flex flex-col gap-5">
         {isMe && <Alert tone="info">{s.ownRoleNote}</Alert>}
+        {locked && (
+          <Alert tone="warning" title={s.locked}>
+            <Checkbox label={s.unlock} checked={unlock} onChange={(e) => setUnlock(e.target.checked)} />
+          </Alert>
+        )}
         {isDonor && <Alert tone="info">{s.donorNote}</Alert>}
         <SelectField
           label={s.role}

@@ -14,6 +14,7 @@ import { cn } from "@/lib/cn";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import { navigationFor } from "./navigation";
 import { RequireRole } from "./RequireRole";
+import { useIdleLogout } from "./useIdleLogout";
 
 /** The assistant is for visitors and donors only: never in staff, hospital, lab or admin dashboards. */
 const AssistantWidget = lazy(() => import("@/features/assistant").then((mod) => ({ default: mod.AssistantWidget })));
@@ -42,6 +43,7 @@ function DashboardFrame() {
   const { t, dir } = useI18n();
   const user = useSessionUser();
   useMe(); // refresh the cached profile (role changes apply on next load)
+  useIdleLogout(user?.role); // team accounts: logged out after 15 idle minutes
   const location = useLocation();
   const pageEnter = usePageEnter(location.pathname);
   const [collapsed, setCollapsed] = useState(readCollapsed);

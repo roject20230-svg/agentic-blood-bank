@@ -3,6 +3,7 @@ import type { dashboard as en } from "../en/dashboard";
 import type { DeepStrings } from "../types";
 
 export const dashboard: DeepStrings<typeof en> = {
+  idleLogout: "تم تسجيل خروجك بعد 15 دقيقة دون نشاط، لحماية بيانات بنك الدم.",
   nav: {
     label: "قائمة لوحة التحكم",
     collapse: "طيّ القائمة الجانبية",

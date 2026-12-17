@@ -234,6 +234,8 @@ class UserChanges:
     hospital: str | None = None
     #: FR-01b: lost phone -> the next login sets up the authenticator app again.
     reset_mfa: bool = False
+    #: Clear an account lockout (too many wrong passwords).
+    unlock: bool = False
 
 
 class UserAdminService(BaseService):
@@ -307,7 +309,14 @@ class UserAdminService(BaseService):
         if changes.reset_mfa:
             user.mfa_secret, user.mfa_enabled, user.mfa_last_step = "", False, 0
             self.audit(AuditAction.MFA_RESET, target=user)
-        user.save(update_fields=["role", "is_staff", "is_active", "mfa_secret", "mfa_enabled", "mfa_last_step"])
+        if changes.unlock:
+            user.failed_logins, user.locked_until = 0, None
+        user.save(
+            update_fields=[
+                "role", "is_staff", "is_active", "mfa_secret", "mfa_enabled", "mfa_last_step",
+                "failed_logins", "locked_until",
+            ]
+        )
         self.audit(
             AuditAction.USER_UPDATED, target=user, before=before, after={"role": user.role, "is_active": user.is_active}
         )
