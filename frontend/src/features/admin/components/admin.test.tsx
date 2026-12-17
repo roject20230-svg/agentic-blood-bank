@@ -168,6 +168,7 @@ describe("S-54 Settings", () => {
         reminders_enabled: true,
         agent_auto_send: true,
         agent_auto_max_donors: 20,
+        agent_auto_min_level: "medium",
     thresholds: [{ blood_group: "O-", critical_below: 10, low_below: 25 }],
   };
 

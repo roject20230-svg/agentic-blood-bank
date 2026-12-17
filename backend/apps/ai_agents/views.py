@@ -17,7 +17,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
-from apps.accounts.permissions import HasJobsToken, IsPublic, IsStaff
+from apps.accounts.permissions import HasJobsToken, IsPublic, IsStaff, IsTeam
 
 from .agents import AgentRunService, build_context, latest_runs
 from .assistant import answer
@@ -87,6 +87,35 @@ class AgentRunNowView(APIView):
         return Response(AgentRunSerializer(run).data, status=201)
 
 
+class ScheduledAgentsView(APIView):
+    """Every hour (GitHub Actions cron): the agents look at the stock and act, all day long."""
+
+    permission_classes = [HasJobsToken]
+
+    @extend_schema(request=None, responses={201: dict}, tags=["jobs"])
+    def post(self, request: Request) -> Response:
+        from .live import run_agents_now
+        from .models import AgentRun
+
+        run = run_agents_now(trigger="hourly", source=AgentRun.Source.SCHEDULE)
+        acted = run.decisions.filter(action="auto_sent").count()
+        return Response({"run": run.pk, "decisions": run.decisions.count(), "auto_sent": acted}, status=201)
+
+
+class WakeAgentsView(APIView):
+    """A team member opened the dashboard: if the agents have been idle 15+ minutes, they run now,
+    so the team always finds them up to date (and already acting)."""
+
+    permission_classes = [IsTeam]
+
+    @extend_schema(request=None, responses={200: dict}, tags=["agents"])
+    def post(self, request: Request) -> Response:
+        from .live import wake_if_idle
+
+        run = wake_if_idle()
+        return Response({"ran": run is not None, "run": run.pk if run else None})
+
+
 class AutonomyView(APIView):
     """S-57: is the agent allowed to send critical alerts itself? (Changed by the admin in Settings.)"""
 
@@ -97,7 +126,13 @@ class AutonomyView(APIView):
         from apps.core.models import CentreSettings
 
         row = CentreSettings.load()
-        return Response({"agent_auto_send": row.agent_auto_send, "agent_auto_max_donors": row.agent_auto_max_donors})
+        return Response(
+            {
+                "agent_auto_send": row.agent_auto_send,
+                "agent_auto_max_donors": row.agent_auto_max_donors,
+                "agent_auto_min_level": row.agent_auto_min_level,
+            }
+        )
 
 
 class AssistantView(APIView):

@@ -24,7 +24,7 @@ export interface AgentRun {
   id: number;
   run_date: string;
   created_at: string;
-  source: "github_actions" | "local" | "event" | "manual";
+  source: "github_actions" | "local" | "event" | "manual" | "schedule";
   /** What woke the agents (live runs). */
   trigger?: string;
   llm_provider: LlmProvider | string;

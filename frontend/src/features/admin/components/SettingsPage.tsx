@@ -378,6 +378,7 @@ function AutonomyCard({ data }: { data: AdminSettings }) {
   const { save, run } = useSave();
   const [on, setOn] = useState(data.agent_auto_send);
   const [max, setMax] = useState(String(data.agent_auto_max_donors));
+  const [level, setLevel] = useState(data.agent_auto_min_level);
   const bad = !Number.isInteger(Number(max)) || Number(max) < 1 || Number(max) > 100;
   return (
     <Card>
@@ -387,7 +388,7 @@ function AutonomyCard({ data }: { data: AdminSettings }) {
         className="mt-4 flex flex-col gap-4"
         onSubmit={(e) => {
           e.preventDefault();
-          if (!bad) run({ agent_auto_send: on, agent_auto_max_donors: Number(max) });
+          if (!bad) run({ agent_auto_send: on, agent_auto_max_donors: Number(max), agent_auto_min_level: level });
         }}
       >
         <Checkbox label={a.toggle} checked={on} onChange={(e) => setOn(e.target.checked)} />
@@ -396,6 +397,13 @@ function AutonomyCard({ data }: { data: AdminSettings }) {
             <li key={line}>{line}</li>
           ))}
         </ul>
+        <SelectField
+          label={a.level}
+          value={level}
+          onChange={(e) => setLevel(e.target.value as AdminSettings["agent_auto_min_level"])}
+          options={(["medium", "high", "critical"] as const).map((v) => ({ value: v, label: a.levels[v] }))}
+          fieldClassName="max-w-md"
+        />
         <TextField label={a.max} type="number" min={1} max={100} dir="ltr" value={max} onChange={(e) => setMax(e.target.value)} error={bad ? t.validation.range : undefined} fieldClassName="max-w-48" />
         {save.isError && <Alert tone="danger">{apiErrorText(t, save.error)}</Alert>}
         <div><Button type="submit" loading={save.isPending}>{t.admin.settings.save}</Button></div>

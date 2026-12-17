@@ -155,6 +155,7 @@ class SettingsSerializer(serializers.Serializer):
     #: AI agent autonomy (critical shortages only) and its hard cap per alert.
     agent_auto_send = serializers.BooleanField(required=False)
     agent_auto_max_donors = serializers.IntegerField(min_value=1, max_value=100, required=False)
+    agent_auto_min_level = serializers.ChoiceField(choices=["medium", "high", "critical"], required=False)
     thresholds = ThresholdSerializer(many=True, required=False)
 
 

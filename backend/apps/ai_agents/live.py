@@ -5,10 +5,11 @@ Before, the agents only ran once a day (06:00, GitHub Actions). Now they also wa
   request confirmed (`trigger_agents("units_issued")`, called after the change is saved);
 - when staff press "Run now" (S-57).
 
-Autonomy (admin setting, on by default): on a CRITICAL shortage the agent sends the donor
-alert itself, within safety limits (max donors per alert, 1 message per donor per week,
-3-day cooldown per group, critical only). Everything is logged (FR-60) and the admin can
-switch it off at any time: then every alert waits for a human again (FR-34).
+Autonomy (admin setting, on by default): whenever a group (or one of its components) runs
+low, the agent sends the donor alert itself, within safety limits (max donors per alert,
+1 message per donor per week, 3-day cooldown per group, from the admin's minimum level).
+Everything is logged (FR-60) and the admin can switch it off at any time: then every alert
+waits for a human again (FR-34).
 """
 
 from __future__ import annotations
@@ -67,15 +68,20 @@ def trigger_agents(trigger: str) -> None:
     transaction.on_commit(_run)
 
 
-def auto_send(campaign: OutreachCampaign) -> int:
+LEVEL_RANK = {"medium": 1, "high": 2, "critical": 3}
+
+
+def auto_send(campaign: OutreachCampaign, level: str = "critical") -> int:
     """Approve and send a draft as the AI agent, within the safety limits. Returns messages queued
-    (0 when autonomy is off or nobody can be contacted)."""
+    (0 when autonomy is off, the risk is below the admin's level, or nobody can be contacted)."""
     from apps.core.models import CentreSettings
     from apps.notifications.sending import MessageSender
     from apps.notifications.services import OutreachService
 
     settings_row = CentreSettings.load()
     if not settings_row.agent_auto_send or campaign.status != OutreachCampaign.Status.DRAFT:
+        return 0
+    if LEVEL_RANK.get(level, 0) < LEVEL_RANK[settings_row.agent_auto_min_level]:
         return 0
     keep = list(campaign.recipients.order_by("pk").values_list("pk", flat=True)[: settings_row.agent_auto_max_donors])
     OutreachRecipient.objects.filter(campaign=campaign).exclude(pk__in=keep).delete()
@@ -86,3 +92,15 @@ def auto_send(campaign: OutreachCampaign) -> int:
     campaign.save(update_fields=["auto_sent", "proposed_by", "updated_at"])
     MessageSender().run()  # deliver now (quiet hours still respected), not tomorrow morning
     return sent
+
+
+#: When a team member opens the dashboard and the agents have not looked for this long, they run.
+WAKE_AFTER_MINUTES = 15
+
+
+def wake_if_idle(*, trigger: str = "dashboard_opened") -> AgentRun | None:
+    """Run the agents unless they already ran in the last WAKE_AFTER_MINUTES (any source)."""
+    since = timezone.now() - timedelta(minutes=WAKE_AFTER_MINUTES)
+    if AgentRun.objects.filter(created_at__gte=since).exists():
+        return None
+    return run_agents_now(trigger=trigger, source=AgentRun.Source.EVENT)
