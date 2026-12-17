@@ -68,6 +68,9 @@ class InventoryService(BaseService):
         unit.discard_reason = reason[:200]
         unit.save(update_fields=["status", "discard_reason", "updated_at"])
         self.audit(AuditAction.UNIT_DISCARDED, target=unit, reason=unit.discard_reason)
+        from apps.ai_agents.live import trigger_agents
+
+        trigger_agents("unit_discarded")
         return unit
 
     def expire_overdue(self, *, today: date) -> int:

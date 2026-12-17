@@ -351,6 +351,8 @@ def current_settings() -> dict[str, object]:
         "interval_days_male": general.interval_days_male,
         "interval_days_female": general.interval_days_female,
         "reminders_enabled": general.reminders_enabled,
+        "agent_auto_send": general.agent_auto_send,
+        "agent_auto_max_donors": general.agent_auto_max_donors,
         "thresholds": [
             {
                 "blood_group": g,
@@ -382,6 +384,7 @@ class SettingsService(BaseService):
         for field in (
             "alert_radius_km", "contact_phone", "contact_email",
             "interval_days_male", "interval_days_female", "reminders_enabled",
+            "agent_auto_send", "agent_auto_max_donors",
         ):
             if field in data:
                 setattr(general, field, data[field])

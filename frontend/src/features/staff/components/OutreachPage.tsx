@@ -43,7 +43,19 @@ export function OutreachPage() {
     { key: "group", header: s.columns.group, render: (c) => <BloodGroupTag group={c.blood_group} size="sm" /> },
     { key: "reason", header: s.columns.reason, render: (c) => c.reason[lang] },
     { key: "recipients", header: s.columns.recipients, align: "end", render: (c) => formatNumber(c.recipient_count, lang) },
-    { key: "by", header: s.columns.proposedBy, render: (c) => s.proposers[c.proposed_by] },
+    {
+      key: "by",
+      header: s.columns.proposedBy,
+      render: (c) =>
+        c.auto_sent ? (
+          <span className="inline-flex flex-col gap-1">
+            {s.proposers[c.proposed_by]}
+            <Badge tone="danger">{t.agents.page.autoSentBadge}</Badge>
+          </span>
+        ) : (
+          s.proposers[c.proposed_by]
+        ),
+    },
     { key: "status", header: s.columns.status, render: (c) => <Badge tone={TONES[c.status]} size="sm" dot>{s.statuses[c.status]}</Badge> },
     { key: "created", header: s.columns.created, render: (c) => dateTime(c.created_at, lang) },
   ];

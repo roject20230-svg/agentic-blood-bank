@@ -8,7 +8,8 @@ Team: 5 students. Keep everything **simple, free and explained**.
 - **Bilingual:** every user-facing screen exists in English (`/en`, LTR) and Arabic (`/ar`, RTL, Modern Standard Arabic). Never mix the two languages on one screen.
 - **Roles:** every API view sets `permission_classes` from `apps/accounts/permissions.py`.
 - **Secrets:** read them from env vars only. Never commit `.env`, keys or real personal data.
-- **AI safety:** only synthetic data goes to external LLMs. The agent proposes and a human approves (donor outreach, urgent alerts).
+- **AI safety:** only synthetic data goes to external LLMs. The agents decide, the API checks and acts (`apps/ai_agents/agents.py`). Donor outreach waits for a human, EXCEPT a critical shortage or a confirmed urgent request when the admin left "AI agent autonomy" on (`apps/ai_agents/live.py`): capped donors per alert, 1 message per donor per week, everything logged (FR-60).
+- **Agents copy:** `backend/apps/ai_agents/cycle/` is an exact copy of `ai/agents/` (the API runs it live on events and "Run now"). Edit `ai/agents/` and copy the file over; a test fails if they differ.
 - **Design:** follow Figma (https://www.figma.com/design/nwUpWIbuRQfnC4e3ZU9muw) and `frontend/src/design-system/tokens/tokens.css`. Font is Cairo, red is `#C8404B`, gold is `#D4A24A`.
 - **Requirements:** reference FR-xx / UC-xx from Chapter 2 in code comments and PRs.
 - **Tests:** add a pytest test for each new endpoint, and keep CI green.

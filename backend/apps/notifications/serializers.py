@@ -54,6 +54,7 @@ class CampaignSerializer(serializers.ModelSerializer):
             "reason",
             "message",
             "proposed_by",
+            "auto_sent",
             "recipient_count",
             "urgent_code",
             "decided_by",

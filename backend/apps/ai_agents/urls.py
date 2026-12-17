@@ -8,6 +8,8 @@ urlpatterns = [
     path("jobs/agent-context/", views.AgentContextView.as_view(), name="jobs-agent-context"),
     path("jobs/agent-run/", views.AgentRunUploadView.as_view(), name="jobs-agent-run"),
     path("agents/runs/", views.AgentRunListView.as_view(), name="agent-runs"),
+    path("agents/run/", views.AgentRunNowView.as_view(), name="agent-run-now"),
+    path("agents/autonomy/", views.AutonomyView.as_view(), name="agent-autonomy"),
     path("assistant/", views.AssistantView.as_view(), name="assistant"),
     path("assistant/feedback/", views.AssistantFeedbackView.as_view(), name="assistant-feedback"),
 ]

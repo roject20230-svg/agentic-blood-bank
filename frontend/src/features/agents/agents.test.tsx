@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /** Screen tests: AI agents decision log (S-57). */
-import { cleanup, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { mockApi, renderPage } from "@/test/render";
 import { AgentsPage } from "./components/AgentsPage";
@@ -45,7 +45,34 @@ describe("S-57 AI agents", () => {
   it("is translated in Arabic and says when the agents have not run", async () => {
     mockApi({ "GET /agents/runs/": () => [] });
     renderPage(<AgentsPage />, { path: "/ar/dashboard/staff/agents" });
-    expect(await screen.findByText("لم يعمل الوكلاء بعد. يعملون كل صباح بعد حساب التوقعات.")).toBeTruthy();
+    expect(await screen.findByText("لم يعمل الوكلاء بعد. اضغط «شغّل الوكلاء الآن».")).toBeTruthy();
+  });
+
+  it("runs the agents now and shows an automatic alert", async () => {
+    const run = {
+      id: 9, run_date: "2026-12-17", created_at: "2026-12-17T12:00:00Z", source: "manual", trigger: "manual",
+      llm_provider: "template", llm_model: "", report: { en: "A+ is critical.", ar: "A+ حرجة." }, facts: {},
+      decisions: [
+        { id: 1, agent: "donor_outreach", action: "auto_sent", level: "critical", blood_group: "A+",
+          reason: { en: "A+ lasts 1.7 days.", ar: "A+ تكفي 1.7 يوم." }, data: {}, campaign_id: 3,
+          campaign_status: "approved", campaign_auto_sent: true },
+      ],
+    };
+    let runs: unknown[] = [];
+    const api = mockApi({
+      "GET /agents/runs/": () => runs,
+      "GET /agents/autonomy/": () => ({ agent_auto_send: true, agent_auto_max_donors: 20 }),
+      "POST /agents/run/": () => {
+        runs = [run];
+        return run;
+      },
+    });
+    renderPage(<AgentsPage />, { path: "/en/dashboard/staff/agents" });
+    expect(await screen.findByText(/Autonomy on/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Run the agents now" }));
+    expect(await screen.findByText("Alerted donors itself")).toBeTruthy();
+    expect(screen.getByText("Woke up because someone pressed Run now")).toBeTruthy();
+    expect(api.bodies).toHaveProperty("POST /agents/run/");
   });
 });
 

@@ -1,15 +1,15 @@
 /**
  * S-57 AI agents: today's briefing and the decision log (FR-35, FR-60).
- * Read-only: the agents propose, and outreach drafts are approved on S-38.
+ * "Run now" wakes the agents at once; live runs (events) and autonomous alerts are shown here.
  */
 import { Link } from "react-router-dom";
 import { useDashPath, STAFF_PATHS } from "@/app/dashboard/paths";
 import { PageHeading } from "@/app/dashboard/PageHeading";
-import { Alert, Badge, BloodGroupTag, Card, CardTitle, DataTable, EmptyState, Skeleton, type Column } from "@/design-system";
+import { Alert, Badge, BloodGroupTag, Button, Card, CardTitle, DataTable, EmptyState, Skeleton, useToast, type Column } from "@/design-system";
 import { dateTime, shortDate } from "@/features/staff/components/shared";
 import { interpolate, useI18n } from "@/i18n";
 import { apiErrorText } from "@/lib/apiErrorText";
-import { useAgentRuns } from "../api";
+import { useAgentRuns, useAutonomy, useRunAgentsNow } from "../api";
 import type { AgentDecision, RiskLevel } from "../types";
 
 const LEVEL_TONES: Record<RiskLevel, "danger" | "warning" | "info" | "success"> = {
@@ -24,6 +24,11 @@ export function AgentsPage() {
   const s = t.agents.page;
   const dash = useDashPath();
   const runs = useAgentRuns();
+  const runNow = useRunAgentsNow();
+  const autonomy = useAutonomy();
+  const toast = useToast();
+  const triggerText = (why?: string) =>
+    why && why in s.triggers ? interpolate(s.triggeredBy, { why: s.triggers[why as keyof typeof s.triggers] }) : null;
   const [latest, ...older] = runs.data ?? [];
   const providerName = (p: string) => (p in s.providers ? s.providers[p as keyof typeof s.providers] : p);
 
@@ -39,7 +44,12 @@ export function AgentsPage() {
       key: "action",
       header: s.columns.action,
       render: (d) =>
-        d.action === "propose_outreach" && d.campaign_id ? (
+        d.action === "auto_sent" ? (
+          <span className="inline-flex flex-wrap items-center gap-2 font-semibold text-brand-deep">
+            {s.actions.auto_sent}
+            <Badge tone="danger" dot>{s.autoSentBadge}</Badge>
+          </span>
+        ) : d.action === "propose_outreach" && d.campaign_id ? (
           <Link className="font-semibold text-brand underline-offset-4 hover:underline" to={dash(STAFF_PATHS.outreach)}>
             {s.actions[d.action]} · {s.openOutreach}
           </Link>
@@ -52,7 +62,29 @@ export function AgentsPage() {
 
   return (
     <>
-      <PageHeading title={s.title} lead={s.lead} />
+      <PageHeading
+        title={s.title}
+        lead={s.lead}
+        actions={
+          <Button
+            leadingIcon="activity"
+            loading={runNow.isPending}
+            onClick={() =>
+              runNow.mutate(undefined, {
+                onSuccess: (run) => toast.show({ tone: "success", title: interpolate(s.ranNow, { count: run.decisions.length }) }),
+              })
+            }
+          >
+            {runNow.isPending ? s.running : s.runNow}
+          </Button>
+        }
+      />
+      {autonomy.data && (
+        <Alert tone={autonomy.data.agent_auto_send ? "warning" : "info"} className="mb-4">
+          {autonomy.data.agent_auto_send ? interpolate(s.autoOn, { max: autonomy.data.agent_auto_max_donors }) : s.autoOff}
+        </Alert>
+      )}
+      {runNow.isError && <Alert tone="danger" className="mb-4">{apiErrorText(t, runNow.error)}</Alert>}
       {runs.isError && <Alert tone="danger">{apiErrorText(t, runs.error)}</Alert>}
       {!runs.data ? (
         !runs.isError && <Skeleton className="h-96" />
@@ -69,8 +101,10 @@ export function AgentsPage() {
                 </Badge>
               </div>
               <p className="mt-1 text-sm text-muted">
-                {interpolate(s.ranAt, { date: shortDate(latest.run_date, lang) })} · {s.sources[latest.source]}
+                {interpolate(s.ranAt, { date: shortDate(latest.run_date, lang) })} · {dateTime(latest.created_at, lang)} ·{" "}
+                {s.sources[latest.source] ?? latest.source}
               </p>
+              {triggerText(latest.trigger) && <p className="mt-1 text-sm font-semibold text-brand-deep">{triggerText(latest.trigger)}</p>}
               <p className="mt-3 leading-relaxed text-ink" dir="auto">
                 {latest.report[lang]}
               </p>
@@ -98,7 +132,7 @@ export function AgentsPage() {
                   <li key={run.id}>
                     <Card variant="outline">
                       <p className="text-sm text-muted">
-                        {dateTime(run.created_at, lang)} · {providerName(run.llm_provider)} ·{" "}
+                        {dateTime(run.created_at, lang)} · {s.sources[run.source] ?? run.source} · {providerName(run.llm_provider)} ·{" "}
                         {interpolate(s.decisionsCount, { count: run.decisions.length })}
                       </p>
                       <p className="mt-1 text-sm text-ink" dir="auto">

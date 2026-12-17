@@ -72,9 +72,15 @@ class AgentRun(models.Model):
     class Source(models.TextChoices):
         GITHUB_ACTIONS = "github_actions", "GitHub Actions (daily)"
         LOCAL = "local", "Local command"
+        #: Woken up by something that changed the stock (units issued, urgent request confirmed…).
+        EVENT = "event", "Live (event)"
+        #: "Run now" pressed by staff or an admin.
+        MANUAL = "manual", "Run now"
 
     run_date = models.DateField(db_index=True)
     source = models.CharField(max_length=20, choices=Source.choices, default=Source.GITHUB_ACTIONS)
+    #: What woke the agents up (event runs): e.g. "units_issued", "urgent_verified", "manual".
+    trigger = models.CharField(max_length=40, blank=True)
     #: "groq" / "gemini" / "ollama", or "template" when no LLM answered (the text is then written by rules).
     llm_provider = models.CharField(max_length=20, default="template")
     llm_model = models.CharField(max_length=80, blank=True)
@@ -107,6 +113,9 @@ class AgentDecision(models.Model):
         NOTIFY_STAFF = "notify_staff", "Notified staff"
         #: Observation only: logged, nothing done.
         NOTE = "note", "Note"
+        #: Critical shortage and autonomy on: the agent sent the alert itself, within the safety
+        #: limits (CentreSettings.agent_auto_send / agent_auto_max_donors, 1 message/donor/week).
+        AUTO_SENT = "auto_sent", "Sent donor alert automatically"
 
     class Level(models.TextChoices):
         CRITICAL = "critical", "Critical"

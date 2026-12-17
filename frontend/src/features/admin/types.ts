@@ -121,6 +121,9 @@ export interface AdminSettings {
   interval_days_male: number;
   interval_days_female: number;
   reminders_enabled: boolean;
+  /** AI agent autonomy on critical shortages, and its cap of donors per alert. */
+  agent_auto_send: boolean;
+  agent_auto_max_donors: number;
   thresholds: Threshold[];
 }
 

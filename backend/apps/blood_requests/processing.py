@@ -14,6 +14,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from apps.accounts.models import User
+from apps.ai_agents.live import trigger_agents
 from apps.core.compatibility import compatible_donor_groups
 from apps.core.exceptions import Conflict, ValidationFailed
 from apps.core.services import BaseService
@@ -130,6 +131,7 @@ class RequestProcessingService(BaseService):
         request.handled_by = self.actor
         request.save(update_fields=["status", "handled_by", "updated_at"])
         self.audit(AuditAction.RESERVED, target=request, units=[u.unit_number for u in units])
+        trigger_agents("units_reserved")  # live agents: the free stock just went down
         self._sync_urgent(request)
         return request
 
@@ -162,6 +164,7 @@ class RequestProcessingService(BaseService):
         request.handled_by = self.actor
         request.save(update_fields=["status", "issued_at", "handled_by", "updated_at"])
         self.audit(AuditAction.ISSUED, target=request)
+        trigger_agents("units_issued")
         self._sync_urgent(request)
         if request.requested_by:
             NotificationService.notify_users(

@@ -222,6 +222,17 @@ export const admin = {
     reminders: "Remind donors when they can donate again",
     remindersHint: "One message (and an in-app notice) on the day, only to donors who agreed to messages.",
   },
+  autonomy: {
+    title: "AI agent autonomy",
+    lead: "On a critical shortage, or a confirmed urgent request without stock, the agent can alert donors itself instead of waiting for staff.",
+    toggle: "Let the agent send critical alerts itself",
+    limits: [
+      "Critical only (less than 3 days of stock); other cases still wait for staff.",
+      "Only consenting, eligible donors near the need; at most 1 message per donor per week.",
+      "Every automatic alert is logged on the AI agents page.",
+    ],
+    max: "Max donors per automatic alert",
+  },
   email: {
     title: "Email delivery",
     configured: "Connected to {host}. Messages are sent from {from}.",
