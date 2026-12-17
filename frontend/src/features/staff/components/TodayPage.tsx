@@ -1,4 +1,5 @@
 /** S-30 Today: what needs attention now (KPIs, next requests, today's vans, stock). */
+import { TodayBookingsCard } from "@/features/donor-self-service";
 import { lazy, Suspense } from "react";
 import { Link } from "react-router-dom";
 import { PageHeading } from "@/app/dashboard/PageHeading";
@@ -124,6 +125,7 @@ export function TodayPage() {
           <Skeleton className="h-64" />
         )}
       </Card>
+      <TodayBookingsCard />
     </>
   );
 }

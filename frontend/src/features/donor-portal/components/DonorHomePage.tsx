@@ -1,4 +1,5 @@
 /** S-10 Donor home: eligibility and next date (+90 days), totals, "your group is needed", nearest verified places. FR-10. */
+import { DonorCard, JourneyCard } from "@/features/donor-self-service";
 import { Link } from "react-router-dom";
 import { useRoutePath } from "@/app/paths";
 import { PageHeading } from "@/app/dashboard/PageHeading";
@@ -65,6 +66,9 @@ export function DonorHomePage() {
           </Card>
         </section>
       </div>
+
+      <DonorCard name={d.first_name || d.donor_code} code={d.donor_code} group={d.blood_group} donations={d.donations_count} />
+      <JourneyCard />
 
       <Card className="mb-6">
         <div className="flex flex-wrap items-center justify-between gap-3">

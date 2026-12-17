@@ -71,6 +71,9 @@ const DonorHomePage = lazyPage(donorPortal, "DonorHomePage");
 const DonationHistoryPage = lazyPage(donorPortal, "DonationHistoryPage");
 const CertificatePage = lazyPage(donorPortal, "CertificatePage");
 const PreferencesPage = lazyPage(donorPortal, "PreferencesPage");
+const donorSelf = () => import("@/features/donor-self-service");
+const BookingPage = lazyPage(donorSelf, "BookingPage");
+const PrivacyCentrePage = lazyPage(donorSelf, "PrivacyCentrePage");
 const lab = () => import("@/features/lab");
 const ScreeningQueuePage = lazyPage(lab, "ScreeningQueuePage");
 const RecordResultsPage = lazyPage(lab, "RecordResultsPage");
@@ -117,6 +120,8 @@ const donorRoutes: RouteObject[] = [
   { path: "donations", element: <DonationHistoryPage /> },
   { path: "donations/:id/certificate", element: <CertificatePage /> },
   { path: "preferences", element: <PreferencesPage /> },
+  { path: "booking", element: <BookingPage /> }, // FR-49
+  { path: "privacy", element: <PrivacyCentrePage /> }, // FR-57
 ];
 
 /** Lab screens S-40, S-41 (admins may use them too, like the API). */

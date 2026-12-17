@@ -10,6 +10,7 @@ import { common } from "./en/common";
 import { dashboard } from "./en/dashboard";
 import { donor } from "./en/donor";
 import { donorPortal } from "./en/donorPortal";
+import { donorSelf } from "./en/donorSelf";
 import { eligibility } from "./en/eligibility";
 import { home } from "./en/home";
 import { hospital } from "./en/hospital";
@@ -36,6 +37,7 @@ export const en = {
   staff,
   hospital,
   donorPortal,
+  donorSelf,
   lab,
   admin,
   agents,
