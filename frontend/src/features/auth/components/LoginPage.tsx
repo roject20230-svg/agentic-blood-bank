@@ -9,7 +9,7 @@
  * redirect to `?next=` (same-site paths only) or the user's role dashboard.
  * FR-01b: team accounts then type a 6-digit authenticator code (set up on first login).
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, NavLink, useNavigate, useSearchParams } from "react-router-dom";
 import { ROLE_HOME, useDashPath } from "@/app/dashboard/paths";
 import { useRoutePath } from "@/app/paths";
@@ -23,7 +23,9 @@ import { required } from "@/lib/validation";
 import { DEMO_PASSWORD } from "@/mocks/accounts";
 import { useLogin, useLoginMfa } from "../hooks/useAuth";
 import { isMfaChallenge, type LoginResponse, type MfaChallenge, type Portal } from "../types";
+import { rememberPortal } from "../lastPortal";
 import { AuthLayout } from "./AuthLayout";
+import { AuthModeSwitch } from "./AuthModeSwitch";
 
 interface LoginValues {
   username: string;
@@ -97,6 +99,7 @@ export function LoginPage({ portal = "donor" }: { portal?: Portal }) {
   const [challenge, setChallenge] = useState<MfaChallenge | null>(null);
   const title = team ? team.title : t.auth.login.title;
   useDocumentTitle(title, t.meta.siteName);
+  useEffect(() => rememberPortal(portal), [portal]);
 
   const welcome = ({ user }: LoginResponse) => {
     toast.show({ tone: "success", title: interpolate(t.auth.login.welcome, { name: user.first_name || user.username }) });
@@ -131,7 +134,12 @@ export function LoginPage({ portal = "donor" }: { portal?: Portal }) {
       portal={portal}
       title={title}
       lead={team ? team.lead : t.auth.login.lead}
-      top={<PortalSwitch current={portal} />}
+      top={
+        <>
+          <AuthModeSwitch current="login" />
+          <PortalSwitch current={portal} />
+        </>
+      }
     >
       <form onSubmit={form.handleSubmit(onValid)} noValidate className="flex flex-col gap-5">
         {errorText && <Alert tone="danger">{errorText}</Alert>}
@@ -185,13 +193,6 @@ export function LoginPage({ portal = "donor" }: { portal?: Portal }) {
               {t.auth.login.noAccount}{" "}
               <Link to={to("donorSignup")} className="font-semibold text-brand hover:text-brand-deep">
                 {t.auth.login.signup}
-              </Link>
-            </p>
-            {/* The staff login, in small text under the donor form. */}
-            <p className="text-center text-xs text-muted">
-              {t.auth.login.staffLink}{" "}
-              <Link to={to("staffLogin")} className="font-semibold text-brand hover:text-brand-deep">
-                {t.auth.login.staffCta}
               </Link>
             </p>
           </>

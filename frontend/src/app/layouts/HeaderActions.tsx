@@ -1,12 +1,12 @@
 /**
  * Header buttons, which depend on the session: guests see "Log in" +
- * "Become a donor"; logged-in users see a link to their dashboard + "Log out".
+ * "Create account"; logged-in users see a link to their dashboard + "Log out".
  */
-import { Link } from "react-router-dom";
 import { ROLE_HOME, useDashPath } from "@/app/dashboard/paths";
 import { useRoutePath } from "@/app/paths";
 import { Button, ButtonLink, useToast } from "@/design-system";
 import { useLogout } from "@/features/auth/hooks/useAuth";
+import { PORTAL_ROUTE, readLastPortal } from "@/features/auth/lastPortal";
 import { useSessionUser } from "@/features/auth/session";
 import { interpolate, useI18n } from "@/i18n";
 
@@ -44,32 +44,16 @@ export function HeaderActions({ stacked = false }: HeaderActionsProps) {
     );
   }
 
-  return stacked ? (
+  // One "Log in" (opens the login tab this browser used last; the page has all three tabs)
+  // and one "Create account" (donor sign-up, or a team/hospital account request).
+  const loginHref = to(PORTAL_ROUTE[readLastPortal()]);
+  return (
     <>
-      <ButtonLink to={to("donorSignup")} fullWidth>
-        {t.nav.becomeDonor}
-      </ButtonLink>
-      <ButtonLink to={to("login")} variant="outline" fullWidth>
+      <ButtonLink to={loginHref} variant={stacked ? "outline" : "ghost"} size={size} fullWidth={stacked}>
         {t.nav.login}
       </ButtonLink>
-      <Link to={to("staffLogin")} className="self-center text-sm font-semibold text-muted underline-offset-4 hover:text-brand hover:underline">
-        {t.nav.staffLogin}
-      </Link>
-    </>
-  ) : (
-    <>
-      {/* Donor login; the staff login is the small link under it (two separate logins, FR-02). */}
-      <span className="flex flex-col items-center leading-none">
-        <ButtonLink to={to("login")} variant="ghost" size="sm">
-          {t.nav.login}
-        </ButtonLink>
-        {/* min-h-6: a 24px tap target (WCAG 2.5.8) even for this small text link. */}
-        <Link to={to("staffLogin")} className="inline-flex min-h-6 items-center px-1 text-xs font-semibold text-muted underline-offset-2 hover:text-brand hover:underline">
-          {t.nav.staffLogin}
-        </Link>
-      </span>
-      <ButtonLink to={to("donorSignup")} size="sm">
-        {t.nav.becomeDonor}
+      <ButtonLink to={to("createAccount")} size={size} fullWidth={stacked}>
+        {t.nav.createAccount}
       </ButtonLink>
     </>
   );
