@@ -53,6 +53,9 @@ class Donor(TimeStampedModel):
     paused_until = models.DateField(null=True, blank=True)
     #: FR-11: the "you may donate again" date we already sent a reminder for (one per date).
     reminded_for = models.DateField(null=True, blank=True)
+    #: FR-57: the donor asked to delete their account and data (an admin completes it, because
+    #: donation records must be kept for blood traceability; personal details are then erased).
+    deletion_requested_at = models.DateTimeField(null=True, blank=True)
     #: S-53: staff-registered donors are verified at once; online sign-ups wait for an admin
     #: (or staff) to check their ID. Only verified donors are ever proposed for outreach.
     verified_at = models.DateTimeField(null=True, blank=True)
@@ -126,3 +129,39 @@ class ConsentRecord(models.Model):
 
     def __str__(self) -> str:
         return f"{self.donor_id} consent={self.consent_messages} at {self.recorded_at:%Y-%m-%d %H:%M}"
+
+
+class Appointment(TimeStampedModel):
+    """FR-49: a donor books a time to donate at a centre (one active booking per donor)."""
+
+    class Slot(models.TextChoices):
+        MORNING = "morning", "09:00–12:00"
+        AFTERNOON = "afternoon", "12:00–15:00"
+        EVENING = "evening", "15:00–18:00"
+
+    class Status(models.TextChoices):
+        BOOKED = "booked", "Booked"
+        CANCELLED = "cancelled", "Cancelled"
+        ATTENDED = "attended", "Attended"
+        MISSED = "missed", "Missed"
+
+    #: Each slot takes at most this many donors per centre (keeps the waiting room calm).
+    SLOT_CAPACITY = 20
+
+    donor = models.ForeignKey(Donor, on_delete=models.CASCADE, related_name="appointments")
+    centre = models.ForeignKey("places.Centre", on_delete=models.PROTECT, related_name="appointments")
+    day = models.DateField(db_index=True)
+    slot = models.CharField(max_length=10, choices=Slot.choices)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.BOOKED, db_index=True)
+    code = models.CharField(max_length=12, unique=True)
+
+    class Meta:
+        ordering = ["day", "slot"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["donor"], condition=Q(status="booked"), name="one_active_booking_per_donor"
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.code} {self.day} {self.slot}"
