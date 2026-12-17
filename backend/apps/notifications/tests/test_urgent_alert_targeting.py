@@ -37,7 +37,7 @@ def urgent(db):
         hospital=hospital,
         ward="ICU",
         blood_group="O-",
-        component="whole_blood",
+        component="whole",
         units=2,
         urgency="critical",
         needed_by=timezone.now() + timedelta(hours=3),
