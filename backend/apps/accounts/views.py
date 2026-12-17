@@ -10,6 +10,7 @@ here; see services.py. Endpoints:
     POST /api/auth/password-reset/confirm/  -> new password     (public, throttled)
     GET/PATCH /api/me/       -> own profile                 (logged in)
 """
+
 from __future__ import annotations
 
 from drf_spectacular.utils import extend_schema
@@ -27,12 +28,13 @@ from .serializers import (
     LoginSerializer,
     MeSerializer,
     MeUpdateSerializer,
+    MfaCodeSerializer,
     PasswordResetConfirmSerializer,
     PasswordResetRequestSerializer,
     RefreshInputSerializer,
     TokenPairSerializer,
 )
-from .services import AuthService, PasswordResetService, ProfileService
+from .services import AuthService, PasswordResetService, ProfileService, mfa_required
 
 
 class _AuthThrottledView(APIView):
@@ -52,9 +54,29 @@ class LoginView(_AuthThrottledView):
         """Validate input, ask AuthService for tokens, return tokens + profile."""
         payload = LoginSerializer(data=request.data)
         payload.is_valid(raise_exception=True)
-        pair = AuthService().login(**payload.validated_data)
-        body = {"access": pair.access, "refresh": pair.refresh, "user": MeSerializer(pair.user).data}
-        return Response(body)
+        service = AuthService()
+        user = service.check_password(**payload.validated_data)
+        portal = payload.validated_data["portal"]
+        if mfa_required(user):
+            # FR-01b: password accepted, no tokens yet. The page now asks for the 6-digit code.
+            challenge = service.start_mfa(user, portal)
+            body = {"mfa": "setup" if challenge.setup else "required", "mfa_token": challenge.mfa_token}
+            if challenge.setup:
+                body |= {"secret": challenge.secret, "otpauth_url": challenge.otpauth_url}
+            return Response(body)
+        pair = service.issue(user, portal)
+        return Response({"access": pair.access, "refresh": pair.refresh, "user": MeSerializer(pair.user).data})
+
+
+class LoginMfaView(_AuthThrottledView):
+    """Second login step for team accounts: the 6-digit code from the authenticator app (FR-01b)."""
+
+    @extend_schema(request=MfaCodeSerializer, responses={200: LoginResultSerializer}, tags=["auth"])
+    def post(self, request: Request) -> Response:
+        payload = MfaCodeSerializer(data=request.data)
+        payload.is_valid(raise_exception=True)
+        pair = AuthService().finish_mfa(**payload.validated_data)
+        return Response({"access": pair.access, "refresh": pair.refresh, "user": MeSerializer(pair.user).data})
 
 
 class RefreshView(_AuthThrottledView):

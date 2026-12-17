@@ -59,6 +59,10 @@ export interface AdminUser {
   hospital: { slug: string; en: string; ar: string } | null;
   last_login: string | null;
   date_joined: string;
+  /** FR-01b: the authenticator app is set up. */
+  mfa_enabled: boolean;
+  /** One of the team's shared demo logins (they skip the two-step login). */
+  is_demo_account: boolean;
 }
 
 export interface NewUser {
@@ -75,6 +79,8 @@ export interface UserChanges {
   role?: AssignableRole;
   is_active?: boolean;
   hospital?: string;
+  /** FR-01b: lost phone -> set up the authenticator app again at the next login. */
+  reset_mfa?: boolean;
 }
 
 export interface PendingDonor {

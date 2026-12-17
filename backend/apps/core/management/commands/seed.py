@@ -324,7 +324,14 @@ class Command(BaseCommand):
         for username, first, last, role in DEMO_USERS:
             user, created = User.objects.get_or_create(
                 username=username,
-                defaults={"first_name": first, "last_name": last, "role": role, "email": f"{username}@example.com"},
+                defaults={
+                    "first_name": first,
+                    "last_name": last,
+                    "role": role,
+                    "email": f"{username}@example.com",
+                    # The team's shared test logins: they skip the two-step login (FR-01b).
+                    "is_demo_account": True,
+                },
             )
             if created or username in passwords:
                 user.set_password(passwords.get(username, DEMO_PASSWORD))

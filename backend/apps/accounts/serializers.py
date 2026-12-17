@@ -3,6 +3,7 @@
 Why it exists: serializers only validate input and shape output. They hold
 no business rules; those are in services.py.
 """
+
 from __future__ import annotations
 
 from rest_framework import serializers
@@ -38,6 +39,13 @@ class LoginSerializer(serializers.Serializer):
     #: Which login tab (FR-02): /login (donors), /staff/login (blood bank staff, lab, admin)
     #: or /hospital/login (hospital requesters).
     portal = serializers.ChoiceField(choices=["donor", "staff", "hospital"])
+
+
+class MfaCodeSerializer(serializers.Serializer):
+    """Input of POST /api/auth/login/mfa/ (FR-01b)."""
+
+    mfa_token = serializers.CharField(max_length=500)
+    code = serializers.RegexField(r"^[0-9 ]{6,7}$")
 
 
 class RefreshInputSerializer(serializers.Serializer):

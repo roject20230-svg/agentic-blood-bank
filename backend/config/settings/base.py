@@ -241,3 +241,7 @@ LOGGING = {
 # FR-02b: when True, the admin who approves a team access request must be a different admin
 # from the one who verified it by phone (two people agree). Off by default: the demo has one admin.
 ACCESS_REQUEST_FOUR_EYES = env_bool("ACCESS_REQUEST_FOUR_EYES", False)
+
+# FR-01b: team accounts (staff, lab, admin, hospital) log in with a password AND a 6-digit code
+# from an authenticator app. Donors and the team's shared demo logins skip it.
+TEAM_MFA_REQUIRED = env_bool("TEAM_MFA_REQUIRED", True)

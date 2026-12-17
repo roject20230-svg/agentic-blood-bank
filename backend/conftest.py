@@ -37,6 +37,9 @@ def _fast_test_settings(settings: SettingsWrapper) -> None:
     # use a fixed test key so results never depend on test order.
     settings.FIELD_ENCRYPTION_KEY = TEST_FIELD_KEY
     crypto._key.cache_clear()
+    # Most tests log team accounts in with a password only; the two-step login has its own
+    # tests (apps/accounts/tests/test_two_step_login.py), which switch it back on.
+    settings.TEAM_MFA_REQUIRED = False
 
 
 @pytest.fixture(autouse=True)

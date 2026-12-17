@@ -7,11 +7,13 @@
  * wrong password. Username + password, inline validation, clear server errors
  * (wrong password, too many attempts, offline). On success: welcome toast and
  * redirect to `?next=` (same-site paths only) or the user's role dashboard.
+ * FR-01b: team accounts then type a 6-digit authenticator code (set up on first login).
  */
+import { useState } from "react";
 import { Link, NavLink, useNavigate, useSearchParams } from "react-router-dom";
 import { ROLE_HOME, useDashPath } from "@/app/dashboard/paths";
 import { useRoutePath } from "@/app/paths";
-import { Alert, Button, Icon, PasswordField, TextField, useToast } from "@/design-system";
+import { Alert, Button, Code, Icon, PasswordField, QrCode, TextField, useToast } from "@/design-system";
 import { interpolate, useI18n } from "@/i18n";
 import { ApiError } from "@/lib/api";
 import { env } from "@/lib/env";
@@ -19,8 +21,8 @@ import { useDocumentTitle } from "@/lib/useDocumentTitle";
 import { useForm } from "@/lib/useForm";
 import { required } from "@/lib/validation";
 import { DEMO_PASSWORD } from "@/mocks/accounts";
-import { useLogin } from "../hooks/useAuth";
-import type { Portal } from "../types";
+import { useLogin, useLoginMfa } from "../hooks/useAuth";
+import { isMfaChallenge, type LoginResponse, type MfaChallenge, type Portal } from "../types";
 import { AuthLayout } from "./AuthLayout";
 
 interface LoginValues {
@@ -92,16 +94,26 @@ export function LoginPage({ portal = "donor" }: { portal?: Portal }) {
   const toast = useToast();
   const login = useLogin();
   const form = useForm({ initial: INITIAL, validate });
+  const [challenge, setChallenge] = useState<MfaChallenge | null>(null);
   const title = team ? team.title : t.auth.login.title;
   useDocumentTitle(title, t.meta.siteName);
 
+  const welcome = ({ user }: LoginResponse) => {
+    toast.show({ tone: "success", title: interpolate(t.auth.login.welcome, { name: user.first_name || user.username }) });
+    navigate(safeNext(params.get("next"), dash(ROLE_HOME[user.role])), { replace: true });
+  };
   const onValid = (values: LoginValues) =>
     login.mutate({ ...values, portal }, {
-      onSuccess: ({ user }) => {
-        toast.show({ tone: "success", title: interpolate(t.auth.login.welcome, { name: user.first_name || user.username }) });
-        navigate(safeNext(params.get("next"), dash(ROLE_HOME[user.role])), { replace: true });
-      },
+      onSuccess: (result) => (isMfaChallenge(result) ? setChallenge(result) : welcome(result)),
     });
+
+  if (challenge) {
+    return (
+      <AuthLayout portal={portal} title={challenge.mfa === "setup" ? t.auth.mfa.setupTitle : t.auth.mfa.title} lead={challenge.mfa === "setup" ? t.auth.mfa.setupLead : t.auth.mfa.lead}>
+        <MfaStep challenge={challenge} onDone={welcome} onRestart={() => { setChallenge(null); login.reset(); }} />
+      </AuthLayout>
+    );
+  }
 
   const serverError = login.error instanceof ApiError ? login.error : null;
   const errorText =
@@ -191,5 +203,67 @@ export function LoginPage({ portal = "donor" }: { portal?: Portal }) {
         )}
       </form>
     </AuthLayout>
+  );
+}
+
+/** FR-01b second step: set up the authenticator app (first time) and/or type its 6-digit code. */
+function MfaStep({ challenge, onDone, onRestart }: { challenge: MfaChallenge; onDone: (r: LoginResponse) => void; onRestart: () => void }) {
+  const { t } = useI18n();
+  const m = t.auth.mfa;
+  const verify = useLoginMfa();
+  const [code, setCode] = useState("");
+  const clean = code.replace(/\D/g, "");
+  const error = verify.error instanceof ApiError ? verify.error : null;
+  const expired = error?.code === "mfa_expired";
+
+  const send = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (clean.length !== 6) return;
+    verify.mutate({ mfaToken: challenge.mfa_token, code: clean }, { onSuccess: onDone, onError: () => setCode("") });
+  };
+
+  return (
+    <form onSubmit={send} noValidate className="flex flex-col gap-5">
+      {challenge.mfa === "setup" && challenge.otpauth_url && (
+        <>
+          <ol className="flex list-decimal flex-col gap-1 ps-5 text-sm text-muted">
+            {m.setupSteps.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
+          <QrCode value={challenge.otpauth_url} size={180} label={m.qrLabel} className="self-center" />
+          <p className="text-center text-xs text-muted">
+            {m.manual} <Code className="break-all">{challenge.secret}</Code>
+          </p>
+        </>
+      )}
+      {error && <Alert tone="danger">{expired ? m.expired : error.code === "throttled" ? t.auth.login.throttled : m.invalid}</Alert>}
+      {expired ? (
+        <Button type="button" fullWidth size="lg" onClick={onRestart}>
+          {m.back}
+        </Button>
+      ) : (
+        <>
+          <TextField
+            label={m.code}
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            dir="ltr"
+            maxLength={7}
+            required
+            autoFocus
+            value={code}
+            onChange={(event) => setCode(event.target.value)}
+          />
+          <Button type="submit" fullWidth size="lg" disabled={clean.length !== 6} loading={verify.isPending}>
+            {verify.isPending ? m.submitting : m.submit}
+          </Button>
+          <button type="button" onClick={onRestart} className="text-sm font-semibold text-brand hover:text-brand-deep">
+            {m.back}
+          </button>
+        </>
+      )}
+      <p className="text-center text-xs text-muted">{m.lostPhone}</p>
+    </form>
   );
 }
