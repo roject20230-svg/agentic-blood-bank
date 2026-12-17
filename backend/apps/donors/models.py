@@ -35,6 +35,10 @@ class Donor(TimeStampedModel):
     birth_date = models.DateField()
     sex = models.CharField(max_length=6, choices=Sex.choices)
     governorate = models.CharField(max_length=30, choices=GOVERNORATES, db_index=True)
+    #: Optional approximate home location (FR-47), set by the donor with "use my location"
+    #: (rounded to ~1 km). Without it, the centre of the donor's governorate is used.
+    latitude = models.DecimalField(max_digits=8, decimal_places=3, null=True, blank=True)
+    longitude = models.DecimalField(max_digits=8, decimal_places=3, null=True, blank=True)
     blood_group = models.CharField(max_length=3, choices=BloodGroup.choices, blank=True, db_index=True)
     channel = models.CharField(max_length=10, choices=Channel.choices, default=Channel.WHATSAPP)
     consent_messages = models.BooleanField(default=False)

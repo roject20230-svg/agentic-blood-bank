@@ -90,6 +90,8 @@ class PreferencesSerializer(serializers.ModelSerializer):
             "paused_until",
             "consent_messages",
             "consent_updated_at",
+            "latitude",
+            "longitude",
             "has_email",
             "max_pause_days",
             "history",

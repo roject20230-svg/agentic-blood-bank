@@ -3,6 +3,22 @@ import type { auth as en } from "../en/auth";
 import type { DeepStrings } from "../types";
 
 export const auth: DeepStrings<typeof en> = {
+  mode: {
+    choose: "سجّل الدخول أو أنشئ حسابًا",
+    login: "تسجيل الدخول",
+    signup: "إنشاء حساب",
+  },
+  create: {
+    title: "إنشاء حساب جديد",
+    lead: "من أنت؟ يبدأ المتبرع فورًا، أما حسابات الفريق والمستشفيات فنتأكد منها مع جهة العمل أولًا.",
+    instant: "فوري",
+    approval: "بعد الموافقة",
+    donor: { title: "متبرع", text: "أي شخص من 18 إلى 60 عامًا يريد التبرع: تنبيهات وسجل تبرعات وشهادات." },
+    staff: { title: "الفريق الطبي", text: "موظفو بنك الدم والمعمل والإدارة." },
+    hospital: { title: "المستشفى", text: "فرق المستشفيات التي تطلب الدم وتتابع طلباتها." },
+    haveAccount: "لديك حساب بالفعل؟",
+    login: "سجّل الدخول",
+  },
   portals: {
     choose: "اختر نوع الدخول",
     donor: "متبرع",

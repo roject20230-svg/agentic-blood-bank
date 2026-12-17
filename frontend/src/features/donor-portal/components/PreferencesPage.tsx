@@ -10,7 +10,7 @@ import { interpolate, useI18n } from "@/i18n";
 import { ApiError } from "@/lib/api";
 import { apiErrorText } from "@/lib/apiErrorText";
 import { cn } from "@/lib/cn";
-import { usePreferences, useUpdatePreferences } from "../api";
+import { useDonorLocation, usePreferences, useUpdatePreferences } from "../api";
 import { dayFromToday, hhmm } from "../logic";
 import type { ConsentRecord, PreferencesPatch } from "../types";
 
@@ -119,6 +119,8 @@ export function PreferencesPage() {
             </div>
             {(fieldErrors?.notify_whatsapp || fieldErrors?.notify_email) && <p role="alert" className="mt-2 text-sm font-semibold text-danger">{fieldErrors?.notify_whatsapp ?? fieldErrors?.notify_email}</p>}
           </Card>
+
+          <LocationCard shared={p.latitude !== null} />
 
           <Card>
             <CardTitle as="h2">{s.quiet}</CardTitle>
@@ -233,5 +235,47 @@ export function PreferencesPage() {
         }
       />
     </>
+  );
+}
+
+/** FR-47: the donor may share an approximate location for nearby urgent alerts. */
+function LocationCard({ shared }: { shared: boolean }) {
+  const { t } = useI18n();
+  const s = t.donorPortal.preferences;
+  const { set, clear } = useDonorLocation();
+  const [problem, setProblem] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false);
+
+  const share = () => {
+    setProblem(null);
+    if (!("geolocation" in navigator)) return setProblem(s.locationDenied);
+    setAsking(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setAsking(false);
+        set.mutate(
+          { latitude: pos.coords.latitude, longitude: pos.coords.longitude },
+          { onError: () => setProblem(s.locationOutside) },
+        );
+      },
+      () => {
+        setAsking(false);
+        setProblem(s.locationDenied);
+      },
+      { enableHighAccuracy: false, timeout: 15_000, maximumAge: 600_000 },
+    );
+  };
+
+  return (
+    <Card>
+      <CardTitle as="h2">{s.location}</CardTitle>
+      <p className="mt-1 text-sm text-muted">{s.locationHint}</p>
+      <p className="mt-3 text-sm font-semibold text-ink">{shared ? s.locationShared : s.locationNone}</p>
+      <div className="mt-3 flex flex-wrap gap-3">
+        <Button variant="outline" leadingIcon="map-pin" loading={asking || set.isPending} onClick={share}>{s.shareLocation}</Button>
+        {shared && <Button variant="ghost" loading={clear.isPending} onClick={() => clear.mutate()}>{s.forgetLocation}</Button>}
+      </div>
+      {problem && <p role="alert" className="mt-2 text-sm font-semibold text-danger">{problem}</p>}
+    </Card>
   );
 }

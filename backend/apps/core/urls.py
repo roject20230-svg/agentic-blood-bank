@@ -3,6 +3,7 @@ from django.urls import path
 
 from . import access_request_views as access
 from . import admin_views as admin
+from . import hospital_admin_views as hosp
 from .views import CompatibilityView, HealthView, MigrateView, PublicStatsView, RunDailyJobsView, StaffTodayView
 
 urlpatterns = [
@@ -25,6 +26,10 @@ urlpatterns = [
     path("admin/settings/", admin.SettingsView.as_view(), name="admin-settings"),
     path("admin/vans/", admin.VanListView.as_view(), name="admin-vans"),
     path("admin/vans/<str:code>/", admin.VanDetailView.as_view(), name="admin-van"),
+    path("admin/hospitals/", hosp.HospitalListView.as_view(), name="admin-hospitals"),
+    path("admin/hospitals/<str:slug>/", hosp.HospitalDetailView.as_view(), name="admin-hospital"),
+    path("admin/email/", hosp.EmailStatusView.as_view(), name="admin-email"),
+    path("admin/email/test/", hosp.EmailTestView.as_view(), name="admin-email-test"),
     path("admin/audit-log/", admin.AuditLogView.as_view(), name="admin-audit-log"),
     path("admin/messages/", admin.MessageLogView.as_view(), name="admin-messages"),
     # FR-02b team account requests: public form + admin verification queue (S-04d, S-58).

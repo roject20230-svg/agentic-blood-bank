@@ -4,7 +4,8 @@ Only messages a human approved are ever queued (OutreachService.approve). Here:
 - demo mode (DEMO_MODE=True): every message is LOGGED, nothing leaves the server;
 - email: sent with Django's mail settings (Brevo or Gmail SMTP from env vars),
   or LOGGED when only the console fallback is configured;
-- WhatsApp: no free provider is configured, so WhatsApp messages are LOGGED;
+- WhatsApp: no free provider is configured, so a WhatsApp message falls back to EMAIL
+  when the donor has an email address (FR-37), and is LOGGED otherwise;
 - a donor's quiet hours (S-12) are respected: the message waits for a later run.
 """
 
@@ -62,13 +63,14 @@ class MessageSender(BaseService):
         if getattr(settings, "DEMO_MODE", False):
             logger.info("DEMO: message %s (%s) logged, not sent", message.pk, message.channel)
             return OutboundMessage.Status.LOGGED, "Demo mode: logged, not sent."
-        if message.channel != "email":
+        address = message.donor.user.email
+        if message.channel != "email" and not address:
             return OutboundMessage.Status.LOGGED, "No WhatsApp provider configured: logged, not sent."
         if settings.EMAIL_BACKEND.endswith("console.EmailBackend"):
             return OutboundMessage.Status.LOGGED, "No email provider configured: logged, not sent."
-        address = message.donor.user.email
         if not address:
             return OutboundMessage.Status.FAILED, "The donor has no email address."
+        # FR-37: WhatsApp has no free provider here, so it falls back to email.
         try:
             send_mail("Blood bank · بنك الدم", message.body, None, [address])
         except Exception as exc:  # noqa: BLE001 - one bad address must not stop the batch

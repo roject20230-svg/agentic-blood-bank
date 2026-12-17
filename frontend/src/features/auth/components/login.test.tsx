@@ -11,6 +11,8 @@ import { dirOf } from "@/i18n/lang";
 import { tokenStore } from "@/lib/api";
 import { mockApi, renderPage } from "@/test/render";
 import { session } from "../session";
+import { readLastPortal } from "../lastPortal";
+import { CreateAccountPage } from "./CreateAccountPage";
 import { HospitalLoginPage, LoginPage, StaffLoginPage } from "./LoginPage";
 
 afterEach(() => {
@@ -29,13 +31,29 @@ globalThis.IntersectionObserver ??= class {
 const user = { id: 1, username: "staff", first_name: "Salma", last_name: "", email: "", phone: "", role: "staff", preferred_language: "en" };
 
 describe("donor login (/login)", () => {
-  it("offers the three tabs and links the team login in small text", async () => {
+  it("offers Log in | Create account, then the three login tabs", async () => {
     renderPage(<LoginPage />, { path: "/en/login" });
     expect(screen.getByRole("heading", { name: "Donor login" })).toBeTruthy();
+    const modes = screen.getByRole("navigation", { name: "Log in or create an account" });
+    expect([...modes.querySelectorAll("a")].map((a) => a.textContent)).toEqual(["Log in", "Create account"]);
+    expect(modes.querySelector('[aria-current="page"]')?.textContent).toBe("Log in");
     const choices = screen.getByRole("navigation", { name: "Choose how you log in" });
     expect([...choices.querySelectorAll("a")].map((a) => a.textContent)).toEqual(["Donor", "Medical team", "Hospital"]);
     expect(choices.querySelector('[aria-current="page"]')?.textContent).toBe("Donor");
-    expect(screen.getByRole("link", { name: "Team login" })).toBeTruthy();
+  });
+
+  it("create account: donors sign up at once, team and hospital send a request", async () => {
+    renderPage(<CreateAccountPage />, { path: "/en/create-account" });
+    expect(screen.getByRole("heading", { name: "Create an account" })).toBeTruthy();
+    const hrefs = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
+    expect(hrefs).toContain("/en/become-a-donor");
+    expect(hrefs).toContain("/en/team/request-access?role=staff");
+    expect(hrefs).toContain("/en/team/request-access?role=requester");
+  });
+
+  it("remembers the last login tab for the header's Log in button", async () => {
+    renderPage(<StaffLoginPage />, { path: "/en/staff/login" });
+    expect(readLastPortal()).toBe("staff");
   });
 
   it("logs in through the donor portal", async () => {

@@ -31,6 +31,7 @@ export const common = {
     staffLogin: "Team login",
     logout: "Log out",
     becomeDonor: "Become a donor",
+    createAccount: "Create account",
     greeting: "Hi, {name}",
   },
   footer: {
