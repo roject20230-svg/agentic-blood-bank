@@ -124,6 +124,7 @@ export interface AdminSettings {
   /** AI agent autonomy on critical shortages, and its cap of donors per alert. */
   agent_auto_send: boolean;
   agent_auto_max_donors: number;
+  agent_auto_min_level: "medium" | "high" | "critical";
   thresholds: Threshold[];
 }
 

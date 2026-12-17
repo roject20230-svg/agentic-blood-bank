@@ -1,9 +1,10 @@
 """Donor Outreach agent — donor matching, emergency call and campaigns (agents 7, 11, 20 of the list).
 
-It decides WHICH groups need donors now and writes WHY, in English and Arabic.
-It does not pick donors (the API does that with fixed, tested rules: compatible group,
-consent, 90 days since last donation) and it never sends anything: every proposal is a
-draft that a staff member approves on the Outreach screen (FR-34, FR-47).
+It decides WHICH groups need donors now (any group running low: critical, high or medium,
+a component included) and writes WHY, in English and Arabic. It does not pick donors (the
+API does that with fixed, tested rules: compatible group, consent, interval since the last
+donation, 1 message a week). The API then sends it at once when the admin left autonomy on,
+or keeps it as a draft for staff (FR-34, FR-47).
 """
 
 from __future__ import annotations
@@ -14,7 +15,7 @@ from .watch import CRITICAL_DAYS
 
 #: Same cooldown as the API (apps/ai_agents/agents.py): do not tire the same donors.
 COOLDOWN_DAYS = 3
-MAX_PROPOSALS = 4
+MAX_PROPOSALS = 8  # one per blood group
 
 AR_DIGITS = str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩")
 
@@ -39,6 +40,13 @@ def reason(row: dict[str, Any]) -> dict[str, str]:
     if row.get("urgent_open"):
         en += f" {row['urgent_open']} urgent request(s) for this group are open."
         ar += f" توجد طلبات عاجلة مفتوحة لهذه الفصيلة ({_ar(row['urgent_open'])})."
+    names_en = {"rbc": "red cells", "platelets": "platelets", "plasma": "plasma"}
+    names_ar = {"rbc": "كرات الدم الحمراء", "platelets": "الصفائح الدموية", "plasma": "البلازما"}
+    if row.get("short_components"):
+        parts_en = ", ".join(f"{names_en[c]} {row['components'][c]}" for c in row["short_components"])
+        parts_ar = "، ".join(f"{names_ar[c]} {_ar(row['components'][c])}" for c in row["short_components"])
+        en += f" Low components: {parts_en} units."
+        ar += f" مكونات منخفضة: {parts_ar} وحدة."
     if row.get("below_minimum"):
         minimum = row.get("critical_below")
         en += f" Below its minimum stock level ({minimum} units): rare groups take long to collect."
@@ -47,14 +55,14 @@ def reason(row: dict[str, Any]) -> dict[str, str]:
 
 
 def plan(assessments: list[dict[str, Any]], context: dict[str, Any]) -> list[dict[str, Any]]:
-    """Decisions for the groups at risk (critical/high → outreach; medium → watch note)."""
+    """Decisions for every group running low (critical, high and medium → donor outreach)."""
     by_group = {g["blood_group"]: g for g in context["groups"]}
     decisions: list[dict[str, Any]] = []
     proposals = 0
     for row in assessments:
         group = by_group[row["blood_group"]]
         data = {k: row[k] for k in ("available", "free", "daily_need", "days_of_cover", "shortage_on")}
-        if row["level"] in ("critical", "high"):
+        if row["level"] in ("critical", "high", "medium"):
             data["donors_available"] = group.get("donors_available", 0)
             last = group.get("days_since_last_outreach")
             if last is not None and last < COOLDOWN_DAYS:
@@ -101,21 +109,6 @@ def plan(assessments: list[dict[str, Any]], context: dict[str, Any]) -> list[dic
                         "data": data,
                     }
                 )
-        elif row["level"] == "medium":
-            why = reason(row)
-            decisions.append(
-                {
-                    "agent": "inventory_watch",
-                    "action": "note",
-                    "level": "medium",
-                    "blood_group": row["blood_group"],
-                    "reason": {
-                        "en": f"{why['en']} Watching; no action needed today.",
-                        "ar": f"{why['ar']} تحت المتابعة؛ لا إجراء مطلوب اليوم.",
-                    },
-                    "data": data,
-                }
-            )
     return decisions
 
 

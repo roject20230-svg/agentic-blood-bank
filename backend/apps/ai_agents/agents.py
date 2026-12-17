@@ -38,7 +38,7 @@ from .forecasting import latest_forecasts, recent_demand
 from .models import AgentDecision, AgentRun
 
 #: Safety caps per run, whatever the agent asks for.
-MAX_PROPOSALS_PER_RUN = 4
+MAX_PROPOSALS_PER_RUN = 8  # one per blood group
 MAX_NOTICES_PER_RUN = 3
 #: Do not propose a new campaign for a group contacted this recently (donor fatigue).
 OUTREACH_COOLDOWN_DAYS = 3
@@ -110,6 +110,10 @@ def build_context(today: date) -> dict[str, Any]:
     ):
         last_contact[group] = (timezone.now() - decided).days
     used_30 = recent_demand(today)
+    # Free units per group AND component (red cells, platelets, plasma, whole blood).
+    by_component: dict[str, dict[str, int]] = {}
+    for group, component, n in usable.values_list("blood_group", "component").annotate(n=Count("pk")):
+        by_component.setdefault(group, {})[component] = n
 
     groups = []
     for row in stock_summary():
@@ -134,6 +138,9 @@ def build_context(today: date) -> dict[str, Any]:
                 "days_since_last_outreach": last_contact.get(group),
                 # How many donors COULD be asked (count only; the list itself never leaves the API).
                 "donors_available": len(eligible_donors_for(group, today=today)),
+                "components": {
+                    c: by_component.get(group, {}).get(c, 0) for c in ("whole", "rbc", "platelets", "plasma")
+                },
             }
         )
     first = next(iter(forecasts.values()), None)
@@ -192,11 +199,11 @@ class AgentRunService(BaseService):
                     proposals += decision.campaign is not None
                 if decision.campaign is None:  # capped or cooling down: keep it as a logged note
                     decision.action = AgentDecision.Action.NOTE
-                elif decision.level == AgentDecision.Level.CRITICAL:
-                    # Autonomy (admin setting): a critical shortage does not wait for a human.
+                else:
+                    # Autonomy (admin setting): a group running low does not wait for a human.
                     from .live import auto_send
 
-                    sent = auto_send(decision.campaign)
+                    sent = auto_send(decision.campaign, decision.level)
                     if sent:
                         decision.action = AgentDecision.Action.AUTO_SENT
                         decision.data = {**decision.data, "messages_sent": sent}

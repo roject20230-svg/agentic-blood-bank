@@ -151,4 +151,64 @@ def test_confirmed_urgent_request_without_stock_alerts_donors_at_once(
 
 def test_staff_can_read_the_autonomy_setting(auth_client):
     client, _ = auth_client(role="staff")
-    assert client.get(reverse("agent-autonomy")).json() == {"agent_auto_send": True, "agent_auto_max_donors": 20}
+    assert client.get(reverse("agent-autonomy")).json() == {
+        "agent_auto_send": True,
+        "agent_auto_max_donors": 20,
+        "agent_auto_min_level": "medium",
+    }
+
+
+def test_any_group_running_low_is_sent_automatically(make_donor):
+    from apps.ai_agents.agents import AgentRunService
+
+    make_donor("B+")
+    decision = {
+        "agent": "donor_outreach",
+        "action": "propose_outreach",
+        "level": "medium",
+        "blood_group": "B+",
+        "reason": {"en": "B+ low", "ar": "B+ منخفضة"},
+        "data": {},
+    }
+    run = AgentRunService().record({"report": {"en": "x", "ar": "x"}, "decisions": [decision]})
+    assert run.decisions.get().action == AgentDecision.Action.AUTO_SENT
+    row = CentreSettings.load()
+    row.agent_auto_min_level = "critical"
+    row.save()
+    make_donor("AB+")
+    run = AgentRunService().record(
+        {"report": {"en": "x", "ar": "x"}, "decisions": [{**decision, "blood_group": "AB+"}]}
+    )
+    assert run.decisions.get().action == AgentDecision.Action.PROPOSE_OUTREACH  # below the admin's level
+
+
+def test_a_missing_component_makes_a_group_low():
+    from apps.ai_agents.cycle import watch
+
+    group = {
+        "blood_group": "O+",
+        "available": 200,
+        "status": "ok",
+        "forecast_7_days": 70,
+        "used_last_30_days": 0,
+        "expiring_7_days": 0,
+        "units_requested_open": 0,
+        "urgent_requests_open": 0,
+        "components": {"whole": 190, "rbc": 10, "platelets": 0, "plasma": 0},
+    }
+    row = watch.assess(group, timezone.localdate())
+    assert row["level"] == "high" and row["short_components"] == ["platelets", "plasma"]
+
+
+def test_hourly_job_and_dashboard_wake(api_client, settings, auth_client, make_blood_unit, make_donor):
+    settings.JOBS_TOKEN = "s3cret"
+    _critical_a_plus(make_blood_unit, make_donor)
+    res = api_client.post(reverse("jobs-agents-hourly"), HTTP_X_JOBS_TOKEN="s3cret")
+    assert res.status_code == 201 and res.json()["auto_sent"] >= 1
+    assert api_client.post(reverse("jobs-agents-hourly")).status_code in (401, 403)
+    client, _ = auth_client(role="requester")
+    assert client.post(reverse("agents-wake")).json()["ran"] is False  # ran a moment ago
+    AgentRun.objects.update(created_at=timezone.now() - timezone.timedelta(minutes=20))
+    assert client.post(reverse("agents-wake")).json()["ran"] is True
+    donor, _ = auth_client(role="donor")
+    assert donor.post(reverse("agents-wake")).status_code == 403

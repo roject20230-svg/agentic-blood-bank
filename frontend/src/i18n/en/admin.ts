@@ -224,12 +224,18 @@ export const admin = {
   },
   autonomy: {
     title: "AI agent autonomy",
-    lead: "On a critical shortage, or a confirmed urgent request without stock, the agent can alert donors itself instead of waiting for staff.",
-    toggle: "Let the agent send critical alerts itself",
+    lead: "The agents watch every blood group and component (red cells, platelets, plasma) every hour and whenever the stock changes. When one runs low, they alert donors themselves, without waiting for staff.",
+    toggle: "Let the agents alert donors by themselves",
+    level: "Send automatically from",
+    levels: {
+      medium: "Any group or component running low (under 7 days)",
+      high: "High and critical (under 5 days)",
+      critical: "Critical only (under 3 days)",
+    },
     limits: [
-      "Critical only (less than 3 days of stock); other cases still wait for staff.",
       "Only consenting, eligible donors near the need; at most 1 message per donor per week.",
-      "Every automatic alert is logged on the AI agents page.",
+      "The same group is not alerted again for 3 days.",
+      "Every automatic alert is logged on the AI agents page; staff can still act at any time.",
     ],
     max: "Max donors per automatic alert",
   },

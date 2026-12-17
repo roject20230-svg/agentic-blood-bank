@@ -76,6 +76,8 @@ class AgentRun(models.Model):
         EVENT = "event", "Live (event)"
         #: "Run now" pressed by staff or an admin.
         MANUAL = "manual", "Run now"
+        #: Every hour, all day (GitHub Actions cron -> POST /api/jobs/agents/).
+        SCHEDULE = "schedule", "Every hour"
 
     run_date = models.DateField(db_index=True)
     source = models.CharField(max_length=20, choices=Source.choices, default=Source.GITHUB_ACTIONS)

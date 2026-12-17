@@ -77,6 +77,13 @@ class CentreSettings(models.Model):
     #: agent_auto_max_donors donors. Off = every alert waits for staff approval (FR-34).
     agent_auto_send = models.BooleanField(default=True)
     agent_auto_max_donors = models.PositiveSmallIntegerField(default=20)
+    #: From which risk level the agent sends by itself: "medium" (any group running low, the
+    #: default), "high", or "critical" only. Lower levels stay drafts for staff.
+    agent_auto_min_level = models.CharField(
+        max_length=10,
+        choices=[("medium", "Any group running low"), ("high", "High and critical"), ("critical", "Critical only")],
+        default="medium",
+    )
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:

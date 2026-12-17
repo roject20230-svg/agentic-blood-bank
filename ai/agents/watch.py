@@ -20,6 +20,9 @@ HIGH_DAYS = 5
 MEDIUM_DAYS = 7
 #: Expiring units beyond expected use that are worth telling staff about.
 WASTE_MIN_UNITS = 3
+#: Minimum free units of each COMPONENT per group. A group can have whole blood but no
+#: platelets (they last 5 days) or no red cells: that is a shortage too.
+COMPONENT_FLOORS = {"rbc": 3, "platelets": 2, "plasma": 2}
 
 
 def daily_need(group: dict[str, Any]) -> float:
@@ -55,6 +58,13 @@ def assess(group: dict[str, Any], today: date) -> dict[str, Any]:
         level = "medium"
     if group.get("urgent_requests_open") and level in ("ok", "medium"):
         level = "high"  # a confirmed emergency for this group is waiting
+    # Component check: none left of a component is "high"; under its floor is at least "medium".
+    components = group.get("components") or {}
+    short_components = [c for c, floor in COMPONENT_FLOORS.items() if c in components and components[c] < floor]
+    if any(components.get(c) == 0 for c in short_components) and level in ("ok", "medium"):
+        level = "high"
+    elif short_components and level == "ok":
+        level = "medium"
 
     shortage_on = (today + timedelta(days=int(cover))).isoformat() if cover is not None and cover < 30 else None
     expected_use_7 = need * 7
@@ -72,6 +82,8 @@ def assess(group: dict[str, Any], today: date) -> dict[str, Any]:
         "below_minimum": below_minimum,
         "urgent_open": int(group.get("urgent_requests_open") or 0),
         "critical_below": group.get("critical_below"),
+        "short_components": short_components,
+        "components": {c: components[c] for c in short_components},
     }
 
 

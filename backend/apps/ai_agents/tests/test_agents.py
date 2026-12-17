@@ -68,6 +68,11 @@ def test_context_and_run_endpoints_need_the_jobs_token(api_client, settings):
 
 
 def test_agent_run_creates_drafts_only_and_logs_every_decision(api_client, settings, make_donor):
+    from apps.core.models import CentreSettings
+
+    row = CentreSettings.load()
+    row.agent_auto_send = False  # autonomy off: drafts only, a human approves (FR-34)
+    row.save()
     settings.JOBS_TOKEN = "s3cret"
     make_donor("A+")
     payload = {
@@ -110,7 +115,7 @@ def test_safety_caps_unknown_actions_and_cooldown(make_user):
         {**_decision("O-"), "action": "send_whatsapp_now"},  # not an allowed action: a note
     ]
     run = AgentRunService().record({"report": {"en": "x", "ar": "x"}, "decisions": decisions})
-    assert OutreachCampaign.objects.filter(proposed_by="ai_agent").count() == MAX_PROPOSALS_PER_RUN
+    assert OutreachCampaign.objects.filter(proposed_by="ai_agent").count() == min(len(groups), MAX_PROPOSALS_PER_RUN)
     assert run.decisions.get(blood_group="B+").action == "note"
     assert run.decisions.get(blood_group="O-").action == "note"
     assert OutreachCampaign.objects.filter(blood_group="B+").count() == 1
@@ -162,7 +167,9 @@ def test_watch_uses_days_of_cover_not_only_thresholds():
     payload = graph.run_cycle(context)
     by_group = {d["blood_group"]: d for d in payload["decisions"] if d["agent"] == "donor_outreach"}
     assert by_group["A+"]["action"] == "propose_outreach"
-    assert "AB-" not in by_group  # no outreach for a group that lasts weeks
+    # AB- is under its own "low" threshold: still running low, so donors are asked (level medium).
+    assert by_group["AB-"]["level"] == "medium" and by_group["AB-"]["action"] == "propose_outreach"
+    assert "O+" not in by_group  # plenty: nothing to do
     waste = [d for d in payload["decisions"] if d["action"] == "notify_staff"]
     assert [d["blood_group"] for d in waste] == ["AB-"]
     assert payload["llm"]["provider"] == "template"

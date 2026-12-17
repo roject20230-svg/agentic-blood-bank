@@ -96,6 +96,12 @@ class IsHospitalRequester(HasRole):
         return super().has_permission(request, view) and hasattr(request.user, "hospital_profile")
 
 
+class IsTeam(HasRole):
+    """Everyone who works with the blood bank: admin, staff, lab and hospital teams (not donors)."""
+
+    roles = (User.Role.ADMIN, User.Role.STAFF, User.Role.LAB, User.Role.REQUESTER)
+
+
 class IsDonor(HasRole):
     """Donors with a donor profile (S-10…S-12). Their screens show their own personal data,
     so admins are not added, and every query is scoped to `request.user.donor_profile`."""
