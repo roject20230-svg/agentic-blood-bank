@@ -11,7 +11,7 @@ from django.db import models
 from django.db.models import F, Q
 
 from apps.core.models import TimeStampedModel
-from apps.core.reference import BloodGroup
+from apps.core.reference import GOVERNORATES, BloodGroup
 
 
 class Hospital(TimeStampedModel):
@@ -23,6 +23,14 @@ class Hospital(TimeStampedModel):
     #: The hospital's official switchboard number, entered by the admin (never by a requester).
     #: Team access requests are verified by calling THIS number, not the one the person typed.
     phone = models.CharField(max_length=20, blank=True)
+    #: Where the hospital (and its blood bank) is. Urgent-alert donors are chosen within
+    #: CentreSettings.alert_radius_km of these coordinates (FR-47); the address is put in the
+    #: donor message so donors go to the hospital's blood bank, not the main centre.
+    governorate = models.CharField(max_length=30, choices=GOVERNORATES, blank=True)
+    address_en = models.CharField(max_length=200, blank=True)
+    address_ar = models.CharField(max_length=200, blank=True)
+    latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     is_active = models.BooleanField(default=True)
 
     class Meta:

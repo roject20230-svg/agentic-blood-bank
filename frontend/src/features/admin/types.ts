@@ -149,3 +149,29 @@ export interface MessageRow {
   error: string;
   sent_at: string | null;
 }
+
+/** S-59 a hospital as the admin edits it. */
+export interface AdminHospital {
+  slug: string;
+  name_en: string;
+  name_ar: string;
+  phone: string;
+  governorate: string;
+  address_en: string;
+  address_ar: string;
+  latitude: string | null;
+  longitude: string | null;
+  is_active: boolean;
+  staff_count?: number;
+}
+
+/** S-54 email provider status. */
+export interface EmailStatus {
+  configured: boolean;
+  host: string;
+  from_email: string;
+  demo_mode: boolean;
+  sent?: boolean;
+  to?: string;
+  error?: string;
+}

@@ -36,6 +36,8 @@ const prefs: Preferences = {
   consent_messages: true,
   consent_updated_at: "2026-09-01T09:00:00Z",
   has_email: false,
+  latitude: null,
+  longitude: null,
   max_pause_days: 180,
   history: [{ consent_messages: true, notify_whatsapp: true, notify_email: false, source: "signup", recorded_at: "2026-09-01T09:00:00Z" }],
 };

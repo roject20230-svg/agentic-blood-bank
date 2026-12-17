@@ -14,6 +14,8 @@ import type {
   PendingDonor,
   UserChanges,
   Van,
+  AdminHospital,
+  EmailStatus,
 } from "../types";
 
 type Query = Record<string, string | number | undefined>;
@@ -29,6 +31,8 @@ export const adminKeys = {
   vans: ["admin", "vans"] as const,
   audit: ["admin", "audit"] as const,
   messages: ["admin", "messages"] as const,
+  hospitals: ["admin", "hospitals"] as const,
+  email: ["admin", "email"] as const,
 };
 
 export type AuditPage = Paginated<AuditRow> & { action_groups: string[] };
@@ -50,6 +54,12 @@ export const adminApi = {
   createVan: (body: Van) => apiClient.post<Van>("/admin/vans/", body),
   updateVan: ({ code, ...body }: Partial<Van> & { code: string }) => apiClient.patch<Van>(`/admin/vans/${encodeURIComponent(code)}/`, body),
   hospitals: () => apiClient.get<{ id: string; name: { en: string; ar: string } }[]>("/hospitals/", { auth: false }),
+  adminHospitals: () => apiClient.get<AdminHospital[]>("/admin/hospitals/"),
+  createHospital: (body: Partial<AdminHospital>) => apiClient.post<AdminHospital>("/admin/hospitals/", body),
+  updateHospital: ({ slug, ...body }: Partial<AdminHospital> & { slug: string }) =>
+    apiClient.patch<AdminHospital>(`/admin/hospitals/${encodeURIComponent(slug)}/`, body),
+  email: () => apiClient.get<EmailStatus>("/admin/email/"),
+  testEmail: () => apiClient.post<EmailStatus>("/admin/email/test/"),
   audit: (query: Query) => apiClient.get<AuditPage>("/admin/audit-log/", { query }),
   messages: (query: Query) => apiClient.get<MessagePage>("/admin/messages/", { query }),
 };
@@ -79,3 +89,9 @@ export const useVerifyDonor = () => useAdminMutation(adminApi.verify, [adminKeys
 export const useSaveSettings = () => useAdminMutation(adminApi.saveSettings, [adminKeys.settings, adminKeys.kpis, ["staff"]]);
 export const useCreateVan = () => useAdminMutation(adminApi.createVan, [adminKeys.vans]);
 export const useUpdateVan = () => useAdminMutation(adminApi.updateVan, [adminKeys.vans]);
+
+export const useAdminHospitals = () => useQuery({ queryKey: adminKeys.hospitals, queryFn: adminApi.adminHospitals });
+export const useCreateHospital = () => useAdminMutation(adminApi.createHospital, [adminKeys.hospitals, ["hospitals"]]);
+export const useUpdateHospital = () => useAdminMutation(adminApi.updateHospital, [adminKeys.hospitals, ["hospitals"]]);
+export const useEmailStatus = () => useQuery({ queryKey: adminKeys.email, queryFn: adminApi.email });
+export const useTestEmail = () => useMutation({ mutationFn: adminApi.testEmail });

@@ -55,6 +55,9 @@ export interface Preferences {
   consent_messages: boolean;
   consent_updated_at: string | null;
   has_email: boolean;
+  /** FR-47 approximate location (~1 km), or null (the governorate is used). */
+  latitude: string | null;
+  longitude: string | null;
   max_pause_days: number;
   history: ConsentRecord[];
 }

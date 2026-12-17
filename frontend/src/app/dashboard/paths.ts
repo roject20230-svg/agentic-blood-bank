@@ -79,6 +79,7 @@ export const ADMIN_PATHS = {
   users: "dashboard/admin/users",
   accessRequests: "dashboard/admin/access-requests",
   settings: "dashboard/admin/settings",
+  hospitals: "dashboard/admin/hospitals",
   audit: "dashboard/admin/audit-log",
   messages: "dashboard/admin/messages",
 } as const;

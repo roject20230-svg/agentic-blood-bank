@@ -26,7 +26,7 @@ import { apiErrorText } from "@/lib/apiErrorText";
 import { toIsoDay } from "@/lib/dates";
 import { GOVERNORATES } from "@/lib/reference/governorates";
 import { DemoBadge } from "@/features/where-to-donate";
-import { useAdminSettings, useCreateVan, useSaveSettings, useUpdateVan, useVans } from "../api";
+import { useAdminSettings, useCreateVan, useEmailStatus, useSaveSettings, useTestEmail, useUpdateVan, useVans } from "../api";
 import { badThresholds, vanState } from "../logic";
 import type { AdminSettings, Centre, Threshold, Van } from "../types";
 
@@ -47,6 +47,7 @@ export function SettingsPage() {
         <div className="grid gap-6 xl:grid-cols-2">
           {settings.data.centre && <CentreCard centre={settings.data.centre} />}
           <ContactCard data={settings.data} />
+          <EmailCard />
           <ThresholdsCard rows={settings.data.thresholds} />
           <div className="xl:col-span-2"><VansCard /></div>
         </div>
@@ -291,5 +292,44 @@ function VanPanel({ van, onClose }: { van: Van | null; onClose: () => void }) {
         {mutation.isError && Object.keys(fields).length === 0 && <Alert tone="danger">{apiErrorText(t, mutation.error)}</Alert>}
       </form>
     </SidePanel>
+  );
+}
+
+/** S-54: is an email provider connected? One click sends a test email to the admin. */
+function EmailCard() {
+  const { t } = useI18n();
+  const e = t.admin.email;
+  const status = useEmailStatus();
+  const test = useTestEmail();
+  const result = test.data;
+  const data = status.data;
+
+  return (
+    <Card>
+      <CardTitle as="h2">{e.title}</CardTitle>
+      {!data ? (
+        <Skeleton className="mt-4 h-24" />
+      ) : (
+        <div className="mt-4 flex flex-col gap-3">
+          <Alert tone={data.configured ? "success" : "warning"}>
+            {data.configured ? interpolate(e.configured, { host: data.host, from: data.from_email }) : e.notConfigured}
+          </Alert>
+          {!data.configured && <p className="text-sm text-muted">{e.howTo}</p>}
+          {data.demo_mode && <p className="text-sm text-muted">{e.demo}</p>}
+          <div>
+            <Button variant="outline" leadingIcon="mail" loading={test.isPending} disabled={!data.configured} onClick={() => test.mutate()}>
+              {e.test}
+            </Button>
+          </div>
+          {result?.sent && <Alert tone="success">{interpolate(e.sent, { to: result.to ?? "" })}</Alert>}
+          {result && !result.sent && (
+            <Alert tone="danger">
+              {result.error === "no_admin_email" ? e.noAdminEmail : interpolate(e.failed, { error: result.error ?? "?" })}
+            </Alert>
+          )}
+          {test.isError && <Alert tone="danger">{apiErrorText(t, test.error)}</Alert>}
+        </div>
+      )}
+    </Card>
   );
 }

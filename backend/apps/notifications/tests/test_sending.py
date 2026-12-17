@@ -31,12 +31,15 @@ def test_email_is_sent_when_a_provider_is_configured(make_donor, settings):
     donor.user.save()
     message = OutboundMessage.objects.create(donor=donor, channel="email", body="Hello")
     whatsapp = OutboundMessage.objects.create(donor=donor, channel="whatsapp", body="Hello")
+    no_email = make_donor()
+    whatsapp_only = OutboundMessage.objects.create(donor=no_email, channel="whatsapp", body="Hello")
     counts = MessageSender().run()
-    assert counts["sent"] == 1 and counts["logged"] == 1
-    message.refresh_from_db()
-    whatsapp.refresh_from_db()
-    assert message.status == "sent" and len(mail.outbox) == 1
-    assert whatsapp.status == "logged"
+    # FR-37: WhatsApp falls back to email when the donor has an address; else it is logged.
+    assert counts["sent"] == 2 and counts["logged"] == 1
+    for m in (message, whatsapp, whatsapp_only):
+        m.refresh_from_db()
+    assert message.status == "sent" and whatsapp.status == "sent" and len(mail.outbox) == 2
+    assert whatsapp_only.status == "logged"
 
 
 def test_quiet_hours_defer_the_message(make_donor, settings):

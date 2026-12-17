@@ -16,6 +16,8 @@ export const donorApi = {
   certificate: (id: number) => apiClient.get<Certificate>(`/me/donations/${id}/certificate/`),
   preferences: () => apiClient.get<Preferences>("/me/preferences/"),
   updatePreferences: (patch: PreferencesPatch) => apiClient.patch<Preferences>("/me/preferences/", patch),
+  setLocation: (point: { latitude: number; longitude: number }) => apiClient.put<{ latitude: string; longitude: string }>("/me/location/", point),
+  clearLocation: () => apiClient.delete("/me/location/"),
 };
 
 export const useDonorHome = () => useQuery({ queryKey: donorKeys.home, queryFn: donorApi.home });
@@ -34,4 +36,14 @@ export function useUpdatePreferences() {
       return client.invalidateQueries({ queryKey: donorKeys.home });
     },
   });
+}
+
+/** FR-47: share or forget the donor's approximate location. */
+export function useDonorLocation() {
+  const client = useQueryClient();
+  const refresh = () => client.invalidateQueries({ queryKey: donorKeys.preferences });
+  return {
+    set: useMutation({ mutationFn: donorApi.setLocation, onSuccess: refresh }),
+    clear: useMutation({ mutationFn: donorApi.clearLocation, onSuccess: refresh }),
+  };
 }

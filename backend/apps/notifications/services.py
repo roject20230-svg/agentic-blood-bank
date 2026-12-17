@@ -23,6 +23,8 @@ if TYPE_CHECKING:
 
 DAYS_BETWEEN_DONATIONS = 90
 MAX_RECIPIENTS = 100
+#: FR-47: a donor gets at most one outreach message (urgent or shortage) per week.
+DAYS_BETWEEN_ALERTS = 7
 
 
 class AuditAction:
@@ -63,11 +65,34 @@ class NotificationService:
         return qs.update(read_at=timezone.now())
 
 
-def eligible_donors_for(blood_group: str, *, today: date) -> list[Donor]:
+def recently_messaged_donor_ids(*, since_days: int = DAYS_BETWEEN_ALERTS) -> set[int]:
+    """Donors who already received (or have queued) an outreach message in the last week (FR-47)."""
+    since = timezone.now() - timedelta(days=since_days)
+    return set(
+        OutboundMessage.objects.filter(created_at__gte=since, campaign__isnull=False)
+        .exclude(status=OutboundMessage.Status.FAILED)
+        .values_list("donor_id", flat=True)
+    )
+
+
+def eligible_donors_for(
+    blood_group: str,
+    *,
+    today: date,
+    near: tuple[float, float] | None = None,
+    radius_km: float | None = None,
+    governorate: str = "",
+) -> list[Donor]:
     """Donors who may be contacted for a shortage of `blood_group`:
     compatible group, verified (S-53), consent given (FR-11), a channel switched on and alerts not paused (S-12),
-    active account, not donated in the last 90 days.
-    Exact group first, then the longest since last donation."""
+    active account, not donated in the last 90 days, and no outreach message in the last 7 days (FR-47).
+
+    For an urgent request `near` is the hospital and only donors within `radius_km` are kept
+    (a donor without a shared location counts as the centre of their governorate; a donor we
+    cannot place at all is kept only when in the hospital's governorate).
+    Exact group first, then the nearest, then the longest since last donation."""
+    from apps.core.geo import as_point, distance_km, governorate_centres
+
     groups = donor_groups_for_shortage(blood_group)
     cutoff = today - timedelta(days=DAYS_BETWEEN_DONATIONS)
     donors = (
@@ -77,15 +102,47 @@ def eligible_donors_for(blood_group: str, *, today: date) -> list[Donor]:
         # S-12: at least one channel on, and alerts not paused today.
         .filter(Q(notify_whatsapp=True) | Q(notify_email=True))
         .filter(Q(paused_until__isnull=True) | Q(paused_until__lt=today))
+        .exclude(pk__in=recently_messaged_donor_ids())
         .annotate(last=Max("donations__donated_on"))
         .filter(Q(last__isnull=True) | Q(last__lte=cutoff))
         .select_related("user")
     )
-    ranked = sorted(donors, key=lambda d: (groups.index(d.blood_group), d.last or date.min))
+    distances: dict[int, float] = {}
+    if near is not None and radius_km:
+        centres = governorate_centres()
+        kept = []
+        for d in donors:
+            point = as_point(d.latitude, d.longitude) or centres.get(d.governorate)
+            if point is None:
+                if governorate and d.governorate == governorate:
+                    distances[d.pk] = radius_km
+                    kept.append(d)
+                continue
+            km = distance_km(near, point)
+            if km <= radius_km:
+                distances[d.pk] = km
+                kept.append(d)
+        donors = kept  # type: ignore[assignment]
+    ranked = sorted(
+        donors, key=lambda d: (groups.index(d.blood_group), distances.get(d.pk, 0.0), d.last or date.min)
+    )
     return ranked[:MAX_RECIPIENTS]
 
 
-def _messages(blood_group: str, kind: str) -> tuple[str, str]:
+def _messages(blood_group: str, kind: str, urgent: UrgentRequest | None = None) -> tuple[str, str]:
+    if kind == OutreachCampaign.Kind.URGENT_ALERT and urgent is not None:
+        # FR-47: donors go to the HOSPITAL's blood bank, with the request code to show there.
+        h = urgent.hospital
+        where_en = h.name_en + (f" ({h.address_en})" if h.address_en else "")
+        where_ar = h.name_ar + (f" ({h.address_ar})" if h.address_ar else "")
+        return (
+            f"Urgent: a patient at {h.name_en} needs {blood_group} blood today. If you are well and can donate, "
+            f"please go to the blood bank of {where_en} and give the code {urgent.code}. "
+            "Reply STOP to stop these messages.",
+            f"عاجل: مريض في {h.name_ar} يحتاج إلى دم فصيلة {blood_group} اليوم. إذا كنت بصحة جيدة وتستطيع "
+            f"التبرع، يُرجى التوجّه إلى بنك الدم في {where_ar} وذكر الكود {urgent.code}. "
+            "أرسل STOP لإيقاف هذه الرسائل.",
+        )
     if kind == OutreachCampaign.Kind.URGENT_ALERT:
         return (
             f"Urgent: a patient needs {blood_group} blood today. If you are well and can donate, please visit "
@@ -126,7 +183,7 @@ class OutreachService(BaseService):
             ).first()
             if open_draft:
                 return open_draft
-        message_en, message_ar = _messages(blood_group, kind)
+        message_en, message_ar = _messages(blood_group, kind, urgent_request)
         campaign = OutreachCampaign.objects.create(
             kind=kind,
             blood_group=blood_group,
@@ -137,7 +194,21 @@ class OutreachService(BaseService):
             message_ar=message_ar,
             proposed_by=proposed_by,
         )
-        donors = eligible_donors_for(blood_group, today=today)
+        near = radius = None
+        governorate = ""
+        if urgent_request is not None:
+            from apps.core.geo import as_point
+            from apps.core.models import CentreSettings
+
+            hospital = urgent_request.hospital
+            governorate = hospital.governorate
+            near = as_point(hospital.latitude, hospital.longitude)
+            radius = CentreSettings.load().alert_radius_km if near else None
+        donors = eligible_donors_for(
+            blood_group, today=today, near=near, radius_km=radius, governorate=governorate
+        )
+        if near is None and governorate:  # hospital not on the map yet: its governorate only
+            donors = [d for d in donors if d.governorate == governorate]
         OutreachRecipient.objects.bulk_create([OutreachRecipient(campaign=campaign, donor=d) for d in donors])
         self.audit(AuditAction.OUTREACH_PROPOSED, target=campaign, recipients=len(donors), blood_group=blood_group)
         NotificationService.notify_roles(
@@ -158,7 +229,12 @@ class OutreachService(BaseService):
         if urgent is not None and (urgent.rejected or urgent.stage == "received"):  # UrgentRequest.Stage.RECEIVED
             # S-23 / FR-46: donors are only alerted for a request the hospital (or staff, by phone) confirmed.
             raise Conflict("The urgent request is not confirmed.", code="urgent_not_confirmed")
-        recipients = Donor.objects.filter(pk__in=campaign.recipients.values("donor_id")).select_related("user")
+        # FR-47: anyone messaged since the draft was made (another approved campaign) is skipped now.
+        recipients = (
+            Donor.objects.filter(pk__in=campaign.recipients.values("donor_id"))
+            .exclude(pk__in=recently_messaged_donor_ids())
+            .select_related("user")
+        )
         messages = [
             OutboundMessage(
                 donor=d,
