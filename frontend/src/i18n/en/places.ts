@@ -21,6 +21,11 @@ export const places = {
     count: "{count}",
   },
   results: "{count} places found",
+  nearest: {
+    button: "Nearest to me",
+    sorted: "Sorted by distance from you. The nearest is about {km} km away.",
+    failed: "Your browser did not share your location. Choose your governorate instead.",
+  },
   showMore: "Show more ({count} left)",
   groupNote: "Your blood group: {group}. Every official place accepts all blood groups. Bring your national ID.",
   empty: {

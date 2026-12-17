@@ -146,6 +146,10 @@ class SettingsSerializer(serializers.Serializer):
     alert_radius_km = serializers.IntegerField(min_value=1, max_value=200, required=False)
     contact_phone = serializers.RegexField(r"^[0-9+ ]{0,20}$", allow_blank=True, required=False)
     contact_email = serializers.EmailField(allow_blank=True, required=False)
+    #: FR-59: days between donations (56–365, the shortest any guideline allows is 8 weeks).
+    interval_days_male = serializers.IntegerField(min_value=56, max_value=365, required=False)
+    interval_days_female = serializers.IntegerField(min_value=56, max_value=365, required=False)
+    reminders_enabled = serializers.BooleanField(required=False)
     thresholds = ThresholdSerializer(many=True, required=False)
 
 

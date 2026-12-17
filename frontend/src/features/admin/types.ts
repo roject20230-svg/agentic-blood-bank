@@ -113,6 +113,10 @@ export interface AdminSettings {
   alert_radius_km: number;
   contact_phone: string;
   contact_email: string;
+  /** FR-59 days between donations, and FR-11 reminders on/off. */
+  interval_days_male: number;
+  interval_days_female: number;
+  reminders_enabled: boolean;
   thresholds: Threshold[];
 }
 

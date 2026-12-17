@@ -47,6 +47,7 @@ export function SettingsPage() {
         <div className="grid gap-6 xl:grid-cols-2">
           {settings.data.centre && <CentreCard centre={settings.data.centre} />}
           <ContactCard data={settings.data} />
+          <RulesCard data={settings.data} />
           <EmailCard />
           <ThresholdsCard rows={settings.data.thresholds} />
           <div className="xl:col-span-2"><VansCard /></div>
@@ -330,6 +331,41 @@ function EmailCard() {
           {test.isError && <Alert tone="danger">{apiErrorText(t, test.error)}</Alert>}
         </div>
       )}
+    </Card>
+  );
+}
+
+/** FR-59 donation intervals by sex and FR-11 reminders (admin-set eligibility rules). */
+function RulesCard({ data }: { data: AdminSettings }) {
+  const { t } = useI18n();
+  const r = t.admin.rules;
+  const { save, run } = useSave();
+  const [male, setMale] = useState(String(data.interval_days_male));
+  const [female, setFemale] = useState(String(data.interval_days_female));
+  const [reminders, setReminders] = useState(data.reminders_enabled);
+  const bad = (v: string) => !Number.isInteger(Number(v)) || Number(v) < 56 || Number(v) > 365;
+
+  return (
+    <Card>
+      <CardTitle as="h2">{r.title}</CardTitle>
+      <p className="mt-1 text-sm text-muted">{r.lead}</p>
+      <form
+        className="mt-4 flex flex-col gap-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!bad(male) && !bad(female))
+            run({ interval_days_male: Number(male), interval_days_female: Number(female), reminders_enabled: reminders });
+        }}
+      >
+        <div className="grid grid-cols-2 gap-3 sm:max-w-sm">
+          <TextField label={r.male} type="number" min={56} max={365} dir="ltr" value={male} onChange={(e) => setMale(e.target.value)} error={bad(male) ? t.validation.range : undefined} />
+          <TextField label={r.female} type="number" min={56} max={365} dir="ltr" value={female} onChange={(e) => setFemale(e.target.value)} error={bad(female) ? t.validation.range : undefined} />
+        </div>
+        <Checkbox label={r.reminders} checked={reminders} onChange={(e) => setReminders(e.target.checked)} />
+        <p className="-mt-2 ms-8 text-sm text-muted">{r.remindersHint}</p>
+        {save.isError && <Alert tone="danger">{apiErrorText(t, save.error)}</Alert>}
+        <div><Button type="submit" loading={save.isPending}>{t.admin.settings.save}</Button></div>
+      </form>
     </Card>
   );
 }

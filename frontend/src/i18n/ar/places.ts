@@ -23,6 +23,11 @@ export const places: DeepStrings<typeof en> = {
     byGovernorate: "الأماكن حسب المحافظة",
     count: "{count}",
   },
+  nearest: {
+    button: "الأقرب إليّ",
+    sorted: "مرتبة حسب المسافة منك. أقرب مكان على بُعد نحو {km} كم.",
+    failed: "لم يشارك المتصفح موقعك. اختر محافظتك بدلًا من ذلك.",
+  },
   results: "عدد الأماكن: {count}",
   showMore: "عرض المزيد (يتبقى {count})",
   groupNote: "فصيلة دمك: {group}. تستقبل جميع الأماكن الرسمية كل الفصائل. أحضِر بطاقة الرقم القومي.",

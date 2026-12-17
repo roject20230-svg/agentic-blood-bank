@@ -51,6 +51,8 @@ class Donor(TimeStampedModel):
     quiet_end = models.TimeField(null=True, blank=True)
     #: Alerts paused until this day (inclusive); empty = not paused.
     paused_until = models.DateField(null=True, blank=True)
+    #: FR-11: the "you may donate again" date we already sent a reminder for (one per date).
+    reminded_for = models.DateField(null=True, blank=True)
     #: S-53: staff-registered donors are verified at once; online sign-ups wait for an admin
     #: (or staff) to check their ID. Only verified donors are ever proposed for outreach.
     verified_at = models.DateTimeField(null=True, blank=True)

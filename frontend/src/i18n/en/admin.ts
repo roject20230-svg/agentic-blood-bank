@@ -49,6 +49,7 @@ export const admin = {
     title: "Monthly report",
     lead: "Donations, units used, discarded and expired units for the last 12 months.",
     csv: "Download CSV",
+    excel: "Download Excel",
     print: "Print or save as PDF",
     printedOn: "Printed on {date}",
     columns: { month: "Month", donations: "Donations", used: "Units used", discarded: "Discarded", expired: "Expired" },
@@ -210,6 +211,14 @@ export const admin = {
     activeLabel: "Active",
     inactiveLabel: "Inactive",
     empty: "No hospital yet.",
+  },
+  rules: {
+    title: "Donation rules",
+    lead: "Days a donor waits between two whole-blood donations. Used for eligibility, outreach and reminders.",
+    male: "Men (days)",
+    female: "Women (days)",
+    reminders: "Remind donors when they can donate again",
+    remindersHint: "One message (and an in-app notice) on the day, only to donors who agreed to messages.",
   },
   email: {
     title: "Email delivery",

@@ -144,6 +144,40 @@ def monthly_report_csv(today: date) -> str:
     return buffer.getvalue()
 
 
+def monthly_report_xlsx(today: date) -> bytes:
+    """FR-24: the same report as an Excel workbook (English + Arabic headers, a total row)."""
+    from openpyxl import Workbook
+    from openpyxl.styles import Alignment, Font, PatternFill
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Monthly report"
+    ws.append(["Agentic Based Blood Bank — monthly report / التقرير الشهري"])
+    ws.append([f"Generated {today:%Y-%m-%d}"])
+    ws.append([])
+    headers = ["Month / الشهر", "Donations / التبرعات", "Units used / المستخدمة"]
+    ws.append([*headers, "Discarded / المستبعدة", "Expired / المنتهية"])
+    header_row = ws.max_row
+    rows = monthly_report(today)
+    for row in rows:
+        ws.append([row["month"], row["donations"], row["used"], row["discarded"], row["expired"]])
+    first, last = header_row + 1, ws.max_row
+    ws.append(["Total / الإجمالي", *[f"=SUM({c}{first}:{c}{last})" for c in "BCDE"]])
+    ws["A1"].font = Font(bold=True, size=14, color="A8323C")
+    for cell in ws[header_row]:
+        cell.font = Font(bold=True, color="FFFFFF")
+        cell.fill = PatternFill("solid", fgColor="C8404B")
+        cell.alignment = Alignment(horizontal="center", wrap_text=True)
+    for cell in ws[ws.max_row]:
+        cell.font = Font(bold=True)
+    for col, width in zip("ABCDE", (18, 18, 20, 20, 18), strict=True):
+        ws.column_dimensions[col].width = width
+    ws.freeze_panes = ws.cell(row=header_row + 1, column=1)
+    buffer = io.BytesIO()
+    wb.save(buffer)
+    return buffer.getvalue()
+
+
 # --- S-53 users & roles ------------------------------------------------------------------------
 
 
@@ -305,6 +339,9 @@ def current_settings() -> dict[str, object]:
         "alert_radius_km": general.alert_radius_km,
         "contact_phone": general.contact_phone,
         "contact_email": general.contact_email,
+        "interval_days_male": general.interval_days_male,
+        "interval_days_female": general.interval_days_female,
+        "reminders_enabled": general.reminders_enabled,
         "thresholds": [
             {
                 "blood_group": g,
@@ -333,7 +370,10 @@ class SettingsService(BaseService):
             centre.save()
             changed.append("centre")
         general = CentreSettings.load()
-        for field in ("alert_radius_km", "contact_phone", "contact_email"):
+        for field in (
+            "alert_radius_km", "contact_phone", "contact_email",
+            "interval_days_male", "interval_days_female", "reminders_enabled",
+        ):
             if field in data:
                 setattr(general, field, data[field])
                 changed.append(field)

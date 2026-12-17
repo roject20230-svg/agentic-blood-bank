@@ -91,7 +91,7 @@ class MonthlyReportView(APIView):
     permission_classes = [IsAdmin]
 
     @extend_schema(
-        parameters=[OpenApiParameter("export", str, enum=["csv"])],
+        parameters=[OpenApiParameter("export", str, enum=["csv", "xlsx"])],
         responses={200: MonthRowSerializer(many=True)},
         tags=["admin"],
     )
@@ -100,6 +100,13 @@ class MonthlyReportView(APIView):
         if request.query_params.get("export") == "csv":
             response = HttpResponse(portal.monthly_report_csv(today), content_type="text/csv; charset=utf-8")
             response["Content-Disposition"] = f'attachment; filename="blood-bank-report-{today:%Y-%m}.csv"'
+            return response
+        if request.query_params.get("export") == "xlsx":
+            response = HttpResponse(
+                portal.monthly_report_xlsx(today),
+                content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            )
+            response["Content-Disposition"] = f'attachment; filename="blood-bank-report-{today:%Y-%m}.xlsx"'
             return response
         return Response(MonthRowSerializer(portal.monthly_report(today), many=True).data)
 

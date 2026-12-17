@@ -19,11 +19,12 @@ export function ReportsPage() {
   const rows = report.data;
   const totals = rows ? reportTotals(rows) : null;
 
-  const download = async () => {
+  const download = async (format: "csv" | "xlsx" = "csv") => {
     setDownloading(true);
     setFailed(false);
     try {
-      saveFile(await adminApi.reportCsv(), `blood-bank-report-${new Date().toISOString().slice(0, 7)}.csv`);
+      const file = format === "xlsx" ? await adminApi.reportXlsx() : await adminApi.reportCsv();
+      saveFile(file, `blood-bank-report-${new Date().toISOString().slice(0, 7)}.${format}`);
     } catch {
       setFailed(true);
     } finally {
@@ -38,7 +39,8 @@ export function ReportsPage() {
         lead={s.lead}
         actions={
           <div className="flex flex-wrap gap-2 print:hidden">
-            <Button variant="outline" leadingIcon="arrow-up" className="[&_svg]:rotate-180" loading={downloading} onClick={download}>{s.csv}</Button>
+            <Button variant="outline" leadingIcon="arrow-up" className="[&_svg]:rotate-180" loading={downloading} onClick={() => download("csv")}>{s.csv}</Button>
+            <Button variant="outline" leadingIcon="arrow-up" className="[&_svg]:rotate-180" loading={downloading} onClick={() => download("xlsx")}>{s.excel}</Button>
             <Button leadingIcon="external-link" onClick={() => window.print()} disabled={!rows}>{s.print}</Button>
           </div>
         }

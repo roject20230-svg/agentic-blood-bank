@@ -6,6 +6,7 @@ re-inventing them.
 """
 from __future__ import annotations
 
+from datetime import date, timedelta
 from typing import Any
 
 from django.conf import settings
@@ -65,6 +66,12 @@ class CentreSettings(models.Model):
     alert_radius_km = models.PositiveSmallIntegerField(default=25)
     contact_phone = models.CharField(max_length=20, blank=True)
     contact_email = models.EmailField(blank=True)
+    #: FR-59 eligibility rules, set by the admin: days between two whole-blood donations
+    #: (Egyptian practice: 3 months for men, 4 months for women).
+    interval_days_male = models.PositiveSmallIntegerField(default=90)
+    interval_days_female = models.PositiveSmallIntegerField(default=120)
+    #: FR-11: remind donors by message when they may donate again.
+    reminders_enabled = models.BooleanField(default=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -83,6 +90,23 @@ class CentreSettings(models.Model):
     def load(cls) -> CentreSettings:
         settings_row, _ = cls.objects.get_or_create(id=1)
         return settings_row
+
+
+def donation_interval_days(sex: str, settings_row: CentreSettings | None = None) -> int:
+    """FR-59: days a donor of this sex waits between two donations (admin setting)."""
+    row = settings_row or CentreSettings.load()
+    return row.interval_days_female if sex == "female" else row.interval_days_male
+
+
+def rested_since_last_donation(field: str, *, today: date | None = None) -> models.Q:
+    """Filter: the donor's last donation (annotated as `field`) is at least their interval ago (FR-59)."""
+    from django.utils import timezone
+
+    today = today or timezone.localdate()
+    row = CentreSettings.load()
+    female = models.Q(sex="female", **{f"{field}__lte": today - timedelta(days=row.interval_days_female)})
+    male = ~models.Q(sex="female") & models.Q(**{f"{field}__lte": today - timedelta(days=row.interval_days_male)})
+    return female | male
 
 
 class AccessRequest(TimeStampedModel):
