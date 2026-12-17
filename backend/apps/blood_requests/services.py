@@ -152,7 +152,7 @@ class UrgentRequestService(BaseService):
             expires_on__gte=timezone.localdate(),
         ).count()
         if available < request.units:
-            OutreachService(actor=self.actor).propose(
+            campaign = OutreachService(actor=self.actor).propose(
                 blood_group=request.blood_group,
                 kind=OutreachCampaign.Kind.URGENT_ALERT,
                 reason=(
@@ -161,7 +161,12 @@ class UrgentRequestService(BaseService):
                 ),
                 urgent_request=request,
             )
+            # Autonomy on: a confirmed urgent request without stock alerts nearby donors at once.
+            transaction.on_commit(lambda: _auto_send_after_commit(campaign.pk))
         self.audit(AuditAction.VERIFIED, target=request, stock_available=available)
+        from apps.ai_agents.live import trigger_agents
+
+        trigger_agents("urgent_verified")
         return request
 
     @staticmethod
@@ -215,3 +220,19 @@ class UrgentRequestService(BaseService):
         )
         self.audit(AuditAction.REJECTED, target=request)
         return request
+
+
+def _auto_send_after_commit(campaign_id: int) -> None:
+    """The urgent request is saved and confirmed: let the agent send the alert if autonomy is on."""
+    from apps.ai_agents.live import auto_send
+
+    campaign = OutreachCampaign.objects.filter(pk=campaign_id).first()
+    if campaign is None:
+        return
+    try:
+        with transaction.atomic():
+            auto_send(campaign)
+    except Exception:  # noqa: BLE001 - staff can still approve it by hand
+        import logging
+
+        logging.getLogger(__name__).exception("Automatic urgent alert failed (campaign %s)", campaign_id)

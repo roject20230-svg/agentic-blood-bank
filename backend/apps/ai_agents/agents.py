@@ -7,8 +7,9 @@ after the Prophet forecast). This module gives them their two tools:
                        (stock, forecast, expiring units, open requests, donor pool size).
                        No names, phones or national IDs, so it is safe to send to a free LLM.
 * `AgentRunService`  — what the agents may DO: store the run (decision log, FR-60) and carry
-                       out an allowed action. Proposals are DRAFTS; a human approves every
-                       outreach before a message is sent (OutreachService.approve).
+                       out an allowed action. Proposals are DRAFTS that a human approves, except
+                       a CRITICAL shortage when the admin turned autonomy on (live.auto_send):
+                       then the agent sends it itself, within hard limits.
 
 Why the split: the agent decides, the backend checks and acts. A bug or a strange LLM answer
 in the agent can never send a message or touch a unit directly.
@@ -152,7 +153,9 @@ class AgentRunService(BaseService):
     """Store one agent run and carry out its allowed actions (POST /api/jobs/agent-run/)."""
 
     @transaction.atomic
-    def record(self, payload: dict[str, Any], *, source: str = AgentRun.Source.GITHUB_ACTIONS) -> AgentRun:
+    def record(
+        self, payload: dict[str, Any], *, source: str = AgentRun.Source.GITHUB_ACTIONS, trigger: str = ""
+    ) -> AgentRun:
         today = timezone.localdate()
         used = payload.get("llm") or {}
         report = payload.get("report") or {}
@@ -164,6 +167,7 @@ class AgentRunService(BaseService):
         run = AgentRun.objects.create(
             run_date=today,
             source=source,
+            trigger=trigger[:40],
             llm_provider=_text(used.get("provider") or "template", 20),
             llm_model=_text(used.get("model"), 80),
             report_en=_text(report.get("en"), 2000),
@@ -188,6 +192,14 @@ class AgentRunService(BaseService):
                     proposals += decision.campaign is not None
                 if decision.campaign is None:  # capped or cooling down: keep it as a logged note
                     decision.action = AgentDecision.Action.NOTE
+                elif decision.level == AgentDecision.Level.CRITICAL:
+                    # Autonomy (admin setting): a critical shortage does not wait for a human.
+                    from .live import auto_send
+
+                    sent = auto_send(decision.campaign)
+                    if sent:
+                        decision.action = AgentDecision.Action.AUTO_SENT
+                        decision.data = {**decision.data, "messages_sent": sent}
             elif decision.action == AgentDecision.Action.NOTIFY_STAFF:
                 if notices < MAX_NOTICES_PER_RUN:
                     self._notify(decision)

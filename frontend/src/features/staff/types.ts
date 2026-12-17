@@ -187,6 +187,8 @@ export interface Campaign {
   reason: Localized;
   message: Localized;
   proposed_by: "rules" | "staff" | "ai_agent";
+  /** Approved and sent by the AI agent itself (critical shortage, autonomy on). */
+  auto_sent?: boolean;
   recipient_count: number;
   urgent_code: string | null;
   decided_by: string | null;

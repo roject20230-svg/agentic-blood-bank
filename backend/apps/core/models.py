@@ -72,6 +72,11 @@ class CentreSettings(models.Model):
     interval_days_female = models.PositiveSmallIntegerField(default=120)
     #: FR-11: remind donors by message when they may donate again.
     reminders_enabled = models.BooleanField(default=True)
+    #: AI agent autonomy: on a CRITICAL shortage (or a confirmed urgent request without stock),
+    #: the agent sends the donor alert itself instead of waiting for a human, to at most
+    #: agent_auto_max_donors donors. Off = every alert waits for staff approval (FR-34).
+    agent_auto_send = models.BooleanField(default=True)
+    agent_auto_max_donors = models.PositiveSmallIntegerField(default=20)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:

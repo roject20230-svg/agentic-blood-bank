@@ -166,6 +166,8 @@ describe("S-54 Settings", () => {
         interval_days_male: 90,
         interval_days_female: 120,
         reminders_enabled: true,
+        agent_auto_send: true,
+        agent_auto_max_donors: 20,
     thresholds: [{ blood_group: "O-", critical_below: 10, low_below: 25 }],
   };
 

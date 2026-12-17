@@ -189,6 +189,11 @@ def test_run_agents_command_end_to_end(make_blood_unit, make_donor):
         make_blood_unit("A+")
     _forecast("A+", 3)  # 5 units / 3 a day: under 2 days of cover
     make_donor("A+")
+    from apps.core.models import CentreSettings
+
+    row = CentreSettings.load()
+    row.agent_auto_send = False  # autonomy off: the agent only proposes (FR-34)
+    row.save()
     call_command("run_agents", "--no-llm", verbosity=0)
     run = AgentRun.objects.get()
     assert run.source == "local"

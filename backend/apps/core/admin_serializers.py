@@ -152,6 +152,9 @@ class SettingsSerializer(serializers.Serializer):
     interval_days_male = serializers.IntegerField(min_value=56, max_value=365, required=False)
     interval_days_female = serializers.IntegerField(min_value=56, max_value=365, required=False)
     reminders_enabled = serializers.BooleanField(required=False)
+    #: AI agent autonomy (critical shortages only) and its hard cap per alert.
+    agent_auto_send = serializers.BooleanField(required=False)
+    agent_auto_max_donors = serializers.IntegerField(min_value=1, max_value=100, required=False)
     thresholds = ThresholdSerializer(many=True, required=False)
 
 

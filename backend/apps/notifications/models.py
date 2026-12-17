@@ -72,6 +72,8 @@ class OutreachCampaign(TimeStampedModel):
     message_ar = models.TextField(max_length=600)
     #: Who proposed it: "rules" today, "ai_agent" once the agent exists.
     proposed_by = models.CharField(max_length=20, default="rules")
+    #: True when the AI agent approved and sent it itself (autonomy on, critical shortage).
+    auto_sent = models.BooleanField(default=False)
     decided_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )

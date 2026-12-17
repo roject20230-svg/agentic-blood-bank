@@ -48,6 +48,7 @@ export function SettingsPage() {
           {settings.data.centre && <CentreCard centre={settings.data.centre} />}
           <ContactCard data={settings.data} />
           <RulesCard data={settings.data} />
+          <AutonomyCard data={settings.data} />
           <EmailCard />
           <ThresholdsCard rows={settings.data.thresholds} />
           <div className="xl:col-span-2"><VansCard /></div>
@@ -363,6 +364,39 @@ function RulesCard({ data }: { data: AdminSettings }) {
         </div>
         <Checkbox label={r.reminders} checked={reminders} onChange={(e) => setReminders(e.target.checked)} />
         <p className="-mt-2 ms-8 text-sm text-muted">{r.remindersHint}</p>
+        {save.isError && <Alert tone="danger">{apiErrorText(t, save.error)}</Alert>}
+        <div><Button type="submit" loading={save.isPending}>{t.admin.settings.save}</Button></div>
+      </form>
+    </Card>
+  );
+}
+
+/** AI agent autonomy: may the agent alert donors itself on a critical shortage? */
+function AutonomyCard({ data }: { data: AdminSettings }) {
+  const { t } = useI18n();
+  const a = t.admin.autonomy;
+  const { save, run } = useSave();
+  const [on, setOn] = useState(data.agent_auto_send);
+  const [max, setMax] = useState(String(data.agent_auto_max_donors));
+  const bad = !Number.isInteger(Number(max)) || Number(max) < 1 || Number(max) > 100;
+  return (
+    <Card>
+      <CardTitle as="h2">{a.title}</CardTitle>
+      <p className="mt-1 text-sm text-muted">{a.lead}</p>
+      <form
+        className="mt-4 flex flex-col gap-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!bad) run({ agent_auto_send: on, agent_auto_max_donors: Number(max) });
+        }}
+      >
+        <Checkbox label={a.toggle} checked={on} onChange={(e) => setOn(e.target.checked)} />
+        <ul className="ms-8 -mt-2 list-disc ps-4 text-sm text-muted">
+          {a.limits.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+        <TextField label={a.max} type="number" min={1} max={100} dir="ltr" value={max} onChange={(e) => setMax(e.target.value)} error={bad ? t.validation.range : undefined} fieldClassName="max-w-48" />
         {save.isError && <Alert tone="danger">{apiErrorText(t, save.error)}</Alert>}
         <div><Button type="submit" loading={save.isPending}>{t.admin.settings.save}</Button></div>
       </form>

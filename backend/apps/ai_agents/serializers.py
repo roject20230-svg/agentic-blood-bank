@@ -11,10 +11,14 @@ class AgentDecisionSerializer(serializers.ModelSerializer):
     reason = serializers.SerializerMethodField()
     campaign_id = serializers.IntegerField(allow_null=True, read_only=True)
     campaign_status = serializers.CharField(source="campaign.status", default=None, read_only=True)
+    campaign_auto_sent = serializers.BooleanField(source="campaign.auto_sent", default=False, read_only=True)
 
     class Meta:
         model = AgentDecision
-        fields = ["id", "agent", "action", "level", "blood_group", "reason", "data", "campaign_id", "campaign_status"]
+        fields = [
+            "id", "agent", "action", "level", "blood_group", "reason", "data", "campaign_id", "campaign_status",
+            "campaign_auto_sent",
+        ]  # fmt: skip
 
     def get_reason(self, obj: AgentDecision) -> dict[str, str]:
         return {"en": obj.reason_en, "ar": obj.reason_ar}
@@ -26,7 +30,10 @@ class AgentRunSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = AgentRun
-        fields = ["id", "run_date", "created_at", "source", "llm_provider", "llm_model", "report", "facts", "decisions"]
+        fields = [
+            "id", "run_date", "created_at", "source", "trigger", "llm_provider", "llm_model", "report", "facts",
+            "decisions",
+        ]  # fmt: skip
 
     def get_report(self, obj: AgentRun) -> dict[str, str]:
         return {"en": obj.report_en, "ar": obj.report_ar}
