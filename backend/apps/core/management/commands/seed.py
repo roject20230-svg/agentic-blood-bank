@@ -40,6 +40,7 @@ from apps.blood_requests.models import (
 from apps.blood_requests.processing import RequestProcessingService
 from apps.core import crypto
 from apps.core.jobs import propose_shortage_outreach
+from apps.core.models import CentreSettings
 from apps.core.reference import BloodGroup
 from apps.donors.models import ConsentRecord, Donation, Donor
 from apps.inventory.lab import LabService, ScreeningInput
@@ -411,6 +412,12 @@ class Command(BaseCommand):
         admin = User.objects.filter(username="admin").first()
         if admin is None:
             return
+        # S-54: demo centre contact, so public pages that show it are never blank (only fills empty fields).
+        centre = CentreSettings.load()
+        if not centre.contact_phone or not centre.contact_email:
+            centre.contact_phone = centre.contact_phone or "0200000100"
+            centre.contact_email = centre.contact_email or "centre@example.com"
+            centre.save(update_fields=["contact_phone", "contact_email"])
         # S-51: two years of synthetic daily demand (ai/data/synthetic_demand.py), then the baseline forecast.
         if not DailyDemand.objects.exists():
             generator = settings.BASE_DIR.parent / "ai" / "data" / "synthetic_demand.py"
