@@ -36,6 +36,13 @@ API:
 
 Website: `VITE_API_URL=https://agentic-blood-bank-api.vercel.app/api`, `VITE_USE_MOCKS=false`.
 
+**Variables the code never reads.** The Neon and AWS Marketplace integrations add many variables to the API project.
+The code (checked on 19 Dec 2026 with a grep of `backend/`, `frontend/src/`, `ai/` and `.github/`) reads only
+`DATABASE_URL` for the database. These are **not read anywhere** and can be removed from the Vercel API project:
+`NEON_AUTH_*`, `NEON_AI_GATEWAY_*`, `NEON_DATA_API_URL`, `VITE_NEON_AUTH_URL`, every `AWS_*`, `POSTGRES_PRISMA_URL`.
+Keep `DATABASE_URL`. The other `PG*` / `POSTGRES_*` variables (`POSTGRES_URL`, `PGHOST`...) are also unused by the
+code, but Neon manages them, so keep them too. Removing one never breaks Django as long as `DATABASE_URL` stays.
+
 The secret values are kept **only** in a private file on the project owner's computer, never in the repo. If `FIELD_ENCRYPTION_KEY` is lost, the stored national IDs can never be decrypted, so that file must be backed up.
 
 ## Email (free, no credit card)
