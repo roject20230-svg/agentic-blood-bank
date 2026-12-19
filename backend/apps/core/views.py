@@ -80,7 +80,11 @@ class MigrateView(APIView):
         output = StringIO()
         call_command("migrate", interactive=False, stdout=output, verbosity=1)
         lines = [line for line in output.getvalue().splitlines() if line.strip()]
-        return Response({"status": "done", "output": lines[-30:]})
+        # Demo passwords from DEMO_PASSWORDS_JSON (if set); only the count is returned, never a value.
+        from apps.accounts.demo_passwords import apply_demo_passwords
+        from apps.accounts.models import User
+
+        return Response({"status": "done", "output": lines[-30:], "demo_passwords_set": apply_demo_passwords(User)})
 
 
 class PublicStatsView(APIView):
