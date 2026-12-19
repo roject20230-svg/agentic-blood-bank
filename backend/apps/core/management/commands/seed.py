@@ -198,7 +198,7 @@ COMPONENT_SHARE = (("rbc", 0.6), ("whole", 0.2), ("plasma", 0.15), ("platelets",
 
 DEMO_USERS = [
     ("donor", "Omar", "Hassan", User.Role.DONOR),
-    ("staff", "Salma", "Fathy", User.Role.STAFF),
+    ("staff", "Ahmed", "Fathy", User.Role.STAFF),
     ("lab", "Karim", "Nabil", User.Role.LAB),
     ("hospital", "Nour", "Adel", User.Role.REQUESTER),
     ("admin", "Admin", "", User.Role.ADMIN),
