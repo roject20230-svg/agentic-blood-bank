@@ -1,4 +1,5 @@
-/** S-38 Outreach approvals: proposed donor messages; nothing is sent until a human approves (FR-34). */
+/** S-38 Outreach approvals: proposed donor messages wait for a human (FR-34); while autonomy is on,
+ * shortage alerts are sent by the agents within the admin limits and show here for review (FR-60). */
 import { useState } from "react";
 import { PageHeading } from "@/app/dashboard/PageHeading";
 import {

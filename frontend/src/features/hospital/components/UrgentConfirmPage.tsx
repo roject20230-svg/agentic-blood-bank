@@ -1,7 +1,8 @@
 /**
  * S-23 Confirm urgent requests (FR-45/FR-46): public urgent requests that name
  * this hospital. Confirm → verified, staff prepare units; donors are alerted only
- * for confirmed requests and only after a human approves. Reject needs a reason.
+ * for confirmed requests the blood bank has verified (automatically while agent autonomy
+ * is on, FR-60; otherwise after staff approve the alert). Reject needs a reason.
  */
 import { useState } from "react";
 import { PageHeading } from "@/app/dashboard/PageHeading";
