@@ -13,6 +13,7 @@ MIN_AGE = 18
 MAX_AGE = 60
 MIN_WEIGHT_KG = 50
 DAYS_BETWEEN_DONATIONS = 90
+DAYS_BETWEEN_DONATIONS_FEMALE = 120  # FR-59
 DAYS_AFTER_ANTIBIOTICS = 7
 
 RECENT_EVENTS = ("tattoo", "surgery", "pregnancy", "travel")
@@ -30,6 +31,7 @@ class EligibilityAnswers:
     antibiotics_last_7_days: bool
     recent: tuple[str, ...] = ()
     conditions: tuple[str, ...] = ()
+    sex: str | None = None  # only asked when they donated before
 
 
 @dataclass(frozen=True)
@@ -64,7 +66,8 @@ def evaluate_eligibility(answers: EligibilityAnswers, today: date | None = None)
     if answers.weight_kg < MIN_WEIGHT_KG:
         waits.append(("underWeight", None))
     if answers.last_donation:
-        next_donation = answers.last_donation + timedelta(days=DAYS_BETWEEN_DONATIONS)
+        days = DAYS_BETWEEN_DONATIONS_FEMALE if answers.sex == "female" else DAYS_BETWEEN_DONATIONS
+        next_donation = answers.last_donation + timedelta(days=days)
         if next_donation > today:
             waits.append(("recentDonation", next_donation))
     if not answers.feels_well:

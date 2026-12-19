@@ -38,6 +38,7 @@ class EligibilityAnswersSerializer(serializers.Serializer):
     age = serializers.IntegerField(min_value=0, max_value=120)
     weight_kg = serializers.FloatField(min_value=0, max_value=400)
     last_donation = serializers.DateField(allow_null=True)
+    sex = serializers.ChoiceField(choices=["male", "female"], allow_null=True, required=False, default=None)
     feels_well = serializers.BooleanField()
     antibiotics_last_7_days = serializers.BooleanField()
     recent = serializers.ListField(child=serializers.ChoiceField(choices=RECENT_EVENTS), max_length=4)

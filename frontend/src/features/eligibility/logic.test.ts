@@ -31,6 +31,11 @@ describe("evaluateEligibility", () => {
     expect(result.next_eligible_date).toBe("2027-02-03");
   });
 
+  it("asks a woman to wait 120 days after a donation (FR-59)", () => {
+    const result = evaluateEligibility(answers({ last_donation: "2026-11-05", sex: "female" }), TODAY);
+    expect(result.next_eligible_date).toBe("2027-03-05");
+  });
+
   it("accepts a donation exactly 90 days ago", () => {
     expect(evaluateEligibility(answers({ last_donation: "2026-09-06" }), TODAY).status).toBe("eligible");
   });

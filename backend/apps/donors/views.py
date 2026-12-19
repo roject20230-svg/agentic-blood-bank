@@ -78,6 +78,7 @@ class EligibilityCheckView(APIView):
             antibiotics_last_7_days=data["antibiotics_last_7_days"],
             recent=tuple(data["recent"]),
             conditions=tuple(data["conditions"]),
+            sex=data.get("sex"),
         )
         result = evaluate_eligibility(answers, today=timezone.localdate())
         return Response(EligibilityResultSerializer(result).data)

@@ -20,6 +20,10 @@ export const eligibility = {
       never: "No, never",
       before: "Yes, I have",
       dateLabel: "Date of your last donation",
+      sexLegend: "You are",
+      sexHint: "Men wait 3 months between donations, women 4 months.",
+      male: "Male",
+      female: "Female",
     },
     today: {
       title: "How you feel today",
