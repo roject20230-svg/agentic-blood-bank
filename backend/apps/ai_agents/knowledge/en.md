@@ -7,7 +7,7 @@ Most healthy people aged 18 to 60 who weigh at least 50 kg can donate. You must 
 
 ## How often can I donate?
 keywords: often frequency again next time interval months days between
-Wait at least 90 days (3 months) between whole-blood donations. The donor portal shows the date you can donate again, and we remind you when it comes.
+Wait at least 90 days (3 months) between whole-blood donations if you are a man, and 120 days (4 months) if you are a woman (FR-59). The donor portal shows the date you can donate again, and we remind you when it comes.
 
 ## Is donating blood safe? Does it hurt?
 keywords: safe safety hurt pain needle infection sterile risk

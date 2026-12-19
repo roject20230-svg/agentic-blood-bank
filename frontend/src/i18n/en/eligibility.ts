@@ -64,7 +64,7 @@ export const eligibility = {
       underAge: "Donors must be at least 18 years old.",
       overAge: "First-time donors must be 60 or younger. Regular donors over 60 should talk to our staff.",
       underWeight: "Donors must weigh at least 50 kg, so that donating is safe for you.",
-      recentDonation: "Your body needs at least 3 months between whole-blood donations.",
+      recentDonation: "Your body needs at least 3 months between whole-blood donations (4 months for women).",
       notWell: "Wait until you feel completely well.",
       antibiotics: "Wait 7 days after your last antibiotic dose.",
       tattoo: "Wait 6 months after a tattoo, piercing or cupping.",
