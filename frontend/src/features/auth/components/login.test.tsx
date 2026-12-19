@@ -31,14 +31,14 @@ globalThis.IntersectionObserver ??= class {
 const user = { id: 1, username: "staff", first_name: "Salma", last_name: "", email: "", phone: "", role: "staff", preferred_language: "en" };
 
 describe("donor login (/login)", () => {
-  it("offers Log in | Create account, then the three login tabs", async () => {
+  it("offers Log in | Create account, then the four login tabs", async () => {
     renderPage(<LoginPage />, { path: "/en/login" });
     expect(screen.getByRole("heading", { name: "Donor login" })).toBeTruthy();
     const modes = screen.getByRole("navigation", { name: "Log in or create an account" });
     expect([...modes.querySelectorAll("a")].map((a) => a.textContent)).toEqual(["Log in", "Create account"]);
     expect(modes.querySelector('[aria-current="page"]')?.textContent).toBe("Log in");
     const choices = screen.getByRole("navigation", { name: "Choose how you log in" });
-    expect([...choices.querySelectorAll("a")].map((a) => a.textContent)).toEqual(["Donor", "Medical team", "Hospital"]);
+    expect([...choices.querySelectorAll("a")].map((a) => a.textContent)).toEqual(["Donor", "Medical team", "Hospital", "Admin"]);
     expect(choices.querySelector('[aria-current="page"]')?.textContent).toBe("Donor");
   });
 

@@ -34,7 +34,7 @@ from .serializers import (
     RefreshInputSerializer,
     TokenPairSerializer,
 )
-from .services import AuthService, PasswordResetService, ProfileService, mfa_required
+from .services import AuthService, PasswordResetService, ProfileService, mfa_required, portal_of
 
 
 class _AuthThrottledView(APIView):
@@ -56,7 +56,8 @@ class LoginView(_AuthThrottledView):
         payload.is_valid(raise_exception=True)
         service = AuthService()
         user = service.check_password(**payload.validated_data)
-        portal = payload.validated_data["portal"]
+        # The admin tab is a door for admins only; tokens and the code step use the account's own portal.
+        portal = portal_of(user)
         if mfa_required(user):
             # FR-01b: password accepted, no tokens yet. The page now asks for the 6-digit code.
             challenge = service.start_mfa(user, portal)

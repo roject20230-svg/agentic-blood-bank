@@ -21,6 +21,7 @@ export const auth = {
     donor: "Donor",
     staff: "Medical team",
     hospital: "Hospital",
+    admin: "Admin",
   },
   login: {
     title: "Donor login",
@@ -51,6 +52,17 @@ export const auth = {
     donorLink: "Are you a donor?",
     donorCta: "Donor login",
     points: ["Cases and hospital requests", "Stock, lab and mobile units", "Forecasts and AI agents"],
+  },
+  adminLogin: {
+    badge: "Administration portal",
+    title: "Administrator login",
+    who: "Blood bank administrators only",
+    lead: "Settings, users and roles, hospitals, reports and the audit log. Every action is recorded.",
+    invalid: "Username or password is incorrect, or this account is not an administrator. Other team members use the Medical team tab.",
+    noAccount: "No account?",
+    donorLink: "Are you a donor?",
+    donorCta: "Donor login",
+    points: ["Users, roles and team requests", "Settings and AI agent autonomy", "Reports, audit log and message log"],
   },
   hospitalLogin: {
     badge: "Hospital portal",

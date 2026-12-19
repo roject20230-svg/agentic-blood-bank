@@ -38,10 +38,11 @@ export const isMfaChallenge = (r: LoginStart): r is MfaChallenge => "mfa" in r;
 
 /**
  * The three separate login tabs (FR-02): donors never share one with the team.
- * - donor: donors; - staff: blood bank staff, lab and admin; - hospital: hospital requesters.
+ * - donor: donors; - staff: blood bank staff, lab and admin; - hospital: hospital requesters;
+ * - admin: administrators only (they may also use the staff tab).
  */
-export type Portal = "donor" | "staff" | "hospital";
+export type Portal = "donor" | "staff" | "hospital" | "admin";
 
 /** The only portal an account may log in through (the API enforces the same rule). */
-export const portalOf = (role: Role): Portal =>
+export const portalOf = (role: Role): Exclude<Portal, "admin"> =>
   role === "donor" ? "donor" : role === "requester" ? "hospital" : "staff";

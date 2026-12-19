@@ -157,7 +157,9 @@ class Portal:
     DONOR = "donor"
     STAFF = "staff"
     HOSPITAL = "hospital"
-    CHOICES = (DONOR, STAFF, HOSPITAL)
+    #: A separate tab for administrators only. Admins may still use the medical team tab.
+    ADMIN = "admin"
+    CHOICES = (DONOR, STAFF, HOSPITAL, ADMIN)
 
 
 def portal_of(user: User) -> str:
@@ -192,7 +194,7 @@ class AuthService(BaseService):
         if mfa_required(user):
             # Never skip the code step: callers must use start_mfa / finish_mfa for these accounts.
             raise Forbidden("This account also needs a code from the authenticator app.", code="mfa_required")
-        return self.issue(user, portal)
+        return self.issue(user, portal_of(user))
 
     def check_password(self, *, username: str, password: str, portal: str) -> User:
         """First step: right password on the right tab. Raises InvalidCredentials otherwise."""
@@ -219,7 +221,8 @@ class AuthService(BaseService):
         if user.failed_logins or user.locked_until:
             user.failed_logins, user.locked_until = 0, None
             user.save(update_fields=["failed_logins", "locked_until"])
-        if portal_of(user) != portal:
+        allowed = user.role == User.Role.ADMIN if portal == Portal.ADMIN else portal_of(user) == portal
+        if not allowed:
             self.audit(AuditAction.LOGIN_WRONG_PORTAL, target=user, portal=portal)
             raise InvalidCredentials()
         return user

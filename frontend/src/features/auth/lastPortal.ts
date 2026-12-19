@@ -3,7 +3,7 @@
 import type { Portal } from "./types";
 
 const KEY = "bb.lastPortal";
-const PORTALS: readonly Portal[] = ["donor", "staff", "hospital"];
+const PORTALS: readonly Portal[] = ["donor", "staff", "hospital", "admin"];
 
 export function readLastPortal(): Portal {
   try {
@@ -23,4 +23,4 @@ export function rememberPortal(portal: Portal): void {
 }
 
 /** Route key of each login tab. */
-export const PORTAL_ROUTE = { donor: "login", staff: "staffLogin", hospital: "hospitalLogin" } as const;
+export const PORTAL_ROUTE = { donor: "login", staff: "staffLogin", hospital: "hospitalLogin", admin: "adminLogin" } as const;

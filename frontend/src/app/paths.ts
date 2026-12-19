@@ -14,6 +14,7 @@ export const ROUTES = {
   login: "login", // S-04 donor login
   staffLogin: "staff/login", // S-04b medical team login (blood bank staff, lab, admin)
   hospitalLogin: "hospital/login", // S-04c hospital login (hospital requesters)
+  adminLogin: "admin/login", // S-04f administrators only
   teamAccess: "team/request-access", // S-04d request a team account (FR-02b)
   forgotPassword: "forgot-password", // S-05
   resetPassword: "reset-password", // S-05 (link from the email)

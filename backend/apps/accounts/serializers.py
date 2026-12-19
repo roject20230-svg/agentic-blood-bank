@@ -38,7 +38,7 @@ class LoginSerializer(serializers.Serializer):
     password = serializers.CharField(max_length=128, write_only=True, trim_whitespace=False)
     #: Which login tab (FR-02): /login (donors), /staff/login (blood bank staff, lab, admin)
     #: or /hospital/login (hospital requesters).
-    portal = serializers.ChoiceField(choices=["donor", "staff", "hospital"])
+    portal = serializers.ChoiceField(choices=["donor", "staff", "hospital", "admin"])
 
 
 class MfaCodeSerializer(serializers.Serializer):
