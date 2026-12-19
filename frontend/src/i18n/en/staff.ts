@@ -198,7 +198,7 @@ export const staff = {
   },
   urgent: {
     title: "Urgent requests",
-    lead: "Requests sent from the public form. Call the hospital, then verify. Donor alerts are only proposed when stock is short, and always need approval.",
+    lead: "Requests sent from the public form. Call the hospital, then verify. If compatible stock is short, nearby consenting donors are alerted automatically while AI agent autonomy is on (FR-60); otherwise the alert waits for approval in Outreach.",
     openOnly: "To handle",
     all: "All",
     empty: "No urgent requests to handle.",
@@ -215,7 +215,7 @@ export const staff = {
     process: "Process",
     call: "Call {phone}",
     confirmVerifyTitle: "Verify {code}?",
-    confirmVerifyText: "Confirm you called {hospital} and the request is genuine. A processing request will be created; if stock is short, a donor alert will be proposed for approval.",
+    confirmVerifyText: "Confirm you called {hospital} and the request is genuine. A processing request will be created; if stock is short, nearby donors are alerted automatically while autonomy is on, or an alert waits for approval.",
     confirmRejectTitle: "Reject {code}?",
     rejectReason: "Reason",
     verified: "Request verified",
@@ -297,7 +297,7 @@ export const staff = {
   },
   outreach: {
     title: "Outreach approvals",
-    lead: "Proposed donor messages. Nothing is sent until you approve. Only consenting donors who can donate again are included.",
+    lead: "Donor messages proposed by staff, rules or the AI agents. While autonomy is on, shortage alerts are sent automatically within the limits in Settings (FR-60); everything else waits for your approval. Only consenting donors who can donate again are included.",
     drafts: "Waiting",
     approved: "Approved",
     rejected: "Rejected",

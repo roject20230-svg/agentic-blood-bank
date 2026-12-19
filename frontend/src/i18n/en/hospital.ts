@@ -81,7 +81,7 @@ export const hospital = {
   },
   urgent: {
     title: "Confirm urgent requests",
-    lead: "Public urgent requests that name your hospital. Confirm only the ones your hospital really sent: donors are alerted only for confirmed requests, after the blood bank approves.",
+    lead: "Public urgent requests that name your hospital. Confirm only the ones your hospital really sent: donors are alerted only for confirmed requests, after the blood bank verifies them.",
     pendingOnly: "To confirm",
     all: "All",
     empty: "No urgent request is waiting for your confirmation.",

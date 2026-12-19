@@ -252,7 +252,7 @@ export const admin = {
   },
   messages: {
     title: "Message log",
-    lead: "Every WhatsApp and email message to donors, with its status. Only messages approved by staff are ever queued.",
+    lead: "Every WhatsApp and email message to donors, with its status. Messages are queued after staff approval, or automatically by the AI agents while autonomy is on (FR-60).",
     demo: "Demo mode: messages are written to this log and never sent to anyone.",
     status: "Status",
     channel: "Channel",
