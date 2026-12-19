@@ -125,8 +125,9 @@ class UrgentRequestService(BaseService):
         """FR-46: staff confirmed the request with the hospital.
 
         Creates the HospitalRequest that staff process (reserve/issue). If compatible
-        stock cannot cover it, drafts an urgent donor-alert list; it is only sent
-        after a human approves it on the outreach screen.
+        stock cannot cover it, drafts an urgent donor-alert list. While agent autonomy is on
+        the agent sends it within the admin limits (FR-60); otherwise staff approve it on the
+        outreach screen.
         """
         request = UrgentRequest.objects.select_for_update().get(pk=request.pk)
         if request.rejected or request.stage != Stage.RECEIVED:

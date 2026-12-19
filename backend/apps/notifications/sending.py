@@ -1,6 +1,7 @@
 """Deliver approved outreach messages (daily job; S-56 shows the result).
 
-Only messages a human approved are ever queued (OutreachService.approve). Here:
+Only approved messages are queued: by staff (OutreachService.approve) or by the agents
+while autonomy is on (apps.ai_agents.live.auto_send, FR-60). Here:
 - demo mode (DEMO_MODE=True): every message is LOGGED, nothing leaves the server;
 - email: sent with Django's mail settings (Brevo or Gmail SMTP from env vars),
   or LOGGED when only the console fallback is configured;

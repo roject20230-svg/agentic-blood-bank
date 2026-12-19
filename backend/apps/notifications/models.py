@@ -49,7 +49,7 @@ class Notification(models.Model):
 
 
 class OutreachCampaign(TimeStampedModel):
-    """A proposed set of donors to contact. Nothing is sent until a staff member approves."""
+    """A proposed set of donors to contact: sent after staff approve, or by the agents (autonomy on, FR-60)."""
 
     class Kind(models.TextChoices):
         SHORTAGE = "shortage", "Low stock"
