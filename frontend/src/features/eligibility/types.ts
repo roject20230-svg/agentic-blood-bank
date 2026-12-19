@@ -12,6 +12,8 @@ export interface EligibilityAnswers {
   weight_kg: number;
   /** Last whole-blood donation "YYYY-MM-DD", or null if never. */
   last_donation: string | null;
+  /** Only asked when they donated before: women wait 120 days, men 90 (FR-59). */
+  sex?: "male" | "female" | null;
   feels_well: boolean;
   antibiotics_last_7_days: boolean;
   recent: RecentEvent[];

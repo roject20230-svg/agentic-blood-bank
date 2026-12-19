@@ -18,6 +18,7 @@ export interface EligibilityDraft {
   weight: string;
   donatedBefore: YesNo | undefined;
   lastDonation: string;
+  sex: "male" | "female" | undefined;
   feelsWell: YesNo | undefined;
   antibiotics: YesNo | undefined;
   recent: (RecentEvent | typeof NONE)[];
@@ -33,6 +34,7 @@ const EMPTY: EligibilityDraft = {
   age: "",
   weight: "",
   donatedBefore: undefined,
+  sex: undefined,
   lastDonation: "",
   feelsWell: undefined,
   antibiotics: undefined,
@@ -54,6 +56,7 @@ export function validateStep(step: StepId, draft: EligibilityDraft): DraftErrors
     case "lastDonation":
       if (!draft.donatedBefore) errors.donatedBefore = "required";
       else if (draft.donatedBefore === "yes") {
+        if (!draft.sex) errors.sex = "required";
         if (!draft.lastDonation) errors.lastDonation = "required";
         else if (draft.lastDonation > toIsoDay(new Date())) errors.lastDonation = "datePast";
       }
@@ -78,6 +81,7 @@ export function toAnswers(draft: EligibilityDraft): EligibilityAnswers {
     age: Number(toLatinDigits(draft.age)),
     weight_kg: Number(toLatinDigits(draft.weight)),
     last_donation: draft.donatedBefore === "yes" ? draft.lastDonation : null,
+    sex: draft.donatedBefore === "yes" ? (draft.sex ?? null) : null,
     feels_well: draft.feelsWell === "yes",
     antibiotics_last_7_days: draft.antibiotics === "yes",
     recent: draft.recent.filter((v): v is RecentEvent => v !== NONE),

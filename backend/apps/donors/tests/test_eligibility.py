@@ -35,6 +35,11 @@ def test_recent_donation_gives_a_date_90_days_later():
     assert result.next_eligible_date == date(2027, 2, 3)
 
 
+def test_women_wait_120_days_fr59():
+    result = evaluate_eligibility(answers(last_donation=date(2026, 11, 5), sex="female"), TODAY)
+    assert result.next_eligible_date == date(2027, 3, 5)
+
+
 def test_donation_exactly_90_days_ago_is_fine():
     assert evaluate_eligibility(answers(last_donation=date(2026, 9, 6)), TODAY).status == "eligible"
 

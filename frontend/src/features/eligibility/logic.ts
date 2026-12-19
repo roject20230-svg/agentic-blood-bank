@@ -4,7 +4,7 @@
  *
  * Simplified public guidance only; staff do the medical check on the day:
  * - age 18-60, weight ≥ 50 kg;
- * - 90 days between whole-blood donations;
+ * - 90 days between whole-blood donations for men, 120 for women (FR-59);
  * - feel well today; 7 days after antibiotics;
  * - 6 months after tattoo/piercing/cupping, surgery, pregnancy; 12 months after malaria-area travel;
  * - some long-term conditions mean never (heart disease, hepatitis B/C, HIV, cancer, bleeding disorder).
@@ -16,6 +16,7 @@ export const MIN_AGE = 18;
 export const MAX_AGE = 60;
 export const MIN_WEIGHT_KG = 50;
 export const DAYS_BETWEEN_DONATIONS = 90;
+export const DAYS_BETWEEN_DONATIONS_FEMALE = 120;
 export const DAYS_AFTER_ANTIBIOTICS = 7;
 
 interface Wait {
@@ -40,7 +41,10 @@ export function evaluateEligibility(answers: EligibilityAnswers, today: Date = n
   if (answers.weight_kg < MIN_WEIGHT_KG) waits.push({ reason: "underWeight", until: null });
 
   if (answers.last_donation) {
-    const nextDonation = addDays(new Date(`${answers.last_donation}T00:00:00`), DAYS_BETWEEN_DONATIONS);
+    const nextDonation = addDays(
+      new Date(`${answers.last_donation}T00:00:00`),
+      answers.sex === "female" ? DAYS_BETWEEN_DONATIONS_FEMALE : DAYS_BETWEEN_DONATIONS,
+    );
     if (nextDonation > today) waits.push({ reason: "recentDonation", until: nextDonation });
   }
   if (!answers.feels_well) waits.push({ reason: "notWell", until: null });

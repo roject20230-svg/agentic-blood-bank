@@ -23,6 +23,10 @@ export const eligibility: DeepStrings<typeof en> = {
       never: "لا، لم أتبرّع من قبل",
       before: "نعم، تبرّعت من قبل",
       dateLabel: "تاريخ آخر تبرّع",
+      sexLegend: "الجنس",
+      sexHint: "ينتظر الرجال 3 أشهر بين كل تبرّعين، والنساء 4 أشهر.",
+      male: "ذكر",
+      female: "أنثى",
     },
     today: {
       title: "حالتك اليوم",

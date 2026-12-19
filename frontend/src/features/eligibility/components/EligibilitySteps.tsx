@@ -78,6 +78,22 @@ export function EligibilityStepFields({ step, draft, errors, update }: StepProps
             error={msg("donatedBefore")}
           />
           {draft.donatedBefore === "yes" && (
+            <ChoiceGroup<"male" | "female">
+              type="radio"
+              legend={s.lastDonation.sexLegend}
+              hint={s.lastDonation.sexHint}
+              columns={2}
+              required
+              value={draft.sex}
+              onChange={(value) => update("sex", value)}
+              options={[
+                { value: "male", label: s.lastDonation.male },
+                { value: "female", label: s.lastDonation.female },
+              ]}
+              error={msg("sex")}
+            />
+          )}
+          {draft.donatedBefore === "yes" && (
             <TextField
               label={s.lastDonation.dateLabel}
               type="date"
