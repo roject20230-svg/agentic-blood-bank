@@ -16,7 +16,9 @@ def run() -> dict:
 
 
 def test_real_people_become_synthetic_but_can_still_log_in():
-    u = User.objects.create_user("realperson", "someone@gmail.com", "pw-12345678", first_name="Real", last_name="Name", phone="01234567890")
+    u = User.objects.create_user(
+        "realperson", "someone@gmail.com", "pw-12345678", first_name="Real", last_name="Name", phone="01234567890"
+    )
     counts = run()
     u.refresh_from_db()
     assert counts["users"] == 1
