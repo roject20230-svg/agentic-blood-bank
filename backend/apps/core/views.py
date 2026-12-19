@@ -80,7 +80,10 @@ class MigrateView(APIView):
         output = StringIO()
         call_command("migrate", interactive=False, stdout=output, verbosity=1)
         lines = [line for line in output.getvalue().splitlines() if line.strip()]
-        return Response({"status": "done", "output": lines[-30:]})
+        from apps.accounts.demo_passwords import apply_demo_passwords
+
+        # Demo passwords from the DEMO_PASSWORDS_JSON variable (count only, never the values).
+        return Response({"status": "done", "output": lines[-30:], "demo_passwords_changed": apply_demo_passwords()})
 
 
 class PublicStatsView(APIView):
