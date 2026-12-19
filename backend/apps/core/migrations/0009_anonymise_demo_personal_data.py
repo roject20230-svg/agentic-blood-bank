@@ -14,6 +14,7 @@ def forwards(apps, schema_editor):
 
     anonymise(
         apps.get_model("accounts", "User"),
+        apps.get_model("donors", "Donor"),
         apps.get_model("blood_requests", "UrgentRequest"),
         apps.get_model("blood_requests", "HospitalRequest"),
         apps.get_model("core", "AccessRequest"),
@@ -26,6 +27,7 @@ class Migration(migrations.Migration):
         ("core", "0008_autonomous_agents"),
         ("accounts", "0004_account_lockout"),
         ("blood_requests", "0005_location"),
+        ("donors", "0007_appointments_privacy"),
     ]
 
     operations = [migrations.RunPython(forwards, migrations.RunPython.noop)]
