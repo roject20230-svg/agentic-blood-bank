@@ -45,6 +45,21 @@ code, but Neon manages them, so keep them too. Removing one never breaks Django 
 
 The secret values are kept **only** in a private file on the project owner's computer, never in the repo. If `FIELD_ENCRYPTION_KEY` is lost, the stored national IDs can never be decrypted, so that file must be backed up.
 
+## How to change the demo passwords
+The five demo logins (`donor`, `staff`, `lab`, `hospital`, `admin`) use the public password `123456`
+(accounts migration 0002). To give them strong passwords before the defence, without putting them in the repo:
+1. Vercel → **agentic-blood-bank-api** → Settings → **Environment Variables** → add `DEMO_PASSWORDS_JSON`
+   for **Production**, value: `{"admin": "...", "staff": "...", "lab": "...", "hospital": "...", "donor": "..."}`
+   (you may leave out a login to keep its current password). Mark it **Sensitive**.
+2. **Redeploy** the API project (Deployments → latest → Redeploy), so the function sees the new variable.
+3. GitHub → **Actions** → **Migrate database** → **Run workflow** (branch `main`). The job answers
+   `"demo_passwords_set": 5`. It never prints a password.
+4. Share the passwords with the team privately (not in GitHub, not in a group chat that is public).
+
+Without the variable nothing changes. To go back to `123456`, delete the variable and run
+`manage.py seed --demo-users --passwords-file <private file>` or set the variable to `123456` values.
+Code: `apps/accounts/demo_passwords.py` (migration 0005 and `POST /api/jobs/migrate/`).
+
 ## Email (free, no credit card)
 Emails sent by the API:
 - password-reset links (S-05);
