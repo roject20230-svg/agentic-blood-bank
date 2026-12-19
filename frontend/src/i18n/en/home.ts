@@ -67,7 +67,7 @@ export const home = {
       age: { title: "18 to 60 years old", text: "First-time donors are welcome up to 60." },
       weight: { title: "50 kg or more", text: "So that giving blood is safe for your body." },
       health: { title: "In good health", text: "Feeling well today, with no fever or infection." },
-      interval: { title: "Every 3 months", text: "Leave at least 3 months between two donations." },
+      interval: { title: "Every 3–4 months", text: "Leave at least 3 months between two donations (4 months for women)." },
     },
   },
   quiz: {
@@ -137,7 +137,7 @@ export const home = {
       },
       {
         q: "How often can I donate?",
-        a: "Leave at least 3 months between two whole-blood donations, so your body can fully rebuild its red cells.",
+        a: "Leave at least 3 months (4 months for women) between two whole-blood donations, so your body can fully rebuild its red cells.",
       },
       {
         q: "Is donating safe?",

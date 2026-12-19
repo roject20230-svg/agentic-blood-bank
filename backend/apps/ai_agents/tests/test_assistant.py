@@ -81,3 +81,12 @@ def test_unknown_question_gets_the_help_text(api_client):
 def test_question_is_validated(api_client):
     assert api_client.post(reverse("assistant"), {"question": ""}, format="json").status_code == 400
     assert api_client.post(reverse("assistant"), {"question": "x" * 401}, format="json").status_code == 400
+
+
+def test_interval_answer_mentions_both_men_and_women():
+    """FR-59: the approved answer gives 90 days for men and 120 days for women (EN + AR)."""
+    from pathlib import Path
+
+    kb = Path(__file__).resolve().parent.parent / "knowledge"
+    assert "120 days" in (kb / "en.md").read_text(encoding="utf-8")
+    assert "١٢٠ يومًا" in (kb / "ar.md").read_text(encoding="utf-8")
