@@ -27,8 +27,8 @@ interface AuthLayoutProps {
 export function AuthLayout({ title, lead, children, top, portal = "donor" }: AuthLayoutProps) {
   const { t } = useI18n();
   const staff = portal !== "donor";
-  const s = portal === "hospital" ? t.auth.hospitalLogin : t.auth.staffLogin;
-  const emblem = portal === "hospital" ? "hospital" : "shield-check";
+  const s = portal === "hospital" ? t.auth.hospitalLogin : portal === "admin" ? t.auth.adminLogin : t.auth.staffLogin;
+  const emblem = portal === "hospital" ? "hospital" : portal === "admin" ? "user" : "shield-check";
   return (
     <Section
       tone={staff ? "ink" : "soft"}

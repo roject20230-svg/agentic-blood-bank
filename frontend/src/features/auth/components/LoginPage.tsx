@@ -2,7 +2,8 @@
  * S-04 Log in, as three separate tabs (FR-02):
  * - /{lang}/login: donors (their donations, alerts, certificates);
  * - /{lang}/staff/login: the medical team (blood bank staff, lab, admin);
- * - /{lang}/hospital/login: hospital requesters (S-20…S-23).
+ * - /{lang}/hospital/login: hospital requesters (S-20…S-23);
+ * - /{lang}/admin/login: administrators only (S-50…S-59).
  * The API refuses an account on another tab with the same neutral error as a
  * wrong password. Username + password, inline validation, clear server errors
  * (wrong password, too many attempts, offline). On success: welcome toast and
@@ -46,13 +47,13 @@ function safeNext(next: string | null, fallback: string): string {
 }
 
 /** Each tab's page. */
-const PORTAL_PAGE = { donor: "login", staff: "staffLogin", hospital: "hospitalLogin" } as const;
+const PORTAL_PAGE = { donor: "login", staff: "staffLogin", hospital: "hospitalLogin", admin: "adminLogin" } as const;
 
 /** The three login tabs as one clear choice at the top of each. */
 function PortalSwitch({ current }: { current: Portal }) {
   const { t } = useI18n();
   const to = useRoutePath();
-  const tab = (portal: Portal, label: string, icon: "heart" | "shield-check" | "hospital") => (
+  const tab = (portal: Portal, label: string, icon: "heart" | "shield-check" | "hospital" | "user") => (
     <NavLink
       to={to(PORTAL_PAGE[portal])}
       aria-current={portal === current ? "page" : undefined}
@@ -71,6 +72,7 @@ function PortalSwitch({ current }: { current: Portal }) {
       {tab("donor", t.auth.portals.donor, "heart")}
       {tab("staff", t.auth.portals.staff, "shield-check")}
       {tab("hospital", t.auth.portals.hospital, "hospital")}
+      {tab("admin", t.auth.portals.admin, "user")}
     </nav>
   );
 }
@@ -78,6 +80,11 @@ function PortalSwitch({ current }: { current: Portal }) {
 /** The medical team login page (/{lang}/staff/login). */
 export function StaffLoginPage() {
   return <LoginPage portal="staff" />;
+}
+
+/** The administrators' login page (/{lang}/admin/login). */
+export function AdminLoginPage() {
+  return <LoginPage portal="admin" />;
 }
 
 /** The hospital login page (/{lang}/hospital/login). */
@@ -88,7 +95,8 @@ export function HospitalLoginPage() {
 export function LoginPage({ portal = "donor" }: { portal?: Portal }) {
   const { t } = useI18n();
   /** The two team tabs (medical team, hospital) share the team look and texts. */
-  const team = portal === "donor" ? null : portal === "hospital" ? t.auth.hospitalLogin : t.auth.staffLogin;
+  const team =
+    portal === "donor" ? null : portal === "hospital" ? t.auth.hospitalLogin : portal === "admin" ? t.auth.adminLogin : t.auth.staffLogin;
   const to = useRoutePath();
   const dash = useDashPath();
   const navigate = useNavigate();

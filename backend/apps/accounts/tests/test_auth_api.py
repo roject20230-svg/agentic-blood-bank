@@ -126,3 +126,15 @@ def test_refresh_has_its_own_rate_limit_so_busy_sessions_survive(api_client, mak
         res = api_client.post(reverse("token-refresh"), {"refresh": refresh}, format="json")
         assert res.status_code == 200
         refresh = res.json()["refresh"]
+
+
+def test_admin_tab_lets_only_administrators_in(api_client, make_user):
+    """FR-02: the Admin tab is for administrators; other team roles get the neutral 401."""
+    make_user(role="admin", username="boss")
+    make_user(role="staff", username="nurse")
+    ok = _login(api_client, "boss", portal="admin")
+    assert ok.status_code == 200
+    assert "mfa" in ok.json() or ok.json()["user"]["role"] == "admin"
+    assert _login(api_client, "nurse", portal="admin").status_code == 401
+    # Admins can still use the medical team tab.
+    assert _login(api_client, "boss", portal="staff").status_code == 200

@@ -34,6 +34,7 @@ const LoginPage = lazyPage(() => import("@/features/auth"), "LoginPage");
 const CreateAccountPage = lazyPage(() => import("@/features/auth"), "CreateAccountPage");
 const StaffLoginPage = lazyPage(() => import("@/features/auth"), "StaffLoginPage");
 const HospitalLoginPage = lazyPage(() => import("@/features/auth"), "HospitalLoginPage");
+const AdminLoginPage = lazyPage(() => import("@/features/auth"), "AdminLoginPage");
 const RequestAccessPage = lazyPage(() => import("@/features/team-access"), "RequestAccessPage");
 const AccessRequestsPage = lazyPage(() => import("@/features/team-access"), "AccessRequestsPage");
 const ForgotPasswordPage = lazyPage(() => import("@/features/auth"), "ForgotPasswordPage");
@@ -178,6 +179,7 @@ const PAGES: Record<Exclude<RouteKey, "home">, ComponentType> = {
   login: LoginPage, // S-04 donor login
   staffLogin: StaffLoginPage, // S-04b medical team login
   hospitalLogin: HospitalLoginPage, // S-04c hospital login
+  adminLogin: AdminLoginPage, // S-04f administrators only
   teamAccess: RequestAccessPage, // S-04d request a team account
   forgotPassword: ForgotPasswordPage, // S-05
   resetPassword: ResetPasswordPage, // S-05 email link
