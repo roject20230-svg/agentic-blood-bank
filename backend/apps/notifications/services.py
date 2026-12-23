@@ -18,6 +18,7 @@ from apps.core.services import BaseService
 from apps.donors.models import Donor
 
 from .models import Notification, OutboundMessage, OutreachCampaign, OutreachRecipient
+from .personal import places_for, reminder_body, shortage_body, stop_line
 
 if TYPE_CHECKING:
     from apps.blood_requests.models import UrgentRequest
@@ -137,24 +138,22 @@ def _messages(blood_group: str, kind: str, urgent: UrgentRequest | None = None) 
         where_ar = h.name_ar + (f" ({h.address_ar})" if h.address_ar else "")
         return (
             f"Urgent: a patient at {h.name_en} needs {blood_group} blood today. If you are well and can donate, "
-            f"please go to the blood bank of {where_en} and give the code {urgent.code}. "
-            "Reply STOP to stop these messages.",
+            f"please go to the blood bank of {where_en} and give the code {urgent.code}.",
             f"عاجل: مريض في {h.name_ar} يحتاج إلى دم فصيلة {blood_group} اليوم. إذا كنت بصحة جيدة وتستطيع "
-            f"التبرع، يُرجى التوجّه إلى بنك الدم في {where_ar} وذكر الكود {urgent.code}. "
-            "أرسل STOP لإيقاف هذه الرسائل.",
+            f"التبرع، يُرجى التوجّه إلى بنك الدم في {where_ar} وذكر الكود {urgent.code}.",
         )
     if kind == OutreachCampaign.Kind.URGENT_ALERT:
         return (
             f"Urgent: a patient needs {blood_group} blood today. If you are well and can donate, please visit "
-            "the main blood bank centre or an official van. Reply STOP to stop these messages.",
+            "the main blood bank centre or an official van.",
             f"عاجل: مريض يحتاج إلى دم فصيلة {blood_group} اليوم. إذا كنت بصحة جيدة وتستطيع التبرع، يُرجى زيارة "
-            "المركز الرئيسي لبنك الدم أو إحدى العربات الرسمية. أرسل STOP لإيقاف هذه الرسائل.",
+            "المركز الرئيسي لبنك الدم أو إحدى العربات الرسمية.",
         )
     return (
         f"Our {blood_group} stock is low. If you can donate this week, please visit the main centre or an official "
-        "van (see the website). Reply STOP to stop these messages.",
+        "van (see the website).",
         f"مخزون فصيلة {blood_group} منخفض. إذا كنت تستطيع التبرع هذا الأسبوع، يُرجى زيارة المركز الرئيسي أو إحدى "
-        "العربات الرسمية (انظر الموقع). أرسل STOP لإيقاف هذه الرسائل.",
+        "العربات الرسمية (انظر الموقع).",
     )
 
 
@@ -235,15 +234,17 @@ class OutreachService(BaseService):
             .exclude(pk__in=recently_messaged_donor_ids())
             .select_related("user")
         )
-        messages = [
-            OutboundMessage(
-                donor=d,
-                campaign=campaign,
-                channel=d.channel,
-                body=campaign.message_ar if d.user.preferred_language == "ar" else campaign.message_en,
-            )
-            for d in recipients
-        ]
+        recipients = list(recipients)
+        places = places_for(recipients)
+
+        def body(d: Donor) -> str:
+            lang = "ar" if d.user.preferred_language == "ar" else "en"
+            if campaign.kind == OutreachCampaign.Kind.SHORTAGE:
+                return shortage_body(d, campaign.blood_group, places[d.pk], lang)
+            text = campaign.message_ar if lang == "ar" else campaign.message_en  # the hospital and its code
+            return f"{text}\n{stop_line(lang)}"
+
+        messages = [OutboundMessage(donor=d, campaign=campaign, channel=d.channel, body=body(d)) for d in recipients]
         OutboundMessage.objects.bulk_create(messages)
         campaign.status = OutreachCampaign.Status.APPROVED
         campaign.decided_by = self.actor
@@ -304,12 +305,8 @@ def remind_eligible_donors(*, today: date | None = None) -> int:
         due = donor.last + timedelta(days=donation_interval_days(donor.sex, row))
         if donor.reminded_for == due or donor.pk in busy:
             continue
-        ar = donor.user.preferred_language == "ar"
-        body = (
-            "يمكنك التبرع بالدم مرة أخرى من اليوم. اختر أقرب مكان على الموقع. أرسل STOP لإيقاف الرسائل."
-            if ar
-            else "You can donate blood again from today. Find the nearest place on the website. Reply STOP to stop."
-        )
+        lang = "ar" if donor.user.preferred_language == "ar" else "en"
+        body = reminder_body(donor, places_for([donor])[donor.pk], lang)
         OutboundMessage.objects.create(donor=donor, channel=donor.channel, body=body)
         NotificationService.notify_users(
             [donor.user],

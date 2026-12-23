@@ -1,4 +1,7 @@
 /** S-10 Donor home: eligibility and next date (+90 days), totals, "your group is needed", nearest verified places. FR-10. */
+import { NextSteps } from "@/features/guide/components/NextSteps";
+import { donorSteps } from "@/features/guide/logic";
+import { useBooking } from "@/features/donor-self-service/api";
 import { DonorCard, JourneyCard } from "@/features/donor-self-service";
 import { Link } from "react-router-dom";
 import { useRoutePath } from "@/app/paths";
@@ -8,6 +11,7 @@ import { Alert, BloodGroupTag, ButtonLink, Card, CardTitle, Icon, KpiCard, Progr
 import { shortDate } from "@/features/staff/components/shared";
 import { PlaceCard } from "@/features/where-to-donate";
 import { formatNumber, interpolate, useI18n } from "@/i18n";
+import { toIsoDay } from "@/lib/dates";
 import { apiErrorText } from "@/lib/apiErrorText";
 import { useDonorHome } from "../api";
 import { litres, waitProgress } from "../logic";
@@ -19,6 +23,8 @@ export function DonorHomePage() {
   const to = useRoutePath();
   const home = useDonorHome();
   const d = home.data;
+  const booking = useBooking();
+  const nextBooking = booking.data?.appointments.find((a) => a.status === "booked" && a.day >= toIsoDay(new Date()));
 
   if (home.isError) return <Alert tone="danger">{apiErrorText(t, home.error)}</Alert>;
   if (!d) return <Skeleton className="h-96" />;
@@ -26,6 +32,8 @@ export function DonorHomePage() {
   return (
     <>
       <PageHeading title={interpolate(s.hello, { name: d.first_name || d.donor_code })} lead={s.lead} />
+
+      <NextSteps steps={booking.isPending ? undefined : donorSteps(d, nextBooking ? shortDate(nextBooking.day, lang) : null, t)} />
 
       <div className="mb-6 grid gap-6 xl:grid-cols-[1.4fr_1fr]">
         <Card variant={d.eligible ? "blush" : "default"}>

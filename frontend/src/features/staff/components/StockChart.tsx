@@ -22,7 +22,7 @@ export default function StockChart({ rows, label }: { rows: readonly StockRow[];
       <ResponsiveContainer width="100%" height="100%">
         <BarChart accessibilityLayer={false} data={[...rows]} margin={{ top: 20, right: 8, bottom: 0, left: -16 }}>
           <CartesianGrid vertical={false} stroke={grid} />
-          <XAxis dataKey="blood_group" tick={{ fill: ink, fontSize: 13, fontWeight: 700 }} axisLine={false} tickLine={false} />
+          <XAxis dataKey="blood_group" interval={0} tick={{ fill: ink, fontSize: 12, fontWeight: 700 }} axisLine={false} tickLine={false} />
           <YAxis allowDecimals={false} tick={{ fill: ink, fontSize: 12 }} axisLine={false} tickLine={false} />
           <Tooltip cursor={{ fill: token("--color-blush") }} />
           <Bar dataKey="available" radius={[6, 6, 0, 0]} isAnimationActive={!window.matchMedia("(prefers-reduced-motion: reduce)").matches}>

@@ -94,9 +94,11 @@ class ScheduledAgentsView(APIView):
 
     @extend_schema(request=None, responses={201: dict}, tags=["jobs"])
     def post(self, request: Request) -> Response:
+        from .demo_show import end_if_overdue
         from .live import run_agents_now
         from .models import AgentRun
 
+        end_if_overdue()  # a forgotten live demo must not keep the stock low
         run = run_agents_now(trigger="hourly", source=AgentRun.Source.SCHEDULE)
         acted = run.decisions.filter(action="auto_sent").count()
         return Response({"run": run.pk, "decisions": run.decisions.count(), "auto_sent": acted}, status=201)

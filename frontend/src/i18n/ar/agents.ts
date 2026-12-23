@@ -19,6 +19,7 @@ export const agents: DeepStrings<typeof en> = {
       unit_discarded: "استُبعدت وحدة",
       urgent_verified: "تأكّد طلب عاجل",
       hourly: "حان موعد الفحص كل ساعة",
+      demo_show: "بدأ العرض الحي",
       dashboard_opened: "فتح الفريق لوحة التحكم",
     },
     triggeredBy: "عمل لأن {why}",

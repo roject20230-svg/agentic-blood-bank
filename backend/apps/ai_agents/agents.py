@@ -159,6 +159,9 @@ def _text(value: Any, limit: int) -> str:
 class AgentRunService(BaseService):
     """Store one agent run and carry out its allowed actions (POST /api/jobs/agent-run/)."""
 
+    #: Only the live demo (S-62) sets this: the group whose 3-day pause is skipped.
+    demo_group: str = ""
+
     @transaction.atomic
     def record(
         self, payload: dict[str, Any], *, source: str = AgentRun.Source.GITHUB_ACTIONS, trigger: str = ""
@@ -225,7 +228,7 @@ class AgentRunService(BaseService):
             status=OutreachCampaign.Status.APPROVED,
             decided_at__gte=timezone.now() - timedelta(days=OUTREACH_COOLDOWN_DAYS),
         )
-        if recent.exists():
+        if group != self.demo_group and recent.exists():
             return None
         reason = (decision.reason_en[:200], decision.reason_ar[:200])
         draft = OutreachCampaign.objects.filter(

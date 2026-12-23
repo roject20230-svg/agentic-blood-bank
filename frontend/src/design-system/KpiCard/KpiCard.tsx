@@ -50,7 +50,7 @@ export function KpiCard({ label, value, icon, tone = "neutral", caption, to }: K
     </>
   );
   const className =
-    "relative flex items-start gap-4 rounded-md border border-border bg-surface p-5 shadow-card transition-transform duration-200 ease-out";
+    "relative flex h-full flex-col items-start gap-3 rounded-md border border-border bg-surface p-4 sm:flex-row sm:gap-4 sm:p-5 shadow-card transition-transform duration-200 ease-out";
   return to ? (
     <Link to={to} className={cn(className, "hover:-translate-y-0.5 focus-visible:-translate-y-0.5")}>
       {body}

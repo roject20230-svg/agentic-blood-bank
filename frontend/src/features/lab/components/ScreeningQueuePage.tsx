@@ -1,4 +1,6 @@
 /** S-40 Screening queue: units waiting for tests; filters; short groups first by default. FR-24. */
+import { NextSteps } from "@/features/guide/components/NextSteps";
+import { labSteps } from "@/features/guide/logic";
 import { useNavigate } from "react-router-dom";
 import { PageHeading } from "@/app/dashboard/PageHeading";
 import { LAB_PATHS, labUnitPath, useDashPath } from "@/app/dashboard/paths";
@@ -24,6 +26,7 @@ export function ScreeningQueuePage() {
   const summary = useLabSummary();
   const queue = useScreeningQueue(state.query);
   const k = summary.data;
+  const first = queue.data?.results[0];
   const order = state.get("ordering") || "urgency";
 
   const columns: Column<QueueUnit>[] = [
@@ -63,7 +66,8 @@ export function ScreeningQueuePage() {
   return (
     <>
       <PageHeading title={s.title} lead={s.lead} />
-      <section aria-label={t.lab.nav.queue} className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <NextSteps steps={k && queue.data && labSteps(k, first ? labUnitPath(first.unit_number) : null, t, (n) => formatNumber(n, lang))} />
+      <section aria-label={t.lab.nav.queue} className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <KpiCard label={t.lab.kpis.waiting} value={k?.waiting} icon="activity" tone={k?.waiting ? "warning" : "neutral"} />
         <KpiCard label={t.lab.kpis.oldest} value={k?.oldest_waiting_days} icon="clock" tone={k && k.oldest_waiting_days > 2 ? "danger" : "neutral"} />
         <KpiCard label={t.lab.kpis.tested} value={k?.tested_today} icon="check" tone="success" to={dash(LAB_PATHS.results)} />

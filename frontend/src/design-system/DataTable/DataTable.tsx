@@ -4,13 +4,16 @@
  * - Semantic <table> with a caption; sortable headers are buttons with aria-sort.
  * - Loading (skeleton rows), error (alert + retry) and empty states built in.
  * - Rows can be clickable (open a side panel): keyboard Enter/Space too.
- * - Scrolls horizontally on small screens instead of squashing columns. The scroll box
+ * - Phones (below md) get a list of cards instead: every column stays visible as
+ *   "label: value", with the actions as full-width buttons at the bottom of the card.
+ * - Between phone and desktop it scrolls horizontally instead of squashing columns. The scroll box
  *   is `relative` so absolutely positioned content (sr-only header labels) stays inside it
  *   and can never widen the page on phones.
  * Server-driven: the parent owns sort/page state (usually in the URL).
  */
 import type { KeyboardEvent, ReactNode } from "react";
 import { useI18n } from "@/i18n";
+import { useMediaQuery } from "@/lib/useMediaQuery";
 import { cn } from "@/lib/cn";
 import { Alert } from "../Alert";
 import { Button } from "../Button";
@@ -73,6 +76,7 @@ export function DataTable<T>({
   toolbar,
 }: DataTableProps<T>) {
   const { t } = useI18n();
+  const isPhone = useMediaQuery("(max-width: 767px)");
 
   const toggleSort = (key: string) => {
     if (!onSortChange) return;
@@ -104,6 +108,10 @@ export function DataTable<T>({
             }
           />
         </div>
+      ) : isPhone ? (
+        <PhoneCards
+          {...{ caption, columns, rows, getRowId, isLoading, emptyTitle, emptyText, sort, onSortChange, onRowClick, activeRowId }}
+        />
       ) : (
         <div className="relative overflow-x-auto" tabIndex={0} role="region" aria-label={caption}>
           <table className="w-full min-w-[40rem] border-collapse text-sm" aria-busy={isLoading || undefined}>
@@ -186,6 +194,101 @@ export function DataTable<T>({
         </div>
       )}
       {pagination && !isError && pagination.total > 0 && <Pagination {...pagination} />}
+    </div>
+  );
+}
+
+/** Phone layout: one card per row. The first column is the card's title (and opens the row). */
+function PhoneCards<T>({
+  caption,
+  columns,
+  rows,
+  getRowId,
+  isLoading,
+  emptyTitle,
+  emptyText,
+  sort,
+  onSortChange,
+  onRowClick,
+  activeRowId,
+}: Omit<DataTableProps<T>, "toolbar" | "pagination" | "isError" | "onRetry">) {
+  const { t } = useI18n();
+  const [title, ...others] = columns.filter((c) => c.key !== "actions");
+  const actions = columns.find((c) => c.key === "actions");
+  const sortable = onSortChange ? columns.filter((c) => c.sortKey && typeof c.header === "string") : [];
+  return (
+    <div role="region" aria-label={caption} aria-busy={isLoading || undefined}>
+      {sortable.length > 0 && (rows?.length ?? 0) > 1 && (
+        <label className="flex items-center gap-3 border-b border-border px-4 py-3 text-sm font-semibold text-muted">
+          {t.dashboard.table.sortBy}
+          <span className="relative min-w-0 flex-1">
+          <select
+            className="h-10 w-full appearance-none rounded-sm border border-border bg-surface px-3 text-ink"
+            value={sort ? `${sort.key}:${sort.direction}` : ""}
+            onChange={(event) => {
+              const [key, direction] = event.target.value.split(":");
+              if (key) onSortChange?.({ key, direction: direction === "desc" ? "desc" : "asc" });
+            }}
+          >
+            {!sort && <option value="">{t.dashboard.common.none}</option>}
+            {sortable.flatMap((c) => [
+              <option key={`${c.key}-a`} value={`${c.sortKey}:asc`}>{`${c.header as string} ↑`}</option>,
+              <option key={`${c.key}-d`} value={`${c.sortKey}:desc`}>{`${c.header as string} ↓`}</option>,
+            ])}
+          </select>
+          <Icon name="chevron-down" size={16} className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2" />
+          </span>
+        </label>
+      )}
+      <ul className="divide-y divide-border">
+        {isLoading &&
+          Array.from({ length: 4 }, (_, i) => (
+            <li key={`skeleton-${i}`} className="p-4">
+              <Skeleton className="h-20" />
+            </li>
+          ))}
+        {!isLoading &&
+          rows?.map((row) => {
+            const id = getRowId(row);
+            return (
+              // The card is a large tap area; keyboards and screen readers use the button in its title.
+              <li
+                key={id}
+                onClick={onRowClick ? () => onRowClick(row) : undefined}
+                className={cn("p-4 text-sm", onRowClick && "cursor-pointer active:bg-blush/50", activeRowId === id && "bg-blush/60")}
+              >
+                {title && (
+                  <div className="mb-3 flex items-center justify-between gap-3 text-base font-semibold text-ink">
+                    <div className="min-w-0">{title.render(row)}</div>
+                    {onRowClick && (
+                      <button
+                        type="button"
+                        aria-label={`${t.dashboard.common.details} ${id}`}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          onRowClick(row);
+                        }}
+                        className="-my-2 rounded-full p-2 text-brand"
+                      >
+                        <Icon name="arrow-right" size={20} />
+                      </button>
+                    )}
+                  </div>
+                )}
+                <dl className="flex flex-col gap-2">
+                  {others.map((column) => (
+                    <div key={column.key} className="flex items-start justify-between gap-4">
+                      <dt className="shrink-0 text-muted">{column.header}</dt>
+                      <dd className="min-w-0 text-end break-words text-ink">{column.render(row)}</dd>
+                    </div>
+                  ))}
+                </dl>
+                {actions && <div className="mt-3 flex flex-wrap gap-2 *:flex-1">{actions.render(row)}</div>}
+              </li>
+            );
+          })}
+      </ul>
+      {!isLoading && rows?.length === 0 && <EmptyState title={emptyTitle} text={emptyText} />}
     </div>
   );
 }

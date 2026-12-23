@@ -6,6 +6,7 @@ import { useRoutePath } from "@/app/paths";
 import { Icon, useToast } from "@/design-system";
 import { useLogout } from "@/features/auth/hooks/useAuth";
 import { useSessionUser } from "@/features/auth/session";
+import { OPEN_TOUR_EVENT } from "@/features/guide/tourState";
 import { useI18n } from "@/i18n";
 import { SHARED_PATHS, useDashPath } from "./paths";
 
@@ -83,6 +84,18 @@ export function UserMenu() {
               <Icon name="user" size={18} />
               {t.dashboard.topbar.profile}
             </Link>
+            <button
+              role="menuitem"
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                window.dispatchEvent(new Event(OPEN_TOUR_EVENT));
+              }}
+              className="flex w-full items-center gap-2 px-4 py-2.5 text-sm text-ink hover:bg-blush/60"
+            >
+              <Icon name="play" size={18} />
+              {t.guide.tour.open}
+            </button>
             <button
               role="menuitem"
               type="button"

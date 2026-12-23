@@ -30,6 +30,7 @@ from apps.accounts.permissions import IsAdmin
 from apps.blood_requests.models import Hospital
 from apps.core.services import BaseService
 from apps.core.validators import is_egyptian_mobile
+from apps.notifications import whatsapp
 
 logger = logging.getLogger(__name__)
 
@@ -38,6 +39,7 @@ class AuditAction:
     HOSPITAL_ADDED = "hospital.added"
     HOSPITAL_UPDATED = "hospital.updated"
     EMAIL_TESTED = "email.tested"
+    WHATSAPP_TESTED = "whatsapp.tested"
 
 
 def _is_phone(value: str) -> bool:
@@ -150,6 +152,25 @@ class EmailStatusView(APIView):
     @extend_schema(responses={200: dict}, tags=["admin"])
     def get(self, request: Request) -> Response:
         return Response(email_status())
+
+
+class WhatsAppView(APIView):
+    """The free WhatsApp test number: is it connected, and send the ready template to the team's phones."""
+
+    permission_classes = [IsAdmin]
+
+    @extend_schema(responses={200: dict}, tags=["admin"])
+    def get(self, request: Request) -> Response:
+        return Response(whatsapp.status())
+
+    @extend_schema(request=None, responses={200: dict}, tags=["admin"])
+    def post(self, request: Request) -> Response:
+        result = whatsapp.send_to_team()
+        if result["accepted"]:
+            BaseService(actor=request.user).audit(  # type: ignore[arg-type]
+                AuditAction.WHATSAPP_TESTED, target=request.user, accepted=result["accepted"]
+            )
+        return Response(result)
 
 
 class EmailTestView(APIView):

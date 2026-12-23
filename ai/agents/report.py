@@ -59,8 +59,8 @@ def template(f: dict) -> dict[str, str]:
     else:
         en, ar = "No blood group is at risk today.", "لا توجد فصيلة معرضة للنقص اليوم."
     if f["outreach_proposed"]:
-        en += f" Donor outreach proposed for {', '.join(f['outreach_proposed'])}; it waits for staff approval."
-        ar += f" تم اقتراح التواصل مع متبرعي {'، '.join(f['outreach_proposed'])} وهو بانتظار موافقة الموظفين."
+        en += f" Donors are needed for {', '.join(f['outreach_proposed'])}: the decisions show what was sent."
+        ar += f" نحتاج إلى متبرعين لفصائل {'، '.join(f['outreach_proposed'])}، وتوضح القرارات ما أُرسل إليهم."
     if f["expiring_surplus"]:
         groups = ", ".join(f["expiring_surplus"])
         en += f" Units likely to expire unused: {groups}. Issue them first."

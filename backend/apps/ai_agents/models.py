@@ -160,3 +160,33 @@ class AssistantFeedback(models.Model):
 
     def __str__(self) -> str:
         return f"{'👍' if self.helpful else '👎'} {self.lang} {self.provider}"
+
+
+class DemoShow(models.Model):
+    """The "live demo" for the project discussion (S-62): one blood group runs low on purpose,
+    the agents notice and act, then everything is put back.
+
+    Only while DEMO_MODE is on (synthetic data). The units are not deleted or issued: they are
+    held aside (BloodUnit.Status.HELD) and their ids kept here, so ending the show
+    returns exactly the same bags. One show at a time; it ends by itself after 30 minutes.
+    """
+
+    blood_group = models.CharField(max_length=3, choices=BloodGroup.choices)
+    stock_before = models.PositiveIntegerField()
+    stock_after = models.PositiveIntegerField()
+    held_unit_ids = models.JSONField(default=list)
+    run = models.ForeignKey(AgentRun, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    started_by = models.ForeignKey("accounts.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    started_at = models.DateTimeField(auto_now_add=True)
+    ended_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-started_at"]
+        constraints = [
+            models.UniqueConstraint(
+                models.Value(1), condition=Q(ended_at__isnull=True), name="one_demo_show_at_a_time"
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"demo show {self.blood_group} ({'ended' if self.ended_at else 'running'})"

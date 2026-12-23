@@ -1,4 +1,7 @@
 /** S-30 Today: what needs attention now (KPIs, next requests, today's vans, stock). */
+import { AgentStrip } from "@/features/guide/components/AgentStrip";
+import { NextSteps } from "@/features/guide/components/NextSteps";
+import { staffSteps } from "@/features/guide/logic";
 import { TodayBookingsCard } from "@/features/donor-self-service";
 import { lazy, Suspense } from "react";
 import { Link } from "react-router-dom";
@@ -37,7 +40,9 @@ export function TodayPage() {
           </>
         }
       />
-      <section aria-label={s.title} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <NextSteps steps={d && staffSteps(d, t, (n) => formatNumber(n, lang))} />
+      <AgentStrip />
+      <section aria-label={s.title} className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <KpiCard label={s.kpis.urgent} value={d?.urgent_to_verify} icon="alert-triangle" tone={d?.urgent_to_verify ? "danger" : "neutral"} to={dash(STAFF_PATHS.urgent)} />
         <KpiCard label={s.kpis.requests} value={d?.requests_open} icon="hospital" tone="brand" to={dash(STAFF_PATHS.requests)} caption={d && `${s.kpis.dueToday}: ${formatNumber(d.requests_due_today, lang)}`} />
         <KpiCard label={s.kpis.expiring} value={d?.units_expiring_3d} icon="clock" tone={d?.units_expiring_3d ? "warning" : "neutral"} to={`${dash(STAFF_PATHS.inventory)}?expiring_within=3`} />

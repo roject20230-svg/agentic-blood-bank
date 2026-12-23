@@ -4,7 +4,7 @@ import type { Localized } from "@/i18n";
 
 export type Component = "whole" | "rbc" | "platelets" | "plasma";
 export type Urgency = "critical" | "urgent" | "planned";
-export type UnitStatus = "quarantine" | "available" | "reserved" | "issued" | "discarded" | "expired";
+export type UnitStatus = "quarantine" | "available" | "reserved" | "issued" | "discarded" | "expired" | "held";
 export type RequestStatus = "pending" | "partial" | "reserved" | "issued" | "rejected" | "cancelled";
 export type UrgentStage = "received" | "verified" | "matching" | "ready" | "delivered";
 

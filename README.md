@@ -75,7 +75,7 @@ Frontend without a backend: set `VITE_USE_MOCKS=true` in `.env` to use the in-br
 | LLM | Groq free tier (main) · Gemini free tier (backup) |
 | Forecasting | Prophet (chosen over XGBoost on synthetic data), fitted daily in GitHub Actions; moving-average fallback in the API |
 | Email | Brevo free or Gmail SMTP (env vars only); without them emails go to the log |
-| WhatsApp | not connected: messages are logged, never sent (demo) |
+| WhatsApp | donors: logged, never sent (demo). Team phones only: Meta's free test number, `docs/whatsapp.md` |
 
 Details: `docs/hosting.md`.
 
@@ -91,8 +91,8 @@ Each role sees only its own data: another hospital's request or another donor's 
 | Hospital requester | `hospital` | S-20 my requests · S-21 new request · S-22 request detail (timeline, cancel) · S-23 confirm or reject urgent requests naming the hospital |
 | Blood bank staff | `staff` | S-30 today · S-31 donors · S-32 record donation · S-33 unit label · S-34 inventory · S-35 requests · S-36 urgent requests · S-37 mobile units · S-38 outreach approval |
 | Lab technician | `lab` | S-40 screening queue · S-41 record results (pass releases to stock, discard needs a reason) · recent results |
-| Admin | `admin` | S-50 overview · S-51 demand forecasts · S-52 monthly report (CSV, print/PDF) · S-53 users & roles, verify donors · S-58 team access requests (phone check with the workplace, then approve) · S-54 settings · S-55 audit log · S-56 message log, plus the staff and lab screens |
-| Everyone logged in | | S-60 notifications · S-61 profile |
+| Admin | `admin` | S-50 overview · S-51 demand forecasts · S-52 monthly report (CSV, print/PDF) · S-53 users & roles, verify donors · S-58 team access requests (phone check with the workplace, then approve) · S-54 settings · S-55 audit log · S-56 message log · S-62 live demo of the agents (demo site only), plus the staff and lab screens |
+| Everyone logged in | | S-60 notifications · S-61 profile · quick tour (account menu) |
 
 **Login tabs (FR-02):** the login page has three tabs, and each account works only on its own tab (any other tab gives the same "incorrect username or password" message):
 - **Donor** (`/login`): `donor`.

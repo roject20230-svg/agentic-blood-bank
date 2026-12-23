@@ -37,7 +37,7 @@ export function SegmentedControl<V extends string>({
     <fieldset className={cn("flex flex-col gap-2", className)}>
       <legend className={cn("mb-2 text-sm font-semibold text-ink", hideLabel && "sr-only")}>{label}</legend>
       <LayoutGroup id={name}>
-        <div className="inline-flex w-fit flex-wrap gap-1 rounded-full border border-border bg-surface p-1">
+        <div className="inline-flex w-fit max-w-full flex-wrap gap-1 rounded-3xl border border-border bg-surface p-1">
           {options.map((option) => {
             const checked = option.value === value;
             return (

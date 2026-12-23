@@ -16,6 +16,7 @@ export const agents = {
       unit_discarded: "a unit was discarded",
       urgent_verified: "an urgent request was confirmed",
       hourly: "of the hourly check",
+      demo_show: "the live demo started",
       dashboard_opened: "the team opened the dashboard",
     },
     triggeredBy: "Woke up because {why}",

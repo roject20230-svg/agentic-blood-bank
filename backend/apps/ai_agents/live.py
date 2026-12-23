@@ -43,13 +43,22 @@ def _cycle():
     return graph
 
 
-def run_agents_now(*, trigger: str, source: str, actor: Any = None, use_llm: bool = False) -> AgentRun:
-    """Run inventory watch -> donor outreach -> reports now, store and act on it."""
+def run_agents_now(
+    *, trigger: str, source: str, actor: Any = None, use_llm: bool = False, demo_group: str = ""
+) -> AgentRun:
+    """Run inventory watch -> donor outreach -> reports now, store and act on it.
+
+    `demo_group` (live demo only, S-62): act for this group even if it was contacted this week."""
     from .agents import AgentRunService, build_context
 
     context = build_context(timezone.localdate())
+    for row in context["groups"]:
+        if row["blood_group"] == demo_group:
+            row["days_since_last_outreach"] = None
     payload = _cycle().run_cycle(context, llm.complete_json if use_llm else None)
-    return AgentRunService(actor=actor).record(payload, source=source, trigger=trigger)
+    service = AgentRunService(actor=actor)
+    service.demo_group = demo_group
+    return service.record(payload, source=source, trigger=trigger)
 
 
 def trigger_agents(trigger: str) -> None:

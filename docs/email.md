@@ -27,5 +27,14 @@ but Brevo is easier to watch (it shows every sent email).
 
 ## What is sent in demo mode
 
-`DEMO_MODE=True` on the live site: messages to the **synthetic donors** are logged, never sent
-(their addresses are fake). Account emails (reset, invitations, welcome) are sent normally.
+`DEMO_MODE=True` on the live site: donor messages are logged, not sent. The stock is synthetic, so a
+stranger who tried the site must never be told to go and donate. Account emails (reset, invitations,
+welcome) are sent normally.
+
+**To receive the real donor messages yourselves** (tests, discussion): add `MESSAGE_TEST_EMAILS` with the
+team's own addresses, separated by commas, and register as a donor with one of them. From then on that
+donor gets the real email when the agents alert the group, and when the waiting time is over.
+
+Each message names the donor's group and the centre where they last donated, with its address
+(`apps/notifications/personal.py`). In a real deployment (`DEMO_MODE=False`) every consenting donor
+with an email address receives them.

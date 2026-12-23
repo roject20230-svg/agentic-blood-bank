@@ -20,12 +20,13 @@ import {
   type Column,
 } from "@/design-system";
 import { shortDate } from "@/features/staff/components/shared";
-import { interpolate, useI18n } from "@/i18n";
+import { formatNumber, interpolate, useI18n } from "@/i18n";
 import { ApiError } from "@/lib/api";
 import { apiErrorText } from "@/lib/apiErrorText";
 import { toIsoDay } from "@/lib/dates";
 import { GOVERNORATES } from "@/lib/reference/governorates";
 import { DemoBadge } from "@/features/where-to-donate";
+import { useTestWhatsApp, useWhatsAppStatus } from "@/features/guide/api";
 import { useAdminSettings, useCreateVan, useEmailStatus, useSaveSettings, useTestEmail, useUpdateVan, useVans } from "../api";
 import { badThresholds, vanState } from "../logic";
 import type { AdminSettings, Centre, Threshold, Van } from "../types";
@@ -44,12 +45,13 @@ export function SettingsPage() {
       {!settings.data ? (
         !settings.isError && <Skeleton className="h-96" />
       ) : (
-        <div className="grid gap-6 xl:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
           {settings.data.centre && <CentreCard centre={settings.data.centre} />}
           <ContactCard data={settings.data} />
           <RulesCard data={settings.data} />
           <AutonomyCard data={settings.data} />
           <EmailCard />
+          <WhatsAppCard />
           <ThresholdsCard rows={settings.data.thresholds} />
           <div className="xl:col-span-2"><VansCard /></div>
         </div>
@@ -408,6 +410,43 @@ function AutonomyCard({ data }: { data: AdminSettings }) {
         {save.isError && <Alert tone="danger">{apiErrorText(t, save.error)}</Alert>}
         <div><Button type="submit" loading={save.isPending}>{t.admin.settings.save}</Button></div>
       </form>
+    </Card>
+  );
+}
+
+/** The free WhatsApp test number: sends only to the team's own phones (docs/whatsapp.md). */
+function WhatsAppCard() {
+  const { t, lang } = useI18n();
+  const w = t.guide.whatsapp;
+  const status = useWhatsAppStatus();
+  const test = useTestWhatsApp();
+  const data = status.data;
+  const result = test.data;
+
+  return (
+    <Card>
+      <CardTitle as="h2">{w.title}</CardTitle>
+      {status.isError ? (
+        <Alert tone="danger" className="mt-4">{apiErrorText(t, status.error)}</Alert>
+      ) : !data ? (
+        <Skeleton className="mt-4 h-24" />
+      ) : (
+        <div className="mt-4 flex flex-col gap-3">
+          <Alert tone={data.configured ? "success" : "warning"}>
+            {data.configured ? interpolate(w.ready, { numbers: `\u2066${data.numbers.join(", ")}\u2069` }) : w.notConfigured}
+          </Alert>
+          <p className="text-sm text-muted">{w.howTo}</p>
+          <div>
+            <Button variant="outline" leadingIcon="chat" loading={test.isPending} disabled={!data.configured} onClick={() => test.mutate()}>{w.test}</Button>
+          </div>
+          {test.isError && <Alert tone="danger">{apiErrorText(t, test.error)}</Alert>}
+          {result && (
+            <Alert tone={result.accepted ? "success" : "danger"}>
+              {result.accepted ? interpolate(w.accepted, { count: formatNumber(result.accepted, lang) }) : interpolate(w.failed, { error: result.error ?? "?" })}
+            </Alert>
+          )}
+        </div>
+      )}
     </Card>
   );
 }

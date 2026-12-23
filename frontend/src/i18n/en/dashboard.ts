@@ -47,6 +47,7 @@ export const dashboard = {
     range: "{from}–{to} of {total}",
     previous: "Previous",
     next: "Next",
+    sortBy: "Sort by",
     pageOf: "Page {page} of {pages}",
   },
   confirm: {
@@ -75,6 +76,10 @@ export const dashboard = {
     visit_clash: "This van already has a visit that day.",
     visit_in_past: "Past visits cannot be changed.",
     unit_code_taken: "A van with this code already exists.",
+    demo_mode_off: "The live demo only works on the demo site.",
+    demo_running: "A live demo is already running. End it first.",
+    demo_group_not_ready: "This group cannot be shown now. Choose another group.",
+    demo_group_too_low: "This group has too few units to show a drop. Choose another group.",
     permission_denied: "You are not allowed to do this.",
     not_found: "It no longer exists. Refresh the page.",
     throttled: "Too many attempts. Please wait a moment.",
@@ -119,6 +124,7 @@ export const dashboard = {
       issued: "Issued",
       discarded: "Discarded",
       expired: "Expired",
+      held: "Held (live demo)",
     },
     requestStatus: {
       pending: "Waiting",
