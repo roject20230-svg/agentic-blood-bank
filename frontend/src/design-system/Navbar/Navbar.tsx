@@ -3,10 +3,12 @@
  *
  * - Sticky; once the page scrolls, a soft shadow fades in (an IntersectionObserver
  *   watches a 1px sentinel, so there is no scroll listener and no shadow animation).
- * - Desktop (xl+, 1280px): logo | links with sliding underline | actions.
- *   (At 1024px five links + three actions wrapped, so tablets use the menu.)
- * - Mobile: logo | menu button; the menu panel fades/slides in, closes on
- *   navigation, Escape, or the button.
+ * The page links are visible on every screen size:
+ * - Desktop (xl+, 1280px): one row: logo | links with sliding underline | actions.
+ * - Tablet / small laptop (md to xl): logo | actions, with the links in a second row.
+ * - Phone: logo | quick actions | menu button, with the links in a second row that
+ *   scrolls sideways (the current page is scrolled into view). The menu panel holds
+ *   the links and the actions; it closes on navigation, Escape, or the button.
  *
  * Content comes from props (the app passes translated links), so the
  * component stays reusable for the dashboards' top bar.
@@ -45,6 +47,7 @@ export function Navbar({ brand, items, actions, mobileActions = actions, mobileQ
   const [menuOpen, setMenuOpen] = useState(false);
   const scrolled = useScrolled();
   const panelId = useId();
+  const stripRef = useActiveLinkInView(location.pathname);
 
   // Close the mobile menu whenever the page changes.
   useEffect(() => setMenuOpen(false), [location.pathname]);
@@ -73,7 +76,7 @@ export function Navbar({ brand, items, actions, mobileActions = actions, mobileQ
 
           <nav aria-label={t.a11y.mainNav} className="hidden xl:block">
             <LayoutGroup id="navbar-desktop">
-              <ul className="flex items-center gap-5 xl:gap-8">
+              <ul className="flex items-center gap-5 2xl:gap-8">
                 {items.map((item) => (
                   <li key={item.to}>
                     <NavLink to={item.to} end={item.end}>
@@ -85,9 +88,9 @@ export function Navbar({ brand, items, actions, mobileActions = actions, mobileQ
             </LayoutGroup>
           </nav>
 
-          <div className="hidden items-center gap-3 xl:flex">{actions}</div>
+          <div className="hidden items-center gap-3 md:flex">{actions}</div>
 
-          <div className="flex items-center gap-2 xl:hidden">
+          <div className="flex items-center gap-2 md:hidden">
             {mobileQuickActions}
             <button
               type="button"
@@ -102,11 +105,29 @@ export function Navbar({ brand, items, actions, mobileActions = actions, mobileQ
           </div>
         </div>
 
+        {/* Links row below xl. Hidden while the phone menu is open: the panel covers it. */}
+        <nav aria-label={t.a11y.mainNav} className={cn("relative xl:hidden", menuOpen && "max-md:invisible")}>
+          <LayoutGroup id="navbar-strip">
+            <ul
+              ref={stripRef}
+              className="container-site flex items-center gap-5 overflow-x-auto pb-1 [scrollbar-width:none] md:justify-between [&::-webkit-scrollbar]:hidden"
+            >
+              {items.map((item) => (
+                <li key={item.to} className="shrink-0 whitespace-nowrap">
+                  <NavLink to={item.to} end={item.end}>
+                    {item.label}
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          </LayoutGroup>
+        </nav>
+
         <AnimatePresence>
           {menuOpen && (
             <m.div
               id={panelId}
-              className="absolute inset-x-0 top-full border-b border-border bg-page shadow-raised xl:hidden"
+              className="absolute inset-x-0 top-16 border-b border-border bg-page shadow-raised md:hidden"
               initial={{ opacity: 0, y: -8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
@@ -131,6 +152,20 @@ export function Navbar({ brand, items, actions, mobileActions = actions, mobileQ
       </header>
     </>
   );
+}
+
+/** Scrolls the links row sideways so the current page's link is visible (never moves the page). */
+function useActiveLinkInView(pathname: string) {
+  const ref = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    const strip = ref.current;
+    const active = strip?.querySelector('[aria-current="page"]');
+    if (!strip || !active) return;
+    const stripBox = strip.getBoundingClientRect();
+    const linkBox = active.getBoundingClientRect();
+    strip.scrollLeft += linkBox.left + linkBox.width / 2 - (stripBox.left + stripBox.width / 2);
+  }, [pathname]);
+  return ref;
 }
 
 /** True once the 1px sentinel above the header has scrolled out of view. */
