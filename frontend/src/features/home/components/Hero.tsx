@@ -79,7 +79,7 @@ export function Hero() {
       tone="hero"
       spacing="none"
       className="flex items-center pt-12 pb-16 md:pt-22 md:pb-26 lg:min-h-[700px]"
-      containerClassName="grid items-center gap-12 lg:grid-cols-2"
+      containerClassName="grid grid-cols-1 items-center gap-12 lg:grid-cols-2"
       decor={
         // Two-column layouts only: in one column the cells would sit on the headline.
         <FloatingDecor

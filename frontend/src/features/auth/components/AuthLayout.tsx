@@ -32,7 +32,7 @@ export function AuthLayout({ title, lead, children, top, portal = "donor" }: Aut
   return (
     <Section
       tone={staff ? "ink" : "soft"}
-      containerClassName="grid items-center gap-12 lg:grid-cols-2"
+      containerClassName="grid grid-cols-1 items-center gap-12 lg:grid-cols-2"
       decor={
         staff ? undefined : (
           <FloatingDecor

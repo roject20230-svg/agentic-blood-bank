@@ -68,7 +68,7 @@ function PortalSwitch({ current }: { current: Portal }) {
     </NavLink>
   );
   return (
-    <nav aria-label={t.auth.portals.choose} className="mb-6 flex gap-1 rounded-lg bg-page p-1">
+    <nav aria-label={t.auth.portals.choose} className="mb-6 grid grid-cols-2 gap-1 rounded-lg bg-page p-1 sm:flex">
       {tab("donor", t.auth.portals.donor, "heart")}
       {tab("staff", t.auth.portals.staff, "shield-check")}
       {tab("hospital", t.auth.portals.hospital, "hospital")}
