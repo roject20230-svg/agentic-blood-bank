@@ -204,6 +204,7 @@ class StaffAppointmentsView(APIView):
 JOURNEY_STAGE = {
     "quarantine": "testing",
     "available": "ready",
+    "held": "ready",  # set aside for a minute by the live demo (S-61)
     "reserved": "matched",
     "issued": "helped",
     "discarded": "ended",

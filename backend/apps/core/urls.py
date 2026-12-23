@@ -29,6 +29,7 @@ urlpatterns = [
     path("admin/hospitals/", hosp.HospitalListView.as_view(), name="admin-hospitals"),
     path("admin/hospitals/<str:slug>/", hosp.HospitalDetailView.as_view(), name="admin-hospital"),
     path("admin/email/", hosp.EmailStatusView.as_view(), name="admin-email"),
+    path("admin/whatsapp/", hosp.WhatsAppView.as_view(), name="admin-whatsapp"),
     path("admin/email/test/", hosp.EmailTestView.as_view(), name="admin-email-test"),
     path("admin/audit-log/", admin.AuditLogView.as_view(), name="admin-audit-log"),
     path("admin/messages/", admin.MessageLogView.as_view(), name="admin-messages"),

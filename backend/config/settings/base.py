@@ -220,6 +220,12 @@ EMAIL_BACKEND = os.environ.get(
 EMAIL_IS_CONSOLE_FALLBACK = not DEBUG and EMAIL_BACKEND.endswith("console.EmailBackend")
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "no-reply@bloodbank.example")
 # Public website address, used to build links in emails (e.g. password reset).
+# WhatsApp Cloud API, free test number: only ever sends to the team's own phones (docs/whatsapp.md).
+WHATSAPP_TOKEN = os.environ.get("WHATSAPP_TOKEN", "")
+WHATSAPP_PHONE_NUMBER_ID = os.environ.get("WHATSAPP_PHONE_NUMBER_ID", "")
+WHATSAPP_TEST_NUMBERS = env_list("WHATSAPP_TEST_NUMBERS")
+WHATSAPP_API_VERSION = os.environ.get("WHATSAPP_API_VERSION", "v23.0")
+
 FRONTEND_URL = os.environ.get("FRONTEND_URL", "http://localhost:5173").rstrip("/")
 PASSWORD_RESET_TIMEOUT = 30 * 60  # 30 minutes, as promised on S-05
 LLM_PROVIDER = os.environ.get("LLM_PROVIDER", "groq")
