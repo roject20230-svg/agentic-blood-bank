@@ -59,16 +59,16 @@ function PortalSwitch({ current }: { current: Portal }) {
       aria-current={portal === current ? "page" : undefined}
       className={
         portal === current
-          ? "flex flex-1 items-center justify-center gap-2 rounded-md bg-surface px-3 py-2 text-sm font-bold text-brand-deep shadow-sm"
-          : "flex flex-1 items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-semibold text-muted hover:text-brand"
+          ? "flex flex-1 items-center justify-center gap-2 rounded-md bg-surface px-1 py-2 sm:px-3 text-sm font-bold text-brand-deep shadow-sm"
+          : "flex flex-1 items-center justify-center gap-2 rounded-md px-1 py-2 sm:px-3 text-sm font-semibold text-muted hover:text-brand"
       }
     >
-      <Icon name={icon} size={16} />
+      <Icon name={icon} size={16} className="shrink-0 max-[359px]:hidden" />
       {label}
     </NavLink>
   );
   return (
-    <nav aria-label={t.auth.portals.choose} className="mb-6 grid grid-cols-2 gap-1 rounded-lg bg-page p-1 sm:flex">
+    <nav aria-label={t.auth.portals.choose} className="mb-6 grid grid-cols-2 gap-1 rounded-lg bg-page p-1">
       {tab("donor", t.auth.portals.donor, "heart")}
       {tab("staff", t.auth.portals.staff, "shield-check")}
       {tab("hospital", t.auth.portals.hospital, "hospital")}
