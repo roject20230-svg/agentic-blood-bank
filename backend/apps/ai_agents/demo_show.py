@@ -23,6 +23,7 @@ from apps.core.exceptions import Conflict
 from apps.core.services import BaseService
 from apps.inventory.models import BloodUnit
 from apps.notifications.models import OutboundMessage, OutreachCampaign
+from apps.notifications.personal import places_for, shortage_body
 
 from .agents import build_context
 from .live import run_agents_now
@@ -65,6 +66,15 @@ def group_options() -> list[dict[str, Any]]:
     return sorted(options, key=lambda o: (not o["ready"], -o["available"]))
 
 
+def _sample(campaign: OutreachCampaign) -> dict[str, str]:
+    """The message as the first alerted donor reads it, in both languages."""
+    first = campaign.recipients.select_related("donor__user").order_by("pk").first()
+    if first is None:
+        return {"en": campaign.message_en, "ar": campaign.message_ar}
+    place = places_for([first.donor])[first.donor_id]
+    return {lang: shortage_body(first.donor, campaign.blood_group, place, lang) for lang in ("en", "ar")}
+
+
 def show_result(show: DemoShow) -> dict[str, Any]:
     """Everything the page tells, step by step."""
     decision = None
@@ -89,7 +99,7 @@ def show_result(show: DemoShow) -> dict[str, Any]:
             "days_of_cover": decision.data.get("days_of_cover"),
         },
         "messages": OutboundMessage.objects.filter(campaign=campaign).count() if campaign else 0,
-        "message_text": {"en": campaign.message_en, "ar": campaign.message_ar} if campaign else None,
+        "message_text": _sample(campaign) if campaign else None,
         "briefing": {"en": show.run.report_en, "ar": show.run.report_ar} if show.run else None,
         "llm_provider": show.run.llm_provider if show.run else "template",
     }

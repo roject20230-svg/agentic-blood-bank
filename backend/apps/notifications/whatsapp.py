@@ -2,8 +2,8 @@
 
 What is free: Meta gives every developer a test number that sends to at most 5 phones verified
 in the Meta dashboard, with no payment card. What is not free: messages a business starts to
-real people. So this module sends ONLY to the team's own phones (WHATSAPP_TEST_NUMBERS) and is
-never used for donors: donor messages keep the rules of sending.py (logged in demo, email).
+real people. So this module sends ONLY to the team's own phones (WHATSAPP_TEST_NUMBERS). A donor
+gets a WhatsApp message only if their phone is on that list; the others get email (sending.py).
 
 Two message types:
 - template ("hello_world", ready-made by Meta): can be sent any time;
@@ -31,6 +31,12 @@ def test_numbers() -> list[str]:
     """The team's phones in international digits ("201012345678")."""
     digits = ("".join(c for c in n if c.isdigit()) for n in settings.WHATSAPP_TEST_NUMBERS)
     return [n for n in digits if n][:MAX_TEST_NUMBERS]
+
+
+def international(phone: str) -> str:
+    """"01012345678" (how donors type it) -> "201012345678"."""
+    digits = "".join(c for c in phone if c.isdigit())
+    return f"2{digits}" if len(digits) == 11 and digits.startswith("01") else digits
 
 
 def is_configured() -> bool:
@@ -81,3 +87,14 @@ def send_to_team(*, text: str | None = None) -> dict[str, Any]:
     errors = [_post(number, message) for number in test_numbers()]
     failed = [e for e in errors if e]
     return {**status(), "accepted": len(errors) - len(failed), "error": failed[0] if failed else ""}
+
+
+def is_team_phone(phone: str) -> bool:
+    return is_configured() and international(phone) in test_numbers()
+
+
+def send_text(phone: str, text: str) -> str:
+    """Our own words to ONE team phone. Returns "" when accepted, else an error code."""
+    if not is_team_phone(phone):
+        return "not_a_team_phone"
+    return _post(international(phone), {"type": "text", "text": {"body": text}})

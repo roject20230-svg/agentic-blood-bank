@@ -2,11 +2,13 @@
 
 Only approved messages are queued: by staff (OutreachService.approve) or by the agents
 while autonomy is on (apps.ai_agents.live.auto_send, FR-60). Here:
-- demo mode (DEMO_MODE=True): every message is LOGGED, nothing leaves the server;
+- demo mode (DEMO_MODE=True): messages are LOGGED, nothing leaves the server, EXCEPT to the
+  team's own addresses in MESSAGE_TEST_EMAILS (the stock on the demo site is synthetic, so a
+  stranger who tried the site must never be told to go and donate);
 - email: sent with Django's mail settings (Brevo or Gmail SMTP from env vars),
   or LOGGED when only the console fallback is configured;
-- WhatsApp: no free provider is configured, so a WhatsApp message falls back to EMAIL
-  when the donor has an email address (FR-37), and is LOGGED otherwise;
+- WhatsApp: free only to the team's own phones (whatsapp.py, WHATSAPP_TEST_NUMBERS). For every
+  other donor it falls back to EMAIL when they have an address (FR-37), and is LOGGED otherwise;
 - a donor's quiet hours (S-12) are respected: the message waits for a later run.
 """
 
@@ -21,9 +23,13 @@ from django.utils import timezone
 
 from apps.core.services import BaseService
 
+from . import whatsapp
 from .models import OutboundMessage
 
 logger = logging.getLogger(__name__)
+
+SUBJECT_NEEDED = "دمك مطلوب الآن · Your blood is needed"
+SUBJECT_REMINDER = "يمكنك التبرع مرة أخرى · You can donate again"
 
 
 class AuditAction:
@@ -59,21 +65,35 @@ class MessageSender(BaseService):
             self.audit(AuditAction.MESSAGES_PROCESSED, target="outbound_messages", **counts)
         return counts
 
+    @classmethod
+    def _deliver(cls, message: OutboundMessage) -> tuple[str, str]:
+        user = message.donor.user
+        # A team member who registered as a donor gets the real WhatsApp message too. Meta only
+        # says "accepted" (not "delivered"), so the email below is still sent.
+        whatsapped = (
+            message.donor.notify_whatsapp
+            and whatsapp.is_team_phone(user.phone)
+            and not whatsapp.send_text(user.phone, message.body)
+        )
+        status, error = cls._email(message, user.email)
+        if whatsapped and status != OutboundMessage.Status.SENT:
+            return OutboundMessage.Status.SENT, ""
+        return status, error
+
     @staticmethod
-    def _deliver(message: OutboundMessage) -> tuple[str, str]:
-        if getattr(settings, "DEMO_MODE", False):
+    def _email(message: OutboundMessage, address: str) -> tuple[str, str]:
+        if getattr(settings, "DEMO_MODE", False) and address.lower() not in settings.MESSAGE_TEST_EMAILS:
             logger.info("DEMO: message %s (%s) logged, not sent", message.pk, message.channel)
             return OutboundMessage.Status.LOGGED, "Demo mode: logged, not sent."
-        address = message.donor.user.email
         if message.channel != "email" and not address:
             return OutboundMessage.Status.LOGGED, "No WhatsApp provider configured: logged, not sent."
         if settings.EMAIL_BACKEND.endswith("console.EmailBackend"):
             return OutboundMessage.Status.LOGGED, "No email provider configured: logged, not sent."
         if not address:
             return OutboundMessage.Status.FAILED, "The donor has no email address."
-        # FR-37: WhatsApp has no free provider here, so it falls back to email.
+        subject = SUBJECT_NEEDED if message.campaign_id else SUBJECT_REMINDER
         try:
-            send_mail("Blood bank · بنك الدم", message.body, None, [address])
+            send_mail(subject, message.body, None, [address])
         except Exception as exc:  # noqa: BLE001 - one bad address must not stop the batch
             logger.warning("Email to donor %s failed: %s", message.donor_id, exc)
             return OutboundMessage.Status.FAILED, f"Email failed: {exc.__class__.__name__}"

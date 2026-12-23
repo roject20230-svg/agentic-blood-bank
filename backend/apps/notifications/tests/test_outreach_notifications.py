@@ -44,7 +44,8 @@ def test_approve_queues_messages_in_each_donors_language(make_donor, make_user):
     campaign = OutreachService().propose(blood_group="O-", reason=REASON)
     assert OutreachService(actor=staff).approve(campaign) == 2
     bodies = {m.channel: m.body for m in OutboundMessage.objects.all()}
-    assert bodies["whatsapp"].startswith("مخزون") and bodies["email"].startswith("Our O- stock")
+    assert "O- مطلوبة الآن" in bodies["whatsapp"] and "your blood group O- is needed now" in bodies["email"]
+    assert all("/dashboard/donor/preferences" in b for b in bodies.values())  # how to stop them
     assert AuditLog.objects.filter(action="outreach.approved", actor=staff).exists()
     with pytest.raises(Conflict):
         OutreachService(actor=staff).reject(campaign, reason="too late")

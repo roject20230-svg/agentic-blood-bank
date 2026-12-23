@@ -61,7 +61,7 @@ def test_a_refusal_is_reported_with_metas_code(connected, monkeypatch):
 
 
 @pytest.mark.parametrize("demo", [True, False])
-def test_donor_messages_never_use_it(settings, connected, make_donor, demo):
+def test_other_donors_never_get_it(settings, connected, make_donor, demo):
     settings.DEMO_MODE = demo
     OutboundMessage.objects.create(donor=make_donor("O+"), channel="whatsapp", body="hi")
     MessageSender().run()
@@ -78,3 +78,27 @@ def test_the_demo_message_reaches_the_team(settings, auth_client, connected, mak
     client.post(reverse("demo-show"), {"blood_group": "O+"}, format="json")
     assert client.post(reverse("demo-show-whatsapp")).json()["accepted"] == 2
     assert "O+" in connected[0]["text"]["body"]
+
+
+def test_a_team_member_registered_as_a_donor_gets_the_real_message(settings, connected, make_donor):
+    settings.DEMO_MODE = True
+    donor = make_donor("O+")
+    donor.user.phone = "01012345678"
+    donor.user.save()
+    message = OutboundMessage.objects.create(donor=donor, channel="whatsapp", body="hi")
+    assert MessageSender().run()["sent"] == 1
+    assert [m["to"] for m in connected] == ["201012345678"]
+    message.refresh_from_db()
+    assert message.status == "sent"
+
+
+def test_whatsapp_switched_off_by_the_donor_is_respected(settings, connected, make_donor):
+    settings.DEMO_MODE = True
+    donor = make_donor("O+")
+    donor.user.phone = "01012345678"
+    donor.user.save()
+    donor.notify_whatsapp = False
+    donor.save()
+    OutboundMessage.objects.create(donor=donor, channel="whatsapp", body="hi")
+    MessageSender().run()
+    assert not connected

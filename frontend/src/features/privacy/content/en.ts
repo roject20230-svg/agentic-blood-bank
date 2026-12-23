@@ -34,7 +34,7 @@ export const policyEn: PolicyContent = {
       title: "Messages and your consent",
       paragraphs: [
         "We message you only if you agreed, only on the channel you chose (WhatsApp or email), and only when your blood group is needed or about a donation you booked.",
-        "You can stop at any time: reply STOP on WhatsApp, use the link in any email, or change it in your account.",
+        "You can stop at any time: use the link in any message, or change it in your account.",
       ],
     },
     {

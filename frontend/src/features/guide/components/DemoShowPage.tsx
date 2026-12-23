@@ -168,7 +168,7 @@ function Story({ show, animate, whatsappReady }: { show: DemoResult; animate: bo
       body: text ? (
         <>
           <p className="mb-2 font-semibold text-ink">{interpolate(s.donors, { count: n(show.messages) })}</p>
-          <p className="max-w-lg rounded-lg rounded-ss-none bg-success-soft p-4 leading-relaxed text-ink">{text}</p>
+          <p className="max-w-lg rounded-lg rounded-ss-none bg-success-soft p-4 leading-relaxed break-words whitespace-pre-line text-ink">{text}</p>
           <p className="mt-2 text-sm text-muted">{s.logged}</p>
           <div className="mt-3 flex flex-wrap gap-3">
             <a
