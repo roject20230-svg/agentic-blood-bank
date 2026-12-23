@@ -1,4 +1,4 @@
-"""S-61 live demo endpoints. Admins only, and only while DEMO_MODE is on.
+"""S-62 live demo endpoints. Admins only, and only while DEMO_MODE is on.
 
 GET    /api/admin/demo-show/            enabled?, the groups to choose from, the running show
 POST   /api/admin/demo-show/            {"blood_group": "O+"} start

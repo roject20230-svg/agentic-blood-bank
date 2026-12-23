@@ -89,6 +89,7 @@ const SettingsPage = lazyPage(adminPages, "SettingsPage");
 const HospitalsPage = lazyPage(adminPages, "HospitalsPage");
 const AuditLogPage = lazyPage(adminPages, "AuditLogPage");
 const MessageLogPage = lazyPage(adminPages, "MessageLogPage");
+const DemoShowPage = lazyPage(() => import("@/features/guide"), "DemoShowPage");
 const AgentsPage = lazyPage(() => import("@/features/agents"), "AgentsPage");
 const NotificationsPage = lazyPage(() => import("@/features/notifications"), "NotificationsPage");
 const ProfilePage = lazyPage(() => import("@/features/profile"), "ProfilePage");
@@ -142,6 +143,7 @@ const adminRoutes: RouteObject[] = [
   { path: "access-requests", element: <AccessRequestsPage /> }, // S-58 FR-02b
   { path: "hospitals", element: <HospitalsPage /> }, // S-59 official phones + locations (FR-02b, FR-47)
   { path: "settings", element: <SettingsPage /> },
+  { path: "demo", element: <DemoShowPage /> }, // S-62 live demo of the agents
   { path: "audit-log", element: <AuditLogPage /> },
   { path: "messages", element: <MessageLogPage /> },
 ];

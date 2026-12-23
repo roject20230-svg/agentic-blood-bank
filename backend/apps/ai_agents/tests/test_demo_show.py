@@ -1,4 +1,4 @@
-"""S-61 live demo: the group really drops, the real agents act, and everything is put back."""
+"""S-62 live demo: the group really drops, the real agents act, and everything is put back."""
 
 from __future__ import annotations
 
@@ -112,3 +112,24 @@ def test_a_unit_that_expired_meanwhile_is_not_put_back_as_available(auth_client,
     client.delete(reverse(URL))
     held.refresh_from_db()
     assert held.status == "expired" and _available() == 14
+
+
+def test_a_group_contacted_this_week_can_still_be_shown(auth_client, stocked, make_donor):
+    """The hourly agents alert many groups; the demo must work anyway, and keep the real alert."""
+    real = OutreachCampaign.objects.create(
+        kind="shortage", blood_group="O+", status="approved", decided_at=timezone.now(), proposed_by="ai_agent",
+        reason_en="r", reason_ar="r", message_en="m", message_ar="m",
+    )
+    client, _ = auth_client(role="admin")
+    assert _start(client).json()["show"]["decision"]["action"] == "auto_sent"
+    client.delete(reverse(URL))
+    assert list(OutreachCampaign.objects.filter(blood_group="O+")) == [real]
+
+
+def test_a_waiting_draft_is_never_touched(auth_client, stocked):
+    OutreachCampaign.objects.create(
+        kind="shortage", blood_group="O+", reason_en="r", reason_ar="r", message_en="m", message_ar="m"
+    )
+    client, _ = auth_client(role="admin")
+    assert _start(client).json()["error"]["code"] == "demo_group_not_ready"
+    assert _available() == 15

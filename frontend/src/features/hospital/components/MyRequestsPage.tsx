@@ -1,4 +1,6 @@
 /** S-20 My requests: KPI cards, then the hospital's own requests (status filter + search). FR-26. */
+import { NextSteps } from "@/features/guide/components/NextSteps";
+import { hospitalSteps } from "@/features/guide/logic";
 import { useNavigate } from "react-router-dom";
 import { PageHeading } from "@/app/dashboard/PageHeading";
 import { HOSPITAL_PATHS, hospitalRequestPath, useDashPath } from "@/app/dashboard/paths";
@@ -48,7 +50,8 @@ export function MyRequestsPage() {
         lead={k ? `${k.hospital[lang]} · ${s.lead}` : s.lead}
         actions={<ButtonLink to={dash(HOSPITAL_PATHS.newRequest)} leadingIcon="plus">{s.newRequest}</ButtonLink>}
       />
-      <section aria-label={t.hospital.nav.requests} className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <NextSteps steps={k && hospitalSteps(k, t, (n) => formatNumber(n, lang))} />
+      <section aria-label={t.hospital.nav.requests} className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <KpiCard label={t.hospital.kpis.open} value={k?.open} icon="hospital" tone="brand" />
         <KpiCard label={t.hospital.kpis.pending} value={k?.pending} icon="clock" tone={k?.pending ? "warning" : "neutral"} />
         <KpiCard label={t.hospital.kpis.issuedMonth} value={k?.issued_this_month} icon="check" tone="success" />

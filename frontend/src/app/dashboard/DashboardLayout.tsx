@@ -8,6 +8,7 @@ import { Outlet, ScrollRestoration, useLocation } from "react-router-dom";
 import { Skeleton, SkeletonText, usePageEnter } from "@/design-system";
 import { useDialogBehavior } from "@/design-system/Modal/useDialogBehavior";
 import { useSessionUser } from "@/features/auth/session";
+import { Tour } from "@/features/guide/components/Tour";
 import { useMe } from "@/features/profile/api";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/cn";
@@ -51,7 +52,7 @@ function DashboardFrame() {
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const drawerId = useId();
-  const items = user ? navigationFor(user.role, t) : [];
+  const groups = user ? navigationFor(user.role, t) : [];
 
   useEffect(() => setDrawerOpen(false), [location.pathname]);
 
@@ -67,6 +68,7 @@ function DashboardFrame() {
 
   return (
     <div className="flex min-h-dvh bg-page">
+      {user && <Tour key={user.role} role={user.role} />}
       <a
         href="#dashboard-main"
         className="sr-only rounded-sm bg-brand px-4 py-2 font-semibold text-surface focus:not-sr-only focus:fixed focus:start-4 focus:top-2 focus:z-[70]"
@@ -80,13 +82,13 @@ function DashboardFrame() {
           collapsed ? "w-[4.5rem]" : "w-[4.5rem] lg:w-64",
         )}
       >
-        <SidebarResponsive items={items} collapsed={collapsed} onToggle={toggleCollapsed} />
+        <SidebarResponsive groups={groups} collapsed={collapsed} onToggle={toggleCollapsed} />
       </aside>
 
       <AnimatePresence>
         {drawerOpen && (
           <MobileDrawer id={drawerId} onClose={() => setDrawerOpen(false)} dir={dir}>
-            <Sidebar items={items} collapsed={false} onNavigate={() => setDrawerOpen(false)} layoutId="sidebar-mobile" />
+            <Sidebar groups={groups} collapsed={false} onNavigate={() => setDrawerOpen(false)} layoutId="sidebar-mobile" />
           </MobileDrawer>
         )}
       </AnimatePresence>
@@ -112,9 +114,9 @@ function DashboardFrame() {
 }
 
 /** On md the sidebar is icons-only; on lg it follows the remembered choice. */
-function SidebarResponsive({ items, collapsed, onToggle }: { items: ReturnType<typeof navigationFor>; collapsed: boolean; onToggle: () => void }) {
+function SidebarResponsive({ groups, collapsed, onToggle }: { groups: ReturnType<typeof navigationFor>; collapsed: boolean; onToggle: () => void }) {
   const isLarge = useMediaQuery("(min-width: 1024px)");
-  return <Sidebar items={items} collapsed={!isLarge || collapsed} onToggleCollapsed={isLarge ? onToggle : undefined} layoutId="sidebar-desktop" />;
+  return <Sidebar groups={groups} collapsed={!isLarge || collapsed} onToggleCollapsed={isLarge ? onToggle : undefined} layoutId="sidebar-desktop" />;
 }
 
 function MobileDrawer({ id, onClose, dir, children }: { id: string; onClose: () => void; dir: string; children: ReactNode }) {

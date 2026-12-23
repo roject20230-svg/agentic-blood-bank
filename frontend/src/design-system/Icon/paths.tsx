@@ -137,6 +137,26 @@ export const ICON_PATHS = {
   ),
   // Heartbeat line (good health, ECG motif).
   activity: <path d="M3 12h4l2-5 4 10 2-5h6" />,
+  bell: <path d="M6 10a6 6 0 0 1 12 0c0 5 2 6 2 7H4c0-1 2-2 2-7zM10 20.5a2.2 2.2 0 0 0 4 0" />,
+  chart: <path d="M4 20h16M7 16v-5M12 16V6M17 16v-8" />,
+  trend: <path d="M3 17l6-6 4 4 8-8M15 7h6v6" />,
+  settings: (
+    <>
+      <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
+      <circle cx="15" cy="7" r="2" />
+      <circle cx="9" cy="17" r="2" />
+    </>
+  ),
+  users: (
+    <>
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.2a6.5 6.5 0 0 1 3.5 5.8" />
+    </>
+  ),
+  list: <path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" />,
+  /** The AI agents. */
+  sparkle: <path d="M11 4l1.8 5.2L18 11l-5.2 1.8L11 18l-1.8-5.2L4 11l5.2-1.8L11 4zM19 15v5M16.5 17.5h5" />,
+  play: <path d="M7 4.5v15l12-7.5-12-7.5z" />,
   // Arrow up (back to top).
   "arrow-up": <path d="M12 19V5M6 11l6-6 6 6" />,
 } satisfies Record<string, ReactNode>;

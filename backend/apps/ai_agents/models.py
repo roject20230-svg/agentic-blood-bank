@@ -163,7 +163,7 @@ class AssistantFeedback(models.Model):
 
 
 class DemoShow(models.Model):
-    """The "live demo" for the project discussion (S-61): one blood group runs low on purpose,
+    """The "live demo" for the project discussion (S-62): one blood group runs low on purpose,
     the agents notice and act, then everything is put back.
 
     Only while DEMO_MODE is on (synthetic data). The units are not deleted or issued: they are

@@ -48,10 +48,10 @@ export function NotificationBell() {
         onClick={() => setOpen((v) => !v)}
         className="relative rounded-full p-2 text-ink transition-colors hover:bg-blush hover:text-brand-deep"
       >
-        <Icon name="info" size={22} />
+        <Icon name="bell" size={22} />
         <span className="sr-only">{label}</span>
         {count > 0 && (
-          <span aria-hidden="true" className="absolute -end-0.5 -top-0.5 flex min-w-5 items-center justify-center rounded-full bg-brand px-1 text-[11px] font-bold text-surface">
+          <span aria-hidden="true" className="absolute -end-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1 text-[11px] font-bold text-surface">
             {formatNumber(Math.min(count, 99), lang)}
           </span>
         )}

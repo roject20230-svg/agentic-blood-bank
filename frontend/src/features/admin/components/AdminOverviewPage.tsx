@@ -1,4 +1,8 @@
 /** S-50 Overview: KPIs, stock by group, 6-month trend, units expiring soon. */
+import { AgentStrip } from "@/features/guide/components/AgentStrip";
+import { NextSteps } from "@/features/guide/components/NextSteps";
+import { adminSteps } from "@/features/guide/logic";
+import { useAccessRequests } from "@/features/team-access/api";
 import { lazy, Suspense } from "react";
 import { PageHeading } from "@/app/dashboard/PageHeading";
 import { ADMIN_PATHS, STAFF_PATHS, useDashPath } from "@/app/dashboard/paths";
@@ -19,12 +23,15 @@ export function AdminOverviewPage() {
   const dash = useDashPath();
   const kpis = useAdminKpis();
   const k = kpis.data;
+  const access = useAccessRequests("pending", 1);
 
   return (
     <>
       <PageHeading title={s.title} lead={s.lead} />
       {kpis.isError && <Alert tone="danger" className="mb-4">{apiErrorText(t, kpis.error)}</Alert>}
-      <section aria-label={s.title} className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <NextSteps steps={k && adminSteps(k, access.data?.count ?? 0, t, (n) => formatNumber(n, lang))} />
+      <AgentStrip showDemo />
+      <section aria-label={s.title} className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-5">
         <KpiCard label={s.activeDonors} value={k?.active_donors} icon="heart" tone="brand" />
         <KpiCard label={s.expiring} value={k?.expiring_count} icon="clock" tone={k?.expiring_count ? "warning" : "neutral"} to={dash(`${STAFF_PATHS.inventory}?expiring_within=3`)} />
         <KpiCard

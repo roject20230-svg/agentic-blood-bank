@@ -12,6 +12,7 @@ const UNIT_TONES: Record<UnitStatus, BadgeTone> = {
   issued: "neutral",
   discarded: "danger",
   expired: "danger",
+  held: "neutral",
 };
 const REQUEST_TONES: Record<RequestStatus, BadgeTone> = {
   pending: "warning",

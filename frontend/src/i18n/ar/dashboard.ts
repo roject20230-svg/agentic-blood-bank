@@ -50,6 +50,7 @@ export const dashboard: DeepStrings<typeof en> = {
     range: "{from}–{to} من {total}",
     previous: "السابق",
     next: "التالي",
+    sortBy: "الترتيب",
     pageOf: "صفحة {page} من {pages}",
   },
   confirm: {
@@ -78,6 +79,10 @@ export const dashboard: DeepStrings<typeof en> = {
     visit_clash: "لهذه العربة زيارة في اليوم نفسه بالفعل.",
     visit_in_past: "لا يمكن تعديل الزيارات السابقة.",
     unit_code_taken: "توجد عربة بهذا الرمز بالفعل.",
+    demo_mode_off: "العرض الحي يعمل في الموقع التجريبي فقط.",
+    demo_running: "يوجد عرض حي يعمل الآن. أنهِه أولًا.",
+    demo_group_not_ready: "لا يمكن عرض هذه الفصيلة الآن. اختر فصيلة أخرى.",
+    demo_group_too_low: "وحدات هذه الفصيلة قليلة ولا يظهر معها الانخفاض. اختر فصيلة أخرى.",
     permission_denied: "غير مسموح لك بهذا الإجراء.",
     not_found: "لم يعد هذا العنصر موجودًا. حدّث الصفحة.",
     throttled: "محاولات كثيرة. يُرجى الانتظار قليلًا.",
@@ -122,6 +127,7 @@ export const dashboard: DeepStrings<typeof en> = {
       issued: "مصروفة",
       discarded: "مستبعدة",
       expired: "منتهية الصلاحية",
+      held: "مجنّبة (العرض الحي)",
     },
     requestStatus: {
       pending: "قيد الانتظار",

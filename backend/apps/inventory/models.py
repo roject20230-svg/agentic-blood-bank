@@ -41,7 +41,7 @@ class BloodUnit(TimeStampedModel):
         ISSUED = "issued", "Issued"
         DISCARDED = "discarded", "Discarded"
         EXPIRED = "expired", "Expired"
-        #: Set aside by the live demo (S-61) and returned to AVAILABLE when it ends.
+        #: Set aside by the live demo (S-62) and returned to AVAILABLE when it ends.
         HELD = "held", "Held aside (live demo)"
 
     #: States from which a unit can still be used.

@@ -3,19 +3,21 @@
  * - Desktop (lg): full width with labels.
  * - Tablet (md): collapsible to icons only (choice remembered).
  * - Phone: a drawer opened from the topbar (see DashboardLayout).
+ * - Named groups (admin) open and close; the group of the current page is always open.
  * Active item: red + bold, with an indicator bar that slides (shared layout).
  */
 import { LayoutGroup, m } from "motion/react";
-import { Link, NavLink } from "react-router-dom";
+import { useId, useState, type ReactNode } from "react";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import { useRoutePath } from "@/app/paths";
 import { Icon, Logo } from "@/design-system";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/cn";
-import type { NavEntry } from "./navigation";
+import type { NavEntry, NavGroup } from "./navigation";
 import { useDashPath } from "./paths";
 
 interface SidebarProps {
-  items: readonly NavEntry[];
+  groups: readonly NavGroup[];
   collapsed: boolean;
   onToggleCollapsed?: () => void;
   /** Called after a link is chosen (closes the phone drawer). */
@@ -23,7 +25,7 @@ interface SidebarProps {
   layoutId: string;
 }
 
-export function Sidebar({ items, collapsed, onToggleCollapsed, onNavigate, layoutId }: SidebarProps) {
+export function Sidebar({ groups, collapsed, onToggleCollapsed, onNavigate, layoutId }: SidebarProps) {
   const { t } = useI18n();
   const dash = useDashPath();
   const to = useRoutePath();
@@ -36,33 +38,15 @@ export function Sidebar({ items, collapsed, onToggleCollapsed, onNavigate, layou
       </div>
       <nav aria-label={t.dashboard.nav.label} className="flex-1 overflow-y-auto px-3 py-4">
         <LayoutGroup id={layoutId}>
-          <ul className="flex flex-col gap-1">
-            {items.map((item) => (
-              <li key={item.path}>
-                <NavLink
-                  to={dash(item.path)}
-                  end={item.end}
-                  onClick={onNavigate}
-                  title={collapsed ? item.label : undefined}
-                  className={({ isActive }) =>
-                    cn(
-                      "relative flex h-11 items-center gap-3 rounded-sm px-3 text-nav transition-colors duration-150",
-                      collapsed && "justify-center px-0",
-                      isActive ? "bg-blush font-bold text-brand-deep" : "font-medium text-ink hover:bg-page hover:text-brand",
-                    )
-                  }
-                >
-                  {({ isActive }) => (
-                    <>
-                      {isActive && <m.span layoutId="sidebar-active" className="absolute inset-y-2 start-0 w-1 rounded-full bg-brand" />}
-                      <Icon name={item.icon} size={20} />
-                      <span className={cn(collapsed && "sr-only")}>{item.label}</span>
-                    </>
-                  )}
-                </NavLink>
-              </li>
+          <div className="flex flex-col gap-2">
+            {groups.map((group, i) => (
+              <GroupSection key={group.id} group={group} collapsed={collapsed} first={i === 0}>
+                {group.items.map((item) => (
+                  <SidebarLink key={item.path} item={item} collapsed={collapsed} onNavigate={onNavigate} />
+                ))}
+              </GroupSection>
             ))}
-          </ul>
+          </div>
         </LayoutGroup>
       </nav>
       <div className="border-t border-border p-3">
@@ -87,5 +71,88 @@ export function Sidebar({ items, collapsed, onToggleCollapsed, onNavigate, layou
         )}
       </div>
     </div>
+  );
+}
+
+const OPEN_KEY = "bb.sidebar.open";
+
+function readOpen(): string[] {
+  try {
+    return JSON.parse(localStorage.getItem(OPEN_KEY) ?? "[]") as string[];
+  } catch {
+    return [];
+  }
+}
+
+/** A plain list, or a heading that opens and closes its list (remembered). */
+function GroupSection({ group, collapsed, first, children }: { group: NavGroup; collapsed: boolean; first: boolean; children: ReactNode }) {
+  const listId = useId();
+  const { pathname } = useLocation();
+  const path = pathname.split("/").slice(2).join("/");
+  const hasCurrent = group.items.some((item) => (item.end ? path === item.path : path === item.path || path.startsWith(`${item.path}/`)));
+  const [opened, setOpened] = useState(() => readOpen().includes(group.id));
+  const list = (
+    <ul id={listId} className="flex flex-col gap-1">
+      {children}
+    </ul>
+  );
+  if (!group.label) return list;
+  if (collapsed) return <div className={cn(!first && "border-t border-border pt-2")}>{list}</div>;
+
+  const open = first || hasCurrent || opened;
+  const toggle = () => {
+    const next = !opened;
+    setOpened(next);
+    try {
+      const others = readOpen().filter((id) => id !== group.id);
+      localStorage.setItem(OPEN_KEY, JSON.stringify(next ? [...others, group.id] : others));
+    } catch {
+      /* not remembered */
+    }
+  };
+  return (
+    <div className={cn(!first && "border-t border-border pt-2")}>
+      <button
+        type="button"
+        onClick={toggle}
+        aria-expanded={open}
+        aria-controls={listId}
+        disabled={first || hasCurrent}
+        className="flex h-10 w-full items-center justify-between rounded-sm px-3 text-sm font-bold text-muted enabled:hover:text-brand"
+      >
+        {group.label}
+        {!first && !hasCurrent && <Icon name="chevron-down" size={16} className={cn("transition-transform duration-150", open && "rotate-180")} />}
+      </button>
+      {open && list}
+    </div>
+  );
+}
+
+function SidebarLink({ item, collapsed, onNavigate }: { item: NavEntry; collapsed: boolean; onNavigate?: () => void }) {
+  const dash = useDashPath();
+  return (
+    <li>
+      <NavLink
+        to={dash(item.path)}
+        end={item.end}
+        onClick={onNavigate}
+        title={collapsed ? item.label : undefined}
+        className={({ isActive }) =>
+          cn(
+            "relative flex h-11 items-center gap-3 rounded-sm px-3 text-nav transition-colors duration-150",
+            collapsed && "justify-center px-0",
+            isActive ? "bg-blush font-bold text-brand-deep" : "font-medium text-ink hover:bg-page hover:text-brand",
+          )
+        }
+      >
+        {({ isActive }) => (
+          <>
+            {isActive && <m.span layoutId="sidebar-active" className="absolute inset-y-2 start-0 w-1 rounded-full bg-brand" />}
+            <Icon name={item.icon} size={20} />
+            <span className={cn(collapsed && "sr-only")}>{item.label}</span>
+          </>
+        )}
+      </NavLink>
+    </li>
   );
 }

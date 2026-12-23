@@ -1,4 +1,4 @@
-"""S-61 "Live demo": show the agents working, in one minute, in front of the committee.
+"""S-62 "Live demo": show the agents working, in one minute, in front of the committee.
 
 start(group)  hold most of the group's free bags aside -> run the real agents -> return what
               they saw, decided and wrote (nothing is faked: it is the normal agent cycle).
@@ -24,7 +24,7 @@ from apps.core.services import BaseService
 from apps.inventory.models import BloodUnit
 from apps.notifications.models import OutboundMessage, OutreachCampaign
 
-from .agents import OUTREACH_COOLDOWN_DAYS, build_context
+from .agents import build_context
 from .live import run_agents_now
 from .models import AgentDecision, AgentRun, DemoShow
 
@@ -49,17 +49,17 @@ def current_show() -> DemoShow | None:
 
 
 def group_options() -> list[dict[str, Any]]:
-    """The 8 groups, best choice first. `ready`: enough stock, donors to ask, not contacted lately."""
+    """The 8 groups, best choice first. `ready`: enough stock, donors to ask, and no alert
+    waiting for approval (the show must never touch a real draft). The 3-day pause after an alert
+    is skipped for the show, because the show's own alert is removed when it ends."""
     options = []
     for g in build_context(timezone.localdate())["groups"]:
-        last = g["days_since_last_outreach"]
-        cooling = last is not None and last < OUTREACH_COOLDOWN_DAYS
         options.append(
             {
                 "blood_group": g["blood_group"],
                 "available": g["available"],
                 "donors_available": g["donors_available"],
-                "ready": g["available"] >= MIN_UNITS and g["donors_available"] > 0 and not cooling,
+                "ready": g["available"] >= MIN_UNITS and g["donors_available"] > 0 and not g["outreach_draft_open"],
             }
         )
     return sorted(options, key=lambda o: (not o["ready"], -o["available"]))
@@ -102,10 +102,16 @@ class DemoShowService(BaseService):
         end_if_overdue()
         if current_show():
             raise Conflict("A live demo is already running.", code="demo_running")
+        if not any(o["ready"] for o in group_options() if o["blood_group"] == blood_group):
+            raise Conflict("This group cannot be shown now.", code="demo_group_not_ready")
         show = self._hold(blood_group)
         try:
             show.run = run_agents_now(
-                trigger="demo_show", source=AgentRun.Source.MANUAL, actor=self.actor, use_llm=True
+                trigger="demo_show",
+                source=AgentRun.Source.MANUAL,
+                actor=self.actor,
+                use_llm=True,
+                demo_group=blood_group,
             )
         except Exception:
             self.end()  # never leave the stock low because the agents failed

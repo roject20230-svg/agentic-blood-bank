@@ -12,6 +12,7 @@ import { donor } from "./en/donor";
 import { donorPortal } from "./en/donorPortal";
 import { donorSelf } from "./en/donorSelf";
 import { eligibility } from "./en/eligibility";
+import { guide } from "./en/guide";
 import { home } from "./en/home";
 import { hospital } from "./en/hospital";
 import { lab } from "./en/lab";
@@ -27,6 +28,7 @@ export const en = {
   ...common,
   home,
   eligibility,
+  guide,
   donor,
   auth,
   places,

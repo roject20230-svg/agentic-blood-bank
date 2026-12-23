@@ -218,15 +218,15 @@ describe("navigation", () => {
 
   it("never shows staff, AI or admin screens to donors, hospitals or the lab outside their scope", () => {
     for (const role of ["donor", "requester"] as const) {
-      const paths = navigationFor(role, en).map((e) => e.path);
+      const paths = navigationFor(role, en).flatMap((g) => g.items).map((e) => e.path);
       expect(paths.filter((p) => STAFF_ONLY.test(p)), role).toEqual([]);
     }
-    const lab = navigationFor("lab", en).map((e) => e.path);
+    const lab = navigationFor("lab", en).flatMap((g) => g.items).map((e) => e.path);
     expect(lab.filter((p) => /staff|admin|agents/.test(p))).toEqual([]);
   });
 
   it("shows the AI agents page (S-57) to staff and admin only", () => {
-    const has = (role: Parameters<typeof navigationFor>[0]) => navigationFor(role, en).some((e) => e.path.endsWith("/agents"));
+    const has = (role: Parameters<typeof navigationFor>[0]) => navigationFor(role, en).flatMap((g) => g.items).some((e) => e.path.endsWith("/agents"));
     expect(has("staff")).toBe(true);
     expect(has("admin")).toBe(true);
     expect(has("donor") || has("requester") || has("lab")).toBe(false);
