@@ -19,6 +19,7 @@ from apps.donors.models import Donor
 
 from .models import Notification, OutboundMessage, OutreachCampaign, OutreachRecipient
 from .personal import places_for, reminder_body, shortage_body, stop_line
+from .sending import is_team_contact
 
 if TYPE_CHECKING:
     from apps.blood_requests.models import UrgentRequest
@@ -84,6 +85,7 @@ def eligible_donors_for(
     near: tuple[float, float] | None = None,
     radius_km: float | None = None,
     governorate: str = "",
+    ignore_recent: bool = False,
 ) -> list[Donor]:
     """Donors who may be contacted for a shortage of `blood_group`:
     compatible group, verified (S-53), consent given (FR-11), a channel switched on and alerts not paused (S-12),
@@ -92,7 +94,10 @@ def eligible_donors_for(
     For an urgent request `near` is the hospital and only donors within `radius_km` are kept
     (a donor without a shared location counts as the centre of their governorate; a donor we
     cannot place at all is kept only when in the hospital's governorate).
-    Exact group first, then the nearest, then the longest since last donation."""
+    Exact group first, then the nearest, then the longest since last donation.
+
+    `ignore_recent` (live demo only, S-62): skip the 7-day rule, and put the team's own test
+    addresses first so they really receive the demo message."""
     from apps.core.geo import as_point, distance_km, governorate_centres
 
     groups = donor_groups_for_shortage(blood_group)
@@ -103,7 +108,7 @@ def eligible_donors_for(
         # S-12: at least one channel on, and alerts not paused today.
         .filter(Q(notify_whatsapp=True) | Q(notify_email=True))
         .filter(Q(paused_until__isnull=True) | Q(paused_until__lt=today))
-        .exclude(pk__in=recently_messaged_donor_ids())
+        .exclude(pk__in=set() if ignore_recent else recently_messaged_donor_ids())
         .annotate(last=Max("donations__donated_on"))
         .filter(Q(last__isnull=True) | rested_since_last_donation("last", today=today))
         .select_related("user")
@@ -127,6 +132,8 @@ def eligible_donors_for(
     ranked = sorted(
         donors, key=lambda d: (groups.index(d.blood_group), distances.get(d.pk, 0.0), d.last or date.min)
     )
+    if ignore_recent:
+        ranked.sort(key=lambda d: not is_team_contact(d))  # stable: the order above is kept
     return ranked[:MAX_RECIPIENTS]
 
 
@@ -170,6 +177,7 @@ class OutreachService(BaseService):
         urgent_request: UrgentRequest | None = None,
         proposed_by: str = "rules",
         today: date | None = None,
+        ignore_recent: bool = False,
     ) -> OutreachCampaign:
         """Create a draft with the eligible donors, and tell staff it waits for approval.
 
@@ -204,7 +212,12 @@ class OutreachService(BaseService):
             near = as_point(hospital.latitude, hospital.longitude)
             radius = CentreSettings.load().alert_radius_km if near else None
         donors = eligible_donors_for(
-            blood_group, today=today, near=near, radius_km=radius, governorate=governorate
+            blood_group,
+            today=today,
+            near=near,
+            radius_km=radius,
+            governorate=governorate,
+            ignore_recent=ignore_recent,
         )
         if near is None and governorate:  # hospital not on the map yet: its governorate only
             donors = [d for d in donors if d.governorate == governorate]
@@ -220,7 +233,7 @@ class OutreachService(BaseService):
         return campaign
 
     @transaction.atomic
-    def approve(self, campaign: OutreachCampaign) -> int:
+    def approve(self, campaign: OutreachCampaign, *, ignore_recent: bool = False) -> int:
         """Human approval: queue one message per recipient in their language and channel. Returns the count."""
         campaign = OutreachCampaign.objects.select_for_update().get(pk=campaign.pk)
         self._ensure_draft(campaign)
@@ -231,7 +244,7 @@ class OutreachService(BaseService):
         # FR-47: anyone messaged since the draft was made (another approved campaign) is skipped now.
         recipients = (
             Donor.objects.filter(pk__in=campaign.recipients.values("donor_id"))
-            .exclude(pk__in=recently_messaged_donor_ids())
+            .exclude(pk__in=set() if ignore_recent else recently_messaged_donor_ids())
             .select_related("user")
         )
         recipients = list(recipients)

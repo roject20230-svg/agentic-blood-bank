@@ -33,7 +33,7 @@ welcome) are sent normally.
 
 **To receive the real donor messages yourselves** (tests, discussion): add `MESSAGE_TEST_EMAILS` with the
 team's own addresses, separated by commas, and register as a donor with one of them. From then on that
-donor gets the real email when the agents alert the group, and when the waiting time is over.
+donor gets the real email (first in line in the *Live demo*) when the agents alert the group, and when the waiting time is over.
 
 Each message names the donor's group and the centre where they last donated, with its address
 (`apps/notifications/personal.py`). In a real deployment (`DEMO_MODE=False`) every consenting donor

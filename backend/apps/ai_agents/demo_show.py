@@ -24,6 +24,7 @@ from apps.core.services import BaseService
 from apps.inventory.models import BloodUnit
 from apps.notifications.models import OutboundMessage, OutreachCampaign
 from apps.notifications.personal import places_for, shortage_body
+from apps.notifications.services import eligible_donors_for
 
 from .agents import build_context
 from .live import run_agents_now
@@ -51,16 +52,19 @@ def current_show() -> DemoShow | None:
 
 def group_options() -> list[dict[str, Any]]:
     """The 8 groups, best choice first. `ready`: enough stock, donors to ask, and no alert
-    waiting for approval (the show must never touch a real draft). The 3-day pause after an alert
-    is skipped for the show, because the show's own alert is removed when it ends."""
+    waiting for approval (the show must never touch a real draft). The 3-day pause per
+    group and the 7-day limit per donor are skipped for the show: the hourly agents use both up on
+    a busy week, and the show's own alert is removed when it ends."""
     options = []
-    for g in build_context(timezone.localdate())["groups"]:
+    today = timezone.localdate()
+    for g in build_context(today)["groups"]:
+        donors = len(eligible_donors_for(g["blood_group"], today=today, ignore_recent=True))
         options.append(
             {
                 "blood_group": g["blood_group"],
                 "available": g["available"],
-                "donors_available": g["donors_available"],
-                "ready": g["available"] >= MIN_UNITS and g["donors_available"] > 0 and not g["outreach_draft_open"],
+                "donors_available": donors,
+                "ready": g["available"] >= MIN_UNITS and donors > 0 and not g["outreach_draft_open"],
             }
         )
     return sorted(options, key=lambda o: (not o["ready"], -o["available"]))

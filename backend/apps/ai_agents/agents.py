@@ -159,7 +159,8 @@ def _text(value: Any, limit: int) -> str:
 class AgentRunService(BaseService):
     """Store one agent run and carry out its allowed actions (POST /api/jobs/agent-run/)."""
 
-    #: Only the live demo (S-62) sets this: the group whose 3-day pause is skipped.
+    #: Only the live demo (S-62) sets this: the group whose 3-day pause and
+    #: 7-day limit per donor are skipped.
     demo_group: str = ""
 
     @transaction.atomic
@@ -206,7 +207,9 @@ class AgentRunService(BaseService):
                     # Autonomy (admin setting): a group running low does not wait for a human.
                     from .live import auto_send
 
-                    sent = auto_send(decision.campaign, decision.level)
+                    sent = auto_send(
+                        decision.campaign, decision.level, ignore_recent=decision.blood_group == self.demo_group
+                    )
                     if sent:
                         decision.action = AgentDecision.Action.AUTO_SENT
                         decision.data = {**decision.data, "messages_sent": sent}
@@ -240,7 +243,11 @@ class AgentRunService(BaseService):
             draft.save(update_fields=["reason_en", "reason_ar", "proposed_by", "updated_at"])
             return draft
         return OutreachService(actor=self.actor).propose(
-            blood_group=group, reason=reason, proposed_by="ai_agent", today=today
+            blood_group=group,
+            reason=reason,
+            proposed_by="ai_agent",
+            today=today,
+            ignore_recent=group == self.demo_group,
         )
 
     @staticmethod

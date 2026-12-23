@@ -22,6 +22,7 @@ from django.core.mail import send_mail
 from django.utils import timezone
 
 from apps.core.services import BaseService
+from apps.donors.models import Donor
 
 from . import whatsapp
 from .models import OutboundMessage
@@ -43,6 +44,11 @@ def in_quiet_hours(now: time, start: time | None, end: time | None) -> bool:
     if start < end:
         return start <= now < end
     return now >= start or now < end
+
+
+def is_team_contact(donor: Donor) -> bool:
+    """One of the team's own addresses or phones, which really receive messages on the demo site."""
+    return donor.user.email.lower() in settings.MESSAGE_TEST_EMAILS or whatsapp.is_team_phone(donor.user.phone)
 
 
 class MessageSender(BaseService):
