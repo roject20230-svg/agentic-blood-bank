@@ -1,6 +1,7 @@
 /**
  * PasswordField: labelled password input with a show/hide toggle button
- * (announced with aria-pressed). The toggle sits on the end side in both directions.
+ * (announced with aria-pressed). Passwords are typed left to right in both languages,
+ * so the toggle always sits on the RIGHT, where it cannot cover the first characters.
  */
 import { useState, type ReactNode } from "react";
 import { useI18n } from "@/i18n";
@@ -28,7 +29,7 @@ export function PasswordField({ label, hint, error, required, fieldClassName, cl
           <input
             type={visible ? "text" : "password"}
             dir="ltr"
-            className={cn(CONTROL_CLASSES, "h-11 pe-12 text-start", className)}
+            className={cn(CONTROL_CLASSES, "h-11 pr-12 text-left", className)}
             {...rest}
             {...control}
           />
@@ -37,7 +38,7 @@ export function PasswordField({ label, hint, error, required, fieldClassName, cl
             onClick={() => setVisible((v) => !v)}
             aria-pressed={visible}
             aria-label={visible ? t.a11y.hidePassword : t.a11y.showPassword}
-            className="absolute end-1 top-1/2 -translate-y-1/2 rounded-sm p-2 text-muted transition-colors hover:text-brand"
+            className="absolute right-1 top-1/2 -translate-y-1/2 rounded-sm p-2 text-muted transition-colors hover:text-brand"
           >
             <Icon name={visible ? "eye-off" : "eye"} size={18} />
           </button>
