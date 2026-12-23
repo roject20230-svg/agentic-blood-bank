@@ -22,6 +22,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.notifications.models import OutreachCampaign, OutreachRecipient
+from apps.notifications.services import eligible_donors_for
 
 from . import llm
 from .models import AgentRun
@@ -55,6 +56,9 @@ def run_agents_now(
     for row in context["groups"]:
         if row["blood_group"] == demo_group:
             row["days_since_last_outreach"] = None
+            row["donors_available"] = len(
+                eligible_donors_for(demo_group, today=timezone.localdate(), ignore_recent=True)
+            )
     payload = _cycle().run_cycle(context, llm.complete_json if use_llm else None)
     service = AgentRunService(actor=actor)
     service.demo_group = demo_group
@@ -80,7 +84,7 @@ def trigger_agents(trigger: str) -> None:
 LEVEL_RANK = {"medium": 1, "high": 2, "critical": 3}
 
 
-def auto_send(campaign: OutreachCampaign, level: str = "critical") -> int:
+def auto_send(campaign: OutreachCampaign, level: str = "critical", *, ignore_recent: bool = False) -> int:
     """Approve and send a draft as the AI agent, within the safety limits. Returns messages queued
     (0 when autonomy is off, the risk is below the admin's level, or nobody can be contacted)."""
     from apps.core.models import CentreSettings
@@ -94,7 +98,7 @@ def auto_send(campaign: OutreachCampaign, level: str = "critical") -> int:
         return 0
     keep = list(campaign.recipients.order_by("pk").values_list("pk", flat=True)[: settings_row.agent_auto_max_donors])
     OutreachRecipient.objects.filter(campaign=campaign).exclude(pk__in=keep).delete()
-    sent = OutreachService(actor=None).approve(campaign)
+    sent = OutreachService(actor=None).approve(campaign, ignore_recent=ignore_recent)
     campaign.refresh_from_db()
     campaign.auto_sent = True
     campaign.proposed_by = "ai_agent"

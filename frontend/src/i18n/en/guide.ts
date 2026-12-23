@@ -81,7 +81,7 @@ export const guide = {
     lead: "A blood group runs low on purpose, the real agents notice and act, then the stock is put back exactly as it was.",
     disabled: "The live demo only works on the demo site, with synthetic data.",
     choose: "1. Choose a blood group",
-    chooseHint: "The groups in grey have too few units, no donor to contact now, or an alert waiting for approval.",
+    chooseHint: "The groups in grey have too few units, no suitable donor, or an alert waiting for approval.",
     units: "{count} units",
     noneReady: "No group can be used right now: too few units, no donor to contact, or an alert waiting for approval.",
     start: "Start the demo",

@@ -9,6 +9,8 @@ from django.urls import reverse
 from django.utils import timezone
 
 from apps.ai_agents.models import DemandForecast, DemoShow
+from apps.core.models import CentreSettings
+from apps.donors.models import Donor
 from apps.inventory.models import BloodUnit
 from apps.notifications.models import OutboundMessage, OutreachCampaign
 
@@ -133,3 +135,30 @@ def test_a_waiting_draft_is_never_touched(auth_client, stocked):
     client, _ = auth_client(role="admin")
     assert _start(client).json()["error"]["code"] == "demo_group_not_ready"
     assert _available() == 15
+
+
+def test_it_works_when_every_donor_was_messaged_this_week(auth_client, stocked, make_donor, settings):
+    """What happened on the live site: the hourly agents had used up all donors, every group was grey."""
+    from django.core import mail
+
+    settings.EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
+    settings.MESSAGE_TEST_EMAILS = ["team@gmail.com"]
+    CentreSettings.objects.update_or_create(id=1, defaults={"agent_auto_max_donors": 1})
+    member = make_donor("O+")
+    member.user.email = "team@gmail.com"
+    member.user.save()
+    real = OutreachCampaign.objects.create(
+        kind="shortage", blood_group="A+", status="approved", decided_at=timezone.now(),
+        reason_en="r", reason_ar="r", message_en="m", message_ar="m",
+    )
+    for donor in Donor.objects.all():
+        OutboundMessage.objects.create(donor=donor, campaign=real, channel="whatsapp", body="x", status="logged")
+
+    client, _ = auth_client(role="admin")
+    assert client.get(reverse(URL)).json()["groups"][0]["ready"]
+    show = _start(client).json()["show"]
+    assert show["decision"]["action"] == "auto_sent" and show["messages"] == 1
+    assert [m.to for m in mail.outbox] == [["team@gmail.com"]]  # the team's address comes first
+    client.delete(reverse(URL))
+    assert OutboundMessage.objects.filter(campaign=real).count() == 2  # the real messages stay
+    assert OutboundMessage.objects.count() == 2
