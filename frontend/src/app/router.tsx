@@ -89,6 +89,7 @@ const SettingsPage = lazyPage(adminPages, "SettingsPage");
 const HospitalsPage = lazyPage(adminPages, "HospitalsPage");
 const AuditLogPage = lazyPage(adminPages, "AuditLogPage");
 const MessageLogPage = lazyPage(adminPages, "MessageLogPage");
+const WhatsAppPage = lazyPage(adminPages, "WhatsAppPage");
 const DemoShowPage = lazyPage(() => import("@/features/guide"), "DemoShowPage");
 const AgentsPage = lazyPage(() => import("@/features/agents"), "AgentsPage");
 const NotificationsPage = lazyPage(() => import("@/features/notifications"), "NotificationsPage");
@@ -145,6 +146,7 @@ const adminRoutes: RouteObject[] = [
   { path: "settings", element: <SettingsPage /> },
   { path: "demo", element: <DemoShowPage /> }, // S-62 live demo of the agents
   { path: "audit-log", element: <AuditLogPage /> },
+  { path: "whatsapp", element: <WhatsAppPage /> }, // S-63 link WhatsApp by QR code
   { path: "messages", element: <MessageLogPage /> },
 ];
 

@@ -66,6 +66,7 @@ export const dashboard = {
     unit_unavailable: "One of the units is no longer available. Refresh and choose again.",
     unit_not_discardable: "Only units awaiting screening or available can be discarded.",
     unit_not_in_quarantine: "This unit is not waiting for screening.",
+    whatsapp_not_connected: "The WhatsApp program is not connected. Start it first.",
     request_closed: "This request is already closed.",
     request_not_pending: "Only waiting requests can be cancelled.",
     request_not_editable: "Only waiting requests can be edited. Release the reserved units first.",

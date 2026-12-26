@@ -71,6 +71,7 @@ Frontend without a backend: set `VITE_USE_MOCKS=true` in `.env` to use the in-br
 | Website | Vercel (free) → https://agentic-blood-bank.vercel.app |
 | API | Vercel Python function (free) → https://agentic-blood-bank-api.vercel.app/api/docs/ |
 | Database (PostgreSQL + pgvector) | Neon (free, via the Vercel Marketplace) |
+| WhatsApp by QR code (optional) | `whatsapp-bridge/` on a laptop or server (Baileys) |
 | Daily jobs (forecast, expiry alerts, agents) | GitHub Actions cron → `POST /api/jobs/run-daily/` |
 | LLM | Groq free tier (main) · Gemini free tier (backup) |
 | Forecasting | Prophet (chosen over XGBoost on synthetic data), fitted daily in GitHub Actions; moving-average fallback in the API |

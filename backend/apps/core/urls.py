@@ -1,6 +1,8 @@
 """URL routes of the core app, mounted under /api/."""
 from django.urls import path
 
+from apps.notifications.whatsapp_link_views import WhatsAppLinkSyncView, WhatsAppLinkView
+
 from . import access_request_views as access
 from . import admin_views as admin
 from . import hospital_admin_views as hosp
@@ -30,6 +32,8 @@ urlpatterns = [
     path("admin/hospitals/<str:slug>/", hosp.HospitalDetailView.as_view(), name="admin-hospital"),
     path("admin/email/", hosp.EmailStatusView.as_view(), name="admin-email"),
     path("admin/whatsapp/", hosp.WhatsAppView.as_view(), name="admin-whatsapp"),
+    path("admin/whatsapp/link/", WhatsAppLinkView.as_view(), name="admin-whatsapp-link"),  # S-63 QR code
+    path("whatsapp-link/sync/", WhatsAppLinkSyncView.as_view(), name="whatsapp-link-sync"),
     path("admin/email/test/", hosp.EmailTestView.as_view(), name="admin-email-test"),
     path("admin/audit-log/", admin.AuditLogView.as_view(), name="admin-audit-log"),
     path("admin/messages/", admin.MessageLogView.as_view(), name="admin-messages"),

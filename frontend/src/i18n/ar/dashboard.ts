@@ -69,6 +69,7 @@ export const dashboard: DeepStrings<typeof en> = {
     unit_unavailable: "إحدى الوحدات لم تعد متاحة. حدّث الصفحة واختر من جديد.",
     unit_not_discardable: "لا يمكن استبعاد إلا الوحدات المنتظرة للفحص أو المتاحة.",
     unit_not_in_quarantine: "هذه الوحدة ليست في انتظار الفحص.",
+    whatsapp_not_connected: "برنامج الواتساب غير متصل. شغّله أولًا.",
     request_closed: "هذا الطلب مُغلق بالفعل.",
     request_not_pending: "يمكن إلغاء الطلبات المنتظرة فقط.",
     request_not_editable: "يمكن تعديل الطلبات المنتظرة فقط. ألغِ حجز الوحدات أولًا.",

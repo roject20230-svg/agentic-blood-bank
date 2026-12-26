@@ -178,6 +178,17 @@ export interface AdminHospital {
 }
 
 /** S-54 email provider status. */
+/** S-63: the WhatsApp number linked by QR code (backend/apps/notifications/whatsapp_link.py). */
+export interface WhatsAppLinkStatus {
+  state: "not_configured" | "offline" | "ready" | "connecting" | "qr" | "connected";
+  /** PNG data URL while waiting for the scan. */
+  qr: string;
+  phone: string;
+  waiting: number;
+  last_test: { status: "pending" | "taken" | "sent" | "failed"; error: string } | null;
+  demo_mode: boolean;
+}
+
 export interface EmailStatus {
   configured: boolean;
   host: string;

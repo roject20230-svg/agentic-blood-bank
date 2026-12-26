@@ -32,7 +32,7 @@ PUBLIC = (perms.IsPublic, AllowAny)
 #: Open to any logged-in user, about themselves only (profile, own notifications, logout).
 SELF = (perms.IsAuthenticatedUser,)
 #: Machine-to-machine (GitHub Actions) with the X-Jobs-Token header.
-JOBS = (perms.HasJobsToken,)
+JOBS = (perms.HasJobsToken, perms.HasWhatsAppLinkToken)
 #: The donor area (own record only).
 DONOR = (perms.IsDonor,)
 #: API documentation (no data).

@@ -24,7 +24,7 @@ from django.utils import timezone
 from apps.core.services import BaseService
 from apps.donors.models import Donor
 
-from . import whatsapp
+from . import whatsapp, whatsapp_link
 from .models import OutboundMessage
 
 logger = logging.getLogger(__name__)
@@ -82,9 +82,23 @@ class MessageSender(BaseService):
             and not whatsapp.send_text(user.phone, message.body)
         )
         status, error = cls._email(message, user.email)
+        if not whatsapped and cls._linked(message):  # the number linked by QR code (S-63)
+            whatsapp_link.enqueue(message, user.phone)
+            if status != OutboundMessage.Status.SENT:
+                return OutboundMessage.Status.LOGGED, "Handed to WhatsApp, waiting for the result."
         if whatsapped and status != OutboundMessage.Status.SENT:
             return OutboundMessage.Status.SENT, ""
         return status, error
+
+    @staticmethod
+    def _linked(message: OutboundMessage) -> bool:
+        """May this message leave through the linked number? On the demo site: to the team only."""
+        donor = message.donor
+        if not donor.notify_whatsapp or not donor.user.phone:
+            return False
+        if getattr(settings, "DEMO_MODE", False) and not is_team_contact(donor):
+            return False
+        return whatsapp_link.is_connected()
 
     @staticmethod
     def _email(message: OutboundMessage, address: str) -> tuple[str, str]:

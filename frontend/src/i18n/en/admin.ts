@@ -1,6 +1,7 @@
 /** English strings: admin dashboard (S-50 … S-56). */
 export const admin = {
   nav: {
+    whatsapp: "WhatsApp",
     overview: "Overview",
     forecasts: "Forecasts",
     reports: "Reports",
@@ -249,6 +250,26 @@ export const admin = {
     sent: "Test email sent to {to}. Check the inbox (and spam).",
     failed: "The test email failed ({error}). Check the provider settings.",
     noAdminEmail: "There is no real address to test with. Add yours in MESSAGE_TEST_EMAILS on Vercel, or in your profile.",
+  },
+  whatsapp: {
+    title: "WhatsApp",
+    lead: "Link a WhatsApp number once, and donor alerts go out from it as well as by email.",
+    risk: "This link is not official: WhatsApp may ban a number that messages many people. Use a spare number, never your own.",
+    demo: "Demo mode is on: only team members registered as donors get a message.",
+    link: "Link WhatsApp",
+    unlink: "Unlink",
+    test: "Send a test to this phone",
+    states: { not_configured: "Not set up yet.", offline: "The WhatsApp program is not running.", ready: "Ready to link.", connecting: "Preparing the QR code…", qr: "Scan this code with the phone", connected: "Linked: {phone}" },
+    setup: ["On Vercel, add WHATSAPP_LINK_TOKEN to the API project and redeploy.", "On the computer that will stay on, follow whatsapp-bridge/README.md.", "Come back to this page: the link button appears."],
+    start: ["Open the whatsapp-bridge folder on the computer.", "Run: npm start", "Keep that window open. This page notices it by itself."],
+    scan: ["Open WhatsApp on the phone.", "Settings → Linked devices → Link a device.", "Point the camera at this code. It renews itself."],
+    qrAlt: "QR code to link WhatsApp",
+    waiting: "Messages waiting: {count}",
+    testSent: "The test message was sent. Check the phone.",
+    testFailed: "The test message failed ({error}).",
+    testing: "Sending the test message…",
+    unlinkTitle: "Unlink WhatsApp?",
+    unlinkText: "Donor alerts will go out by email only until you link a number again.",
   },
   messages: {
     title: "Message log",

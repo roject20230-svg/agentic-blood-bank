@@ -1,5 +1,8 @@
 # WhatsApp on the free test number
 
+> There is a second way: link any number by QR code from **Admin → WhatsApp**
+> (`whatsapp-bridge/README.md`). It is easier but not official, and the number may be banned.
+
 **What is free.** Meta (WhatsApp Cloud API) gives every developer a *test number*. It can send
 to at most **5 phones** that you verify in the dashboard, with no payment card. That is enough
 to show a real WhatsApp message in the discussion.
