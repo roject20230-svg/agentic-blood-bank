@@ -45,3 +45,6 @@ pnpm-debug.log*
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# --- WhatsApp bridge: the linked session is a secret ---
+whatsapp-bridge/session/

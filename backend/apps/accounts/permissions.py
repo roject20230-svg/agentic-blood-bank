@@ -127,3 +127,13 @@ class HasJobsToken(BasePermission):
         expected: str = settings.JOBS_TOKEN
         provided = request.headers.get(self.header, "")
         return bool(expected) and hmac.compare_digest(provided.encode(), expected.encode())
+
+
+class HasWhatsAppLinkToken(BasePermission):
+    """The WhatsApp bridge program (whatsapp-bridge/), with the shared `X-Link-Token` header."""
+
+    def has_permission(self, request: Request, view: APIView) -> bool:
+        """Allow only when WHATSAPP_LINK_TOKEN is configured and the header matches it."""
+        expected: str = settings.WHATSAPP_LINK_TOKEN
+        provided = request.headers.get("X-Link-Token", "")
+        return bool(expected) and hmac.compare_digest(provided.encode(), expected.encode())

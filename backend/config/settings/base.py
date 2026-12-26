@@ -226,6 +226,8 @@ WHATSAPP_PHONE_NUMBER_ID = os.environ.get("WHATSAPP_PHONE_NUMBER_ID", "")
 WHATSAPP_TEST_NUMBERS = env_list("WHATSAPP_TEST_NUMBERS")
 # Demo site only: the team's own addresses that really receive donor emails (docs/email.md).
 MESSAGE_TEST_EMAILS = [e.lower() for e in env_list("MESSAGE_TEST_EMAILS")]
+# WhatsApp by QR code: the secret shared with whatsapp-bridge/ (empty = feature off).
+WHATSAPP_LINK_TOKEN = os.environ.get("WHATSAPP_LINK_TOKEN", "")
 WHATSAPP_API_VERSION = os.environ.get("WHATSAPP_API_VERSION", "v23.0")
 
 FRONTEND_URL = os.environ.get("FRONTEND_URL", "http://localhost:5173").rstrip("/")

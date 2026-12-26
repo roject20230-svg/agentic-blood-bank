@@ -82,7 +82,8 @@ def own_request(user: User, code: str) -> HospitalRequest:
 def request_timeline(request: HospitalRequest) -> list[dict[str, object]]:
     """S-22 status timeline, read from the append-only audit log (FR-05).
 
-    Returns `[{"event": "created" | "reserved" | "released" | "issued" | "rejected" | "cancelled", "at": ...}]`.
+    Returns `[{"event": "created" | "reserved" | "released" | "issued" | "rejected" | "cancelled" |
+    "edited", "at": ...}]`.
     Who acted is not exposed to the hospital: only what happened and when.
     """
     target = AuditService.describe_target(request)
@@ -142,6 +143,19 @@ class NewHospitalRequest:
     units: int
     urgency: str
     patient_ref: str
+
+
+def edit_request(actor: User, request: HospitalRequest, data: NewHospitalRequest) -> HospitalRequest:
+    """S-22 / S-35: correct a waiting request. A new urgency restarts the deadline (6 h / 24 h / 3 days)."""
+    return RequestProcessingService(actor=actor).edit(
+        request,
+        blood_group=data.blood_group,
+        component=data.component,
+        units=data.units,
+        urgency=data.urgency,
+        patient_ref=validate_file_number(data.patient_ref),
+        needed_by=timezone.now() + URGENCY_WINDOW[data.urgency],
+    )
 
 
 class HospitalPortalService(BaseService):
@@ -224,5 +238,6 @@ TIMELINE_EVENTS = tuple(
         ProcessingAction.ISSUED,
         ProcessingAction.REJECTED,
         ProcessingAction.CANCELLED,
+        ProcessingAction.EDITED,
     )
 )

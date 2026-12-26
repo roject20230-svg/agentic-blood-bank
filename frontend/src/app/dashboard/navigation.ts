@@ -101,6 +101,7 @@ export function navigationFor(role: Role, t: Dictionary): NavGroup[] {
           items: [
             { path: ADMIN_PATHS.settings, label: t.admin.nav.settings, icon: "settings" },
             { path: ADMIN_PATHS.audit, label: t.admin.nav.audit, icon: "list" },
+            { path: ADMIN_PATHS.whatsapp, label: t.admin.nav.whatsapp, icon: "qr-code" },
             { path: ADMIN_PATHS.messages, label: t.admin.nav.messages, icon: "chat" },
           ],
         },

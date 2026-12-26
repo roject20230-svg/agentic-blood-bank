@@ -126,3 +126,51 @@ class OutboundMessage(TimeStampedModel):
 
     def __str__(self) -> str:
         return f"{self.channel} to {self.donor_id} ({self.status})"
+
+
+class WhatsAppLink(models.Model):
+    """The one WhatsApp number linked by QR code, as last reported by whatsapp-bridge/ (row pk=1)."""
+
+    class State(models.TextChoices):
+        READY = "ready", "Program open, not linked"
+        CONNECTING = "connecting", "Connecting"
+        QR = "qr", "Waiting for the scan"
+        CONNECTED = "connected", "Linked"
+
+    state = models.CharField(max_length=12, choices=State.choices, default=State.READY)
+    #: PNG data URL of the current code; empty as soon as it is scanned or expires.
+    qr = models.TextField(blank=True)
+    phone = models.CharField(max_length=15, blank=True)
+    last_seen = models.DateTimeField(null=True, blank=True)
+    #: "link" or "logout": the admin's order, given to the program on its next round.
+    command = models.CharField(max_length=10, blank=True)
+    commanded_at = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self) -> str:
+        return f"WhatsApp link ({self.state})"
+
+    @classmethod
+    def load(cls) -> WhatsAppLink:
+        return cls.objects.get_or_create(pk=1)[0]
+
+
+class WhatsAppJob(TimeStampedModel):
+    """One text for the linked number to send. No `message` = the admin's test; empty `to` = the number itself."""
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Waiting"
+        TAKEN = "taken", "Being sent"
+        SENT = "sent", "Sent"
+        FAILED = "failed", "Failed"
+
+    message = models.ForeignKey(
+        OutboundMessage, null=True, blank=True, on_delete=models.CASCADE, related_name="whatsapp_jobs"
+    )
+    to = models.CharField(max_length=15, blank=True)
+    text = models.TextField()
+    status = models.CharField(max_length=8, choices=Status.choices, default=Status.PENDING, db_index=True)
+    taken_at = models.DateTimeField(null=True, blank=True)
+    error = models.CharField(max_length=60, blank=True)
+
+    def __str__(self) -> str:
+        return f"WhatsApp job {self.pk} ({self.status})"

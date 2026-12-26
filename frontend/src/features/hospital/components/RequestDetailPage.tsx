@@ -1,4 +1,4 @@
-/** S-22 Request detail: summary, units reserved / issued, status timeline; cancel while waiting. FR-26/FR-28. */
+/** S-22 Request detail: summary, units reserved / issued, status timeline; edit or cancel while waiting. FR-26/FR-28. */
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { PageHeading } from "@/app/dashboard/PageHeading";
@@ -8,8 +8,9 @@ import { NeedCell, RequestStatusBadge, UnitStatusBadge, UrgencyBadge, dateTime, 
 import { formatNumber, interpolate, useI18n } from "@/i18n";
 import { apiErrorText } from "@/lib/apiErrorText";
 import { cn } from "@/lib/cn";
-import { useCancelRequest, useOwnRequest } from "../api";
+import { useCancelRequest, useEditRequest, useOwnRequest } from "../api";
 import { timelineTone } from "../logic";
+import { RequestForm } from "./RequestForm";
 
 const DOT = { success: "bg-success", danger: "bg-danger", brand: "bg-brand", neutral: "bg-border-strong" } as const;
 
@@ -21,7 +22,9 @@ export function RequestDetailPage() {
   const toast = useToast();
   const detail = useOwnRequest(code);
   const cancel = useCancelRequest();
+  const edit = useEditRequest();
   const [confirming, setConfirming] = useState(false);
+  const [editing, setEditing] = useState(false);
   const r = detail.data;
 
   return (
@@ -32,11 +35,37 @@ export function RequestDetailPage() {
       </Link>
       <PageHeading
         title={interpolate(s.title, { code })}
-        actions={r?.can_cancel && <Button variant="outline" onClick={() => setConfirming(true)}>{s.cancel}</Button>}
+        actions={
+          !editing && (
+            <>
+              {r?.can_edit && <Button onClick={() => setEditing(true)}>{s.edit}</Button>}
+              {r?.can_cancel && <Button variant="outline" onClick={() => setConfirming(true)}>{s.cancel}</Button>}
+            </>
+          )
+        }
       />
       {detail.isError && <Alert tone="danger">{apiErrorText(t, detail.error)}</Alert>}
       {!r ? (
         !detail.isError && <Skeleton className="h-80" />
+      ) : editing ? (
+        <Card className="max-w-3xl">
+          <p className="mb-5 text-sm text-muted">{s.editHint}</p>
+          <RequestForm
+            request={r}
+            submitLabel={s.save}
+            pending={edit.isPending}
+            error={edit.error}
+            onCancel={() => { setEditing(false); edit.reset(); }}
+            onSubmit={(body) =>
+              edit.mutate({ code, body }, {
+                onSuccess: () => {
+                  setEditing(false);
+                  toast.show({ tone: "success", title: s.saved });
+                },
+              })
+            }
+          />
+        </Card>
       ) : (
         <div className="grid gap-6 xl:grid-cols-[1.3fr_1fr]">
           <div className="flex flex-col gap-6">

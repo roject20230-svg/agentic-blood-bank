@@ -20,6 +20,7 @@ import type {
   UrgentStaffRow,
   VanReport,
 } from "../types";
+import type { NewRequestInput } from "@/features/hospital/types";
 import { staffKeys } from "./keys";
 import { useStaffMutation } from "./useStaffMutation";
 
@@ -38,6 +39,7 @@ export const staffApi = {
   recordDonation: (body: Record<string, unknown>) => apiClient.post<RecordedDonation>("/donations/", body),
   requests: (query: Query) => apiClient.get<Paginated<HospitalRequestRow>>("/hospital-requests/", { query }),
   request: (code: string) => apiClient.get<HospitalRequestDetail>(`/hospital-requests/${code}/`),
+  editRequest: (code: string, body: NewRequestInput) => apiClient.put<HospitalRequestDetail>(`/hospital-requests/${code}/`, body),
   reserve: (code: string, unitIds: number[]) =>
     apiClient.post<HospitalRequestDetail>(`/hospital-requests/${code}/reserve/`, { unit_ids: unitIds }),
   release: (code: string, unitIds: number[]) =>
@@ -66,6 +68,8 @@ export const staffApi = {
 };
 
 const listOptions = { placeholderData: keepPreviousData } as const;
+/** Lists that fill up while staff watch them: a new request appears without a reload. */
+const liveListOptions = { ...listOptions, refetchInterval: 30_000 } as const;
 
 export const useStaffToday = () => useQuery({ queryKey: staffKeys.today, queryFn: staffApi.today, refetchInterval: 60_000 });
 export const useStock = () => useQuery({ queryKey: staffKeys.stock, queryFn: staffApi.stock });
@@ -75,10 +79,10 @@ export const useDonors = (q: Query, enabled = true) =>
 export const useDonor = (code: string | null) =>
   useQuery({ queryKey: [...staffKeys.donors, "detail", code], queryFn: () => staffApi.donor(code ?? ""), enabled: Boolean(code) });
 export const useRequests = (q: Query) =>
-  useQuery({ queryKey: [...staffKeys.requests, q], queryFn: () => staffApi.requests(q), ...listOptions });
+  useQuery({ queryKey: [...staffKeys.requests, q], queryFn: () => staffApi.requests(q), ...liveListOptions });
 export const useRequestDetail = (code: string | null) =>
   useQuery({ queryKey: [...staffKeys.requests, "detail", code], queryFn: () => staffApi.request(code ?? ""), enabled: Boolean(code) });
-export const useUrgent = (q: Query) => useQuery({ queryKey: [...staffKeys.urgent, q], queryFn: () => staffApi.urgent(q), ...listOptions });
+export const useUrgent = (q: Query) => useQuery({ queryKey: [...staffKeys.urgent, q], queryFn: () => staffApi.urgent(q), ...liveListOptions });
 export const useMobileUnits = () => useQuery({ queryKey: staffKeys.mobileUnits, queryFn: staffApi.mobileUnits });
 export const useVisits = (q: Query) => useQuery({ queryKey: [...staffKeys.visits, q], queryFn: () => staffApi.visits(q), ...listOptions });
 export const useReports = (q: Query) => useQuery({ queryKey: [...staffKeys.reports, q], queryFn: () => staffApi.reports(q), ...listOptions });
@@ -92,6 +96,8 @@ export const useDiscardUnit = () =>
 export const useRegisterDonor = () => useStaffMutation(staffApi.registerDonor, [staffKeys.donors]);
 export const useRecordDonation = () => useStaffMutation(staffApi.recordDonation, [staffKeys.donors, staffKeys.units]);
 const requestLists = [staffKeys.requests, staffKeys.units, staffKeys.stock, staffKeys.urgent] as const;
+export const useEditRequest = () =>
+  useStaffMutation(({ code, body }: { code: string; body: NewRequestInput }) => staffApi.editRequest(code, body), requestLists);
 export const useReserve = () =>
   useStaffMutation(({ code, ids }: { code: string; ids: number[] }) => staffApi.reserve(code, ids), requestLists);
 export const useRelease = () =>

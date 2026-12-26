@@ -179,3 +179,8 @@ class HospitalRequest(TimeStampedModel):
 
     def __str__(self) -> str:
         return f"{self.code} {self.blood_group} x{self.units} ({self.status})"
+
+    @property
+    def can_edit(self) -> bool:
+        """Still waiting (nothing reserved) and not the mirror of a public urgent request."""
+        return self.status == self.Status.PENDING and self.source_urgent_id is None

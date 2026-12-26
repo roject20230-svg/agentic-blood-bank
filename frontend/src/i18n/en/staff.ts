@@ -157,6 +157,7 @@ export const staff = {
       hospital: "Hospital",
       need: "Need",
       urgency: "Urgency",
+      received: "Received",
       neededBy: "Needed by",
       reserved: "Reserved",
       status: "Status",
@@ -177,6 +178,9 @@ export const staff = {
       issue: "Issue units",
       reject: "Reject",
       rejectReason: "Reason (shared with the hospital)",
+      edit: "Edit",
+      save: "Save changes",
+      editHint: "Only waiting requests can be edited. The hospital is told about the change.",
       rejectedNote: "Rejected: {reason}",
     },
     confirm: {
@@ -190,6 +194,7 @@ export const staff = {
       rejectText: "Reserved units go back to stock and the hospital is notified.",
     },
     toasts: {
+      edited: "Request updated",
       reserved: "Units reserved",
       released: "Unit released",
       issued: "Units issued",

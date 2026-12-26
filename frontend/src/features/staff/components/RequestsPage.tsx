@@ -1,7 +1,8 @@
-/** S-35 Requests queue → processing panel (suggested units FEFO, reserve, release, issue, reject). */
+/** S-35 Requests queue → processing panel (suggested units FEFO, reserve, release, issue, reject, edit). */
 import { useState, type ReactNode } from "react";
 import { PageHeading } from "@/app/dashboard/PageHeading";
 import {
+  Alert,
   Code,
   Badge,
   BloodGroupTag,
@@ -19,11 +20,12 @@ import { formatNumber, interpolate, useI18n } from "@/i18n";
 import { apiErrorText } from "@/lib/apiErrorText";
 import { cn } from "@/lib/cn";
 import { useUrlState } from "@/lib/useUrlState";
-import { useIssue, useRejectRequest, useRelease, useRequestDetail, useRequests, useReserve } from "../api";
+import { RequestForm } from "@/features/hospital/components/RequestForm";
+import { useEditRequest, useIssue, useRejectRequest, useRelease, useRequestDetail, useRequests, useReserve } from "../api";
 import type { BloodUnit, HospitalRequestDetail, HospitalRequestRow } from "../types";
 import { NeedCell, RequestStatusBadge, UrgencyBadge, dateTime, shortDate } from "./shared";
 
-const DEFAULTS = { status: "open", ordering: "needed_by" };
+const DEFAULTS = { status: "open", ordering: "-created_at" }; // newest first: a request that just arrived is on top
 
 export function RequestsPage() {
   const { t, lang } = useI18n();
@@ -37,6 +39,7 @@ export function RequestsPage() {
     { key: "hospital", header: s.columns.hospital, render: (r) => r.hospital[lang] },
     { key: "need", header: s.columns.need, render: (r) => <NeedCell units={r.units} group={r.blood_group} component={r.component} /> },
     { key: "urgency", header: s.columns.urgency, render: (r) => <UrgencyBadge urgency={r.urgency} /> },
+    { key: "received", header: s.columns.received, sortKey: "created_at", render: (r) => dateTime(r.created_at, lang) },
     { key: "needed", header: s.columns.neededBy, sortKey: "needed_by", render: (r) => dateTime(r.needed_by, lang) },
     { key: "reserved", header: s.columns.reserved, align: "end", render: (r) => <span dir="ltr">{formatNumber(r.reserved_count, lang)}/{formatNumber(r.units, lang)}</span> },
     { key: "status", header: s.columns.status, render: (r) => <RequestStatusBadge status={r.status} /> },
@@ -69,7 +72,7 @@ export function RequestsPage() {
           </>
         }
       />
-      <ProcessingPanel code={code} onClose={() => state.set({ code: undefined, page: state.get("page") || undefined })} />
+      <ProcessingPanel key={code ?? "closed"} code={code} onClose={() => state.set({ code: undefined, page: state.get("page") || undefined })} />
     </>
   );
 }
@@ -85,6 +88,8 @@ function ProcessingPanel({ code, onClose }: { code: string | null; onClose: () =
   const release = useRelease();
   const issue = useIssue();
   const reject = useRejectRequest();
+  const edit = useEditRequest();
+  const [editing, setEditing] = useState(false);
   const [selected, setSelected] = useState<number[]>([]);
   const [pending, setPending] = useState<Pending>(null);
   const r = detail.data;
@@ -142,9 +147,10 @@ function ProcessingPanel({ code, onClose }: { code: string | null; onClose: () =
       title={<span dir="ltr">{code}</span>}
       subtitle={r && `${r.hospital[lang]} · ${dateTime(r.needed_by, lang)}`}
       footer={
-        r && open ? (
+        r && open && !editing ? (
           <>
             <Button variant="ghost" onClick={() => setPending({ kind: "reject" })}>{s.panel.reject}</Button>
+            {r.can_edit && <Button variant="outline" onClick={() => setEditing(true)}>{s.panel.edit}</Button>}
             {r.status === "reserved" ? (
               <Button onClick={() => setPending({ kind: "issue" })} leadingIcon="check">{s.panel.issue}</Button>
             ) : (
@@ -157,7 +163,28 @@ function ProcessingPanel({ code, onClose }: { code: string | null; onClose: () =
       }
     >
       {!r ? (
-        <Skeleton className="h-72" />
+        detail.isError ? <Alert tone="danger">{apiErrorText(t, detail.error)}</Alert> : <Skeleton className="h-72" />
+      ) : editing ? (
+        <>
+          <p className="mb-5 text-sm text-muted">{s.panel.editHint}</p>
+          <RequestForm
+            narrow
+            request={r}
+            submitLabel={s.panel.save}
+            pending={edit.isPending}
+            error={edit.error}
+            onCancel={() => { setEditing(false); edit.reset(); }}
+            onSubmit={(body) =>
+              edit.mutate({ code: r.code, body }, {
+                onSuccess: () => {
+                  setSelected([]);
+                  setEditing(false);
+                  toast.show({ tone: "success", title: s.toasts.edited });
+                },
+              })
+            }
+          />
+        </>
       ) : (
         <div className="flex flex-col gap-6">
           <div className="flex flex-wrap items-center gap-3">

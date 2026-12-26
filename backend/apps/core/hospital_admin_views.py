@@ -146,6 +146,22 @@ def email_status() -> dict[str, object]:
     }
 
 
+def test_recipients(admin_email: str) -> list[str]:
+    """Who gets the test email: the team's real addresses when they are set (MESSAGE_TEST_EMAILS).
+
+    The demo admin's own address is admin@example.com: the provider accepts it and nobody receives it."""
+    if settings.MESSAGE_TEST_EMAILS:
+        return settings.MESSAGE_TEST_EMAILS[:5]
+    fake = admin_email.lower().endswith(("@example.com", "@example.org", ".example"))
+    return [admin_email] if admin_email and not fake else []
+
+
+def masked_email(address: str) -> str:
+    """"sara@gmail.com" -> "sa•••@gmail.com" (the demo admin account is shared)."""
+    name, _, domain = address.partition("@")
+    return f"{name[:2]}•••@{domain}"
+
+
 class EmailStatusView(APIView):
     permission_classes = [IsAdmin]
 
@@ -174,7 +190,7 @@ class WhatsAppView(APIView):
 
 
 class EmailTestView(APIView):
-    """Sends one short email to the admin's own address, so the setup can be checked in a click.
+    """Sends one short email to the team's addresses (or the admin's own), so the setup can be checked in a click.
 
     Always answers 200 with `sent` true/false and an `error` code, so the screen can explain it."""
 
@@ -183,8 +199,8 @@ class EmailTestView(APIView):
     @extend_schema(request=None, responses={200: dict}, tags=["admin"])
     def post(self, request: Request) -> Response:
         status = email_status()
-        address = request.user.email  # type: ignore[union-attr]
-        if not address:
+        addresses = test_recipients(request.user.email)  # type: ignore[union-attr]
+        if not addresses:
             return Response({**status, "sent": False, "error": "no_admin_email"})
         if not status["configured"]:
             return Response({**status, "sent": False, "error": "not_configured"})
@@ -193,10 +209,10 @@ class EmailTestView(APIView):
                 "Blood Bank · test email · رسالة تجريبية",
                 "Email delivery works.\nالبريد الإلكتروني يعمل.",
                 None,
-                [address],
+                addresses,
             )
         except Exception as exc:  # noqa: BLE001 - show the reason to the admin, never a 500
             logger.warning("Test email failed: %s", exc)
             return Response({**status, "sent": False, "error": exc.__class__.__name__})
         BaseService(actor=request.user).audit(AuditAction.EMAIL_TESTED, target=request.user)  # type: ignore[arg-type]
-        return Response({**status, "sent": True, "to": address})
+        return Response({**status, "sent": True, "to": ", ".join(masked_email(a) for a in addresses)})

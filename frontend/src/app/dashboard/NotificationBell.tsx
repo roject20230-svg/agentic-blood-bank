@@ -6,7 +6,7 @@ import { AnimatePresence, m } from "motion/react";
 import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Icon } from "@/design-system";
-import { useMarkRead, useNotifications, useUnreadCount } from "@/features/notifications/api";
+import { useMarkRead, useNotifications, useOpenNotification, useUnreadCount } from "@/features/notifications/api";
 import { formatNumber, interpolate, useI18n } from "@/i18n";
 import { formatRelative } from "@/lib/dates";
 import { cn } from "@/lib/cn";
@@ -21,6 +21,7 @@ export function NotificationBell() {
   const unread = useUnreadCount();
   const latest = useNotifications({ page_size: 5 }, open);
   const markRead = useMarkRead();
+  const openNotification = useOpenNotification();
   const count = unread.data?.count ?? 0;
 
   useEffect(() => {
@@ -81,7 +82,7 @@ export function NotificationBell() {
                     to={n.link ? dash(n.link) : dash(SHARED_PATHS.notifications)}
                     onClick={() => {
                       setOpen(false);
-                      if (!n.read) markRead.mutate([n.id]);
+                      openNotification(n);
                     }}
                     className={cn("flex gap-3 px-4 py-3 transition-colors hover:bg-blush/50", !n.read && "bg-blush/30")}
                   >

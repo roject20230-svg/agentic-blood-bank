@@ -54,10 +54,19 @@ def test_hospitals_are_admin_only(auth_client, role):
 
 
 def test_email_check(auth_client, settings):
-    client, _ = auth_client(role="admin", email="admin@example.org")
+    client, _ = auth_client(role="admin", email="admin@bank.test")
     settings.EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
     assert client.get(reverse("admin-email")).json()["configured"] is False
     assert client.post(reverse("admin-email-test")).json()["error"] == "not_configured"
     settings.EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
     res = client.post(reverse("admin-email-test"))
     assert res.status_code == 200 and res.json()["sent"] is True and len(mail.outbox) == 1
+
+
+def test_the_test_email_goes_to_the_team_not_to_a_made_up_address(auth_client, settings):
+    settings.EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
+    client, _ = auth_client(role="admin", email="admin@example.com")
+    assert client.post(reverse("admin-email-test")).json()["error"] == "no_admin_email"
+    settings.MESSAGE_TEST_EMAILS = ["team@gmail.com"]
+    body = client.post(reverse("admin-email-test")).json()
+    assert body["sent"] is True and body["to"] == "te•••@gmail.com" and mail.outbox[0].to == ["team@gmail.com"]

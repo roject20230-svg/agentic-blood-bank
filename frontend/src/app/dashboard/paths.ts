@@ -83,6 +83,7 @@ export const ADMIN_PATHS = {
   settings: "dashboard/admin/settings",
   hospitals: "dashboard/admin/hospitals",
   audit: "dashboard/admin/audit-log",
+  whatsapp: "dashboard/admin/whatsapp",
   messages: "dashboard/admin/messages",
   demo: "dashboard/admin/demo",
 } as const;

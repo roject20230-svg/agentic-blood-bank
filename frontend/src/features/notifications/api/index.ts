@@ -30,3 +30,13 @@ export function useMarkRead() {
     onSuccess: () => client.invalidateQueries({ queryKey: KEY }),
   });
 }
+
+/** Opening a notification: mark it read and refresh every list, so what it announces is really there. */
+export function useOpenNotification() {
+  const client = useQueryClient();
+  const markRead = useMarkRead();
+  return (n: AppNotification) => {
+    if (!n.read) markRead.mutate([n.id]);
+    void client.invalidateQueries();
+  };
+}

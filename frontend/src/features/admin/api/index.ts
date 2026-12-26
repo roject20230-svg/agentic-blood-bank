@@ -16,6 +16,7 @@ import type {
   Van,
   AdminHospital,
   EmailStatus,
+  WhatsAppLinkStatus,
 } from "../types";
 
 type Query = Record<string, string | number | undefined>;
@@ -96,3 +97,15 @@ export const useCreateHospital = () => useAdminMutation(adminApi.createHospital,
 export const useUpdateHospital = () => useAdminMutation(adminApi.updateHospital, [adminKeys.hospitals, ["hospitals"]]);
 export const useEmailStatus = () => useQuery({ queryKey: adminKeys.email, queryFn: adminApi.email });
 export const useTestEmail = () => useMutation({ mutationFn: adminApi.testEmail });
+
+const WHATSAPP_KEY = ["admin", "whatsapp-link"] as const;
+/** Refreshed every 3 seconds: a QR code lives about 20 seconds, then WhatsApp gives a new one. */
+export const useWhatsAppLink = () =>
+  useQuery({ queryKey: WHATSAPP_KEY, queryFn: () => apiClient.get<WhatsAppLinkStatus>("/admin/whatsapp/link/"), refetchInterval: 3_000 });
+export function useWhatsAppAction() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (action: "link" | "logout" | "test") => apiClient.post<WhatsAppLinkStatus>("/admin/whatsapp/link/", { action }),
+    onSuccess: (status) => client.setQueryData(WHATSAPP_KEY, status),
+  });
+}

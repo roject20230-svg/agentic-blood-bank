@@ -25,6 +25,8 @@ from .models import Hospital, HospitalRequest, UrgentRequest, UrgentRequestEvent
 
 Status = HospitalRequest.Status
 Stage = UrgentRequest.Stage
+#: What may be corrected while a request is waiting.
+EDITABLE = ("blood_group", "component", "units", "urgency", "patient_ref")
 
 
 class AuditAction:
@@ -34,10 +36,16 @@ class AuditAction:
     ISSUED = "hospital_request.issued"
     REJECTED = "hospital_request.rejected"
     CANCELLED = "hospital_request.cancelled"
+    EDITED = "hospital_request.edited"
 
 
 def _new_code() -> str:
     return f"HR-{timezone.localdate().year}-{secrets.randbelow(90_000) + 10_000:05d}"
+
+
+def staff_link(request: HospitalRequest) -> str:
+    """Opens this request on the staff queue (S-35), not just the list."""
+    return f"/dashboard/staff/requests?code={request.code}"
 
 
 def _field_error(field: str, message: str) -> ValidationFailed:
@@ -91,7 +99,7 @@ class RequestProcessingService(BaseService):
                 kind="hospital_request",
                 title=(f"New request {request.code}", f"طلب جديد {request.code}"),
                 body=(f"{hospital.name_en}: {units} × {blood_group}", f"{hospital.name_ar}: {units} × {blood_group}"),
-                link="/dashboard/staff/requests",
+                link=staff_link(request),
             )
         return request
 
@@ -223,8 +231,54 @@ class RequestProcessingService(BaseService):
             kind="request_update",
             title=(f"{request.code} cancelled by the hospital", f"ألغى المستشفى الطلب {request.code}"),
             body=(request.hospital.name_en, request.hospital.name_ar),
-            link="/dashboard/staff/requests",
+            link=staff_link(request),
         )
+        return request
+
+    @transaction.atomic
+    def edit(self, request: HospitalRequest, *, needed_by: datetime | None = None, **values: object) -> HospitalRequest:
+        """Correct a request that is still waiting (S-22 by its hospital, S-35 by staff). The other side is told.
+
+        Only while pending: once units are reserved they match the old need. A request that came
+        from a public urgent request is not edited: its public status and donor alert describe it.
+
+        Raises:
+            Conflict: units are reserved, the request is closed, or it came from an urgent request.
+        """
+        request = HospitalRequest.objects.select_for_update().get(pk=request.pk)
+        if not request.can_edit:
+            raise Conflict("Only waiting requests can be edited.", code="request_not_editable")
+        before = f"{request.units} × {request.blood_group}"
+        changed = [name for name in EDITABLE if name in values and getattr(request, name) != values[name]]
+        if not changed:
+            return request
+        for name in changed:
+            setattr(request, name, values[name])
+        fields = [*changed, "updated_at"]
+        if needed_by is not None and "urgency" in changed:
+            request.needed_by = needed_by
+            fields.append("needed_by")
+        request.save(update_fields=fields)
+        after = f"{request.units} × {request.blood_group}"
+        self.audit(AuditAction.EDITED, target=request, changed=changed, before=before, after=after)
+        body = before if before == after else f"{before} → {after}"
+        title = (f"Request {request.code} was edited", f"عُدِّل الطلب {request.code}")
+        if self.actor is not None and self.actor.role == User.Role.REQUESTER:
+            NotificationService.notify_roles(
+                [User.Role.STAFF],
+                kind="request_update",
+                title=title,
+                body=(f"{request.hospital.name_en}: {body}", f"{request.hospital.name_ar}: {body}"),
+                link=staff_link(request),
+            )
+        elif request.requested_by:
+            NotificationService.notify_users(
+                [request.requested_by],
+                kind="request_update",
+                title=title,
+                body=(f"By the blood bank: {body}", f"من بنك الدم: {body}"),
+                link=f"/dashboard/hospital/requests/{request.code}",
+            )
         return request
 
     @staticmethod

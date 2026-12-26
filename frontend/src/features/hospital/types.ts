@@ -30,12 +30,13 @@ export interface OwnRequest {
   created_at: string;
 }
 
-export type TimelineEvent = "created" | "reserved" | "released" | "issued" | "rejected" | "cancelled";
+export type TimelineEvent = "created" | "reserved" | "released" | "issued" | "rejected" | "cancelled" | "edited";
 
 export interface OwnRequestDetail extends OwnRequest {
   units_list: { unit_number: string; blood_group: BloodGroup; component: Component; expires_on: string; status: UnitStatus }[];
   timeline: { event: TimelineEvent; at: string }[];
   can_cancel: boolean;
+  can_edit: boolean;
 }
 
 export interface NewRequestInput {
