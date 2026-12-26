@@ -160,6 +160,7 @@ export const staff: DeepStrings<typeof en> = {
       hospital: "المستشفى",
       need: "المطلوب",
       urgency: "الاستعجال",
+      received: "وصل في",
       neededBy: "مطلوب قبل",
       reserved: "المحجوز",
       status: "الحالة",
@@ -180,6 +181,9 @@ export const staff: DeepStrings<typeof en> = {
       issue: "صرف الوحدات",
       reject: "رفض",
       rejectReason: "السبب (يُرسَل إلى المستشفى)",
+      edit: "تعديل",
+      save: "حفظ التعديل",
+      editHint: "يمكن تعديل الطلبات المنتظرة فقط، ويصل إشعار بالتعديل إلى المستشفى.",
       rejectedNote: "مرفوض: {reason}",
     },
     confirm: {
@@ -193,6 +197,7 @@ export const staff: DeepStrings<typeof en> = {
       rejectText: "تعود الوحدات المحجوزة إلى المخزون ويُبلَّغ المستشفى.",
     },
     toasts: {
+      edited: "عُدِّل الطلب",
       reserved: "تم حجز الوحدات",
       released: "تم إلغاء حجز الوحدة",
       issued: "تم صرف الوحدات",

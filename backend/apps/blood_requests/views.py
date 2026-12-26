@@ -9,6 +9,7 @@ GET  /api/urgent-requests/review/                staff list (?stage=&open=1)
 POST /api/urgent-requests/<code>/verify/         staff: confirmed with hospital (FR-46)
 GET  /api/hospital-requests/                     staff queue (?status=open&search=)
 GET  /api/hospital-requests/<code>/              staff: detail + reserved units + suggestions
+PUT  /api/hospital-requests/<code>/              staff: correct a waiting request (the hospital is told)
 POST /api/hospital-requests/<code>/reserve/      staff: {"unit_ids": [...]}
 POST /api/hospital-requests/<code>/release/      staff: {"unit_ids": [...]} or {} for all
 POST /api/hospital-requests/<code>/issue/        staff
@@ -30,9 +31,11 @@ from apps.inventory.selectors import suggested_units
 from apps.inventory.serializers import BloodUnitSerializer
 
 from . import selectors
+from .hospital import NewHospitalRequest, edit_request
 from .processing import RequestProcessingService
 from .serializers import (
     AdvanceSerializer,
+    HospitalRequestCreateSerializer,
     HospitalRequestDetailSerializer,
     HospitalRequestProcessingSerializer,
     HospitalRequestSerializer,
@@ -188,6 +191,18 @@ class HospitalRequestDetailView(APIView):
 
     @extend_schema(responses={200: HospitalRequestProcessingSerializer}, tags=["requests"])
     def get(self, request: Request, code: str) -> Response:
+        return Response(_detail_body(code))
+
+    @extend_schema(
+        request=HospitalRequestCreateSerializer,
+        responses={200: HospitalRequestProcessingSerializer},
+        tags=["requests"],
+    )
+    def put(self, request: Request, code: str) -> Response:
+        target = selectors.hospital_request_by_code(code=code)
+        payload = HospitalRequestCreateSerializer(data=request.data)
+        payload.is_valid(raise_exception=True)
+        edit_request(request.user, target, NewHospitalRequest(**payload.validated_data))  # type: ignore[arg-type]
         return Response(_detail_body(code))
 
 

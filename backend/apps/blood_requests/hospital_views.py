@@ -4,6 +4,7 @@ GET  /api/dashboard/hospital/                              KPI summary
 GET  /api/hospital/requests/?status=&search=               S-20 my requests
 POST /api/hospital/requests/                               S-21 new request
 GET  /api/hospital/requests/<code>/                        S-22 detail + timeline
+PUT  /api/hospital/requests/<code>/                        S-22 edit while pending
 POST /api/hospital/requests/<code>/cancel/                 S-22 cancel while pending
 GET  /api/hospital/urgent-requests/?pending=1              S-23 urgent requests naming us
 POST /api/hospital/urgent-requests/<code>/confirm/         S-23 confirm (FR-46)
@@ -80,6 +81,16 @@ class OwnRequestDetailView(APIView):
 
     @extend_schema(responses={200: OwnRequestDetailSerializer}, tags=["hospital"])
     def get(self, request: Request, code: str) -> Response:
+        return Response(OwnRequestDetailSerializer(hospital.own_request(request.user, code)).data)  # type: ignore[arg-type]
+
+    @extend_schema(
+        request=HospitalRequestCreateSerializer, responses={200: OwnRequestDetailSerializer}, tags=["hospital"]
+    )
+    def put(self, request: Request, code: str) -> Response:
+        target = hospital.own_request(request.user, code)  # type: ignore[arg-type]
+        payload = HospitalRequestCreateSerializer(data=request.data)
+        payload.is_valid(raise_exception=True)
+        hospital.edit_request(request.user, target, hospital.NewHospitalRequest(**payload.validated_data))  # type: ignore[arg-type]
         return Response(OwnRequestDetailSerializer(hospital.own_request(request.user, code)).data)  # type: ignore[arg-type]
 
 

@@ -103,6 +103,8 @@ export interface HospitalRequestRow {
   reject_reason: string;
   requested_by: string | null;
   source_urgent_code: string | null;
+  /** Still waiting: blood group, units… may be corrected. */
+  can_edit: boolean;
   issued_at: string | null;
   created_at: string;
 }

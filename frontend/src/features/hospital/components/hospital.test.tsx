@@ -3,6 +3,7 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { mockApi, page, renderPage } from "@/test/render";
+import { RequestsPage } from "@/features/staff/components/RequestsPage";
 import type { HospitalUrgent, OwnRequest, OwnRequestDetail } from "../types";
 import { MyRequestsPage } from "./MyRequestsPage";
 import { NewRequestPage } from "./NewRequestPage";
@@ -33,6 +34,7 @@ const detail: OwnRequestDetail = {
   status: "pending",
   reserved_count: 0,
   can_cancel: true,
+  can_edit: true,
   units_list: [],
   timeline: [{ event: "created", at: "2026-12-06T10:00:00Z" }],
 };
@@ -122,6 +124,41 @@ describe("S-22 Request detail", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Cancel request" }));
     expect(await screen.findByText("Request cancelled")).toBeTruthy();
     expect(api.calls).toContain("POST /hospital/requests/HR-2026-10001/cancel/");
+  });
+});
+
+describe("editing a waiting request", () => {
+  it("lets the hospital correct it", async () => {
+    let current = detail;
+    const api = mockApi({
+      "GET /hospital/requests/HR-2026-10001/": () => current,
+      "PUT /hospital/requests/HR-2026-10001/": () => (current = { ...detail, units: 4 }),
+    });
+    renderPage(<RequestDetailPage />, { path: "/en/dashboard/hospital/requests/HR-2026-10001", route: "/:lang/dashboard/hospital/requests/:code" });
+    fireEvent.click(await screen.findByRole("button", { name: "Edit request" }));
+    fireEvent.change(screen.getByLabelText(/^Units/), { target: { value: "4" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(await screen.findByText("Request updated")).toBeTruthy();
+    expect(api.bodies["PUT /hospital/requests/HR-2026-10001/"]).toEqual({ blood_group: "A+", component: "rbc", units: 4, urgency: "urgent", patient_ref: "KA-1180" });
+  });
+
+  it("opens the notified request for staff, who can correct it", async () => {
+    const staffRow = {
+      ...row, status: "pending" as const, reserved_count: 0, hospital: summary.hospital, notes: "", requested_by: "Dr",
+      source_urgent_code: null, can_edit: true, reserved_units: [], suggested_units: [],
+    };
+    const api = mockApi({
+      "GET /hospital-requests/": () => page([staffRow]),
+      "GET /hospital-requests/HR-2026-10001/": () => staffRow,
+      "PUT /hospital-requests/HR-2026-10001/": () => staffRow,
+    });
+    renderPage(<RequestsPage />, { path: "/en/dashboard/staff/requests?code=HR-2026-10001" });
+    const panel = await screen.findByRole("dialog");
+    fireEvent.click(await within(panel).findByRole("button", { name: "Edit" }));
+    fireEvent.click(within(panel).getByRole("radio", { name: "O−" }));
+    fireEvent.click(within(panel).getByRole("button", { name: "Save changes" }));
+    expect(await screen.findByText("Request updated")).toBeTruthy();
+    expect(api.bodies["PUT /hospital-requests/HR-2026-10001/"]).toMatchObject({ blood_group: "O-", units: 2 });
   });
 });
 

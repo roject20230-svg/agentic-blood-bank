@@ -68,6 +68,7 @@ export const dashboard = {
     unit_not_in_quarantine: "This unit is not waiting for screening.",
     request_closed: "This request is already closed.",
     request_not_pending: "Only waiting requests can be cancelled.",
+    request_not_editable: "Only waiting requests can be edited. Release the reserved units first.",
     urgent_already_confirmed: "This urgent request is already confirmed.",
     urgent_not_confirmed: "The hospital has not confirmed this urgent request yet, so donors cannot be alerted.",
     request_not_fully_reserved: "Reserve every unit before issuing.",

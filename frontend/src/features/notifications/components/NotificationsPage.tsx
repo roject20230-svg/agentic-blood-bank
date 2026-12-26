@@ -7,7 +7,7 @@ import { useI18n } from "@/i18n";
 import { formatRelative } from "@/lib/dates";
 import { cn } from "@/lib/cn";
 import { useUrlState } from "@/lib/useUrlState";
-import { useMarkRead, useNotifications } from "../api";
+import { useMarkRead, useNotifications, useOpenNotification } from "../api";
 
 export function NotificationsPage() {
   const { t, lang } = useI18n();
@@ -17,6 +17,7 @@ export function NotificationsPage() {
   const unread = state.get("unread") === "1";
   const list = useNotifications({ page: state.page, unread });
   const markRead = useMarkRead();
+  const openNotification = useOpenNotification();
 
   return (
     <>
@@ -38,7 +39,7 @@ export function NotificationsPage() {
                 </div>
               </div>
               <div className="flex gap-2">
-                {n.link && <Link to={dash(n.link)} onClick={() => !n.read && markRead.mutate([n.id])} className="rounded-sm px-2 py-1 text-sm font-semibold text-brand hover:bg-blush">{s.open}</Link>}
+                {n.link && <Link to={dash(n.link)} onClick={() => openNotification(n)} className="rounded-sm px-2 py-1 text-sm font-semibold text-brand hover:bg-blush">{s.open}</Link>}
                 {!n.read && <Button size="sm" variant="ghost" onClick={() => markRead.mutate([n.id])}>{s.markRead}</Button>}
               </div>
             </li>

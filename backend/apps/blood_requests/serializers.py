@@ -120,6 +120,7 @@ class HospitalRequestSerializer(serializers.ModelSerializer):
     reserved_count = serializers.SerializerMethodField()
     requested_by = serializers.StringRelatedField()
     source_urgent_code = serializers.CharField(source="source_urgent.code", default=None)
+    can_edit = serializers.BooleanField(read_only=True)
 
     class Meta:
         model = HospitalRequest
@@ -138,6 +139,7 @@ class HospitalRequestSerializer(serializers.ModelSerializer):
             "reject_reason",
             "requested_by",
             "source_urgent_code",
+            "can_edit",
             "issued_at",
             "created_at",
         ]
@@ -177,7 +179,7 @@ class OptionalUnitIdsSerializer(serializers.Serializer):
 
 
 class HospitalRequestCreateSerializer(serializers.Serializer):
-    """S-21 input. No phone number and no patient name: only the hospital file number."""
+    """S-21 input (also used to edit: PUT). No phone number and no patient name: only the hospital file number."""
 
     blood_group = serializers.ChoiceField(choices=BloodGroup.choices)
     component = serializers.ChoiceField(choices=UrgentRequest.Component.choices, default=UrgentRequest.Component.RBC)
@@ -223,7 +225,9 @@ class OwnRequestSerializer(serializers.ModelSerializer):
 
 
 class TimelineItemSerializer(serializers.Serializer):
-    event = serializers.ChoiceField(choices=["created", "reserved", "released", "issued", "rejected", "cancelled"])
+    event = serializers.ChoiceField(
+        choices=["created", "reserved", "released", "issued", "rejected", "cancelled", "edited"]
+    )
     at = serializers.DateTimeField()
 
 
@@ -243,9 +247,10 @@ class OwnRequestDetailSerializer(OwnRequestSerializer):
     units_list = serializers.SerializerMethodField()
     timeline = serializers.SerializerMethodField()
     can_cancel = serializers.SerializerMethodField()
+    can_edit = serializers.BooleanField(read_only=True)
 
     class Meta(OwnRequestSerializer.Meta):
-        fields = [*OwnRequestSerializer.Meta.fields, "units_list", "timeline", "can_cancel"]
+        fields = [*OwnRequestSerializer.Meta.fields, "units_list", "timeline", "can_cancel", "can_edit"]
 
     @extend_schema_field(OwnUnitSerializer(many=True))
     def get_units_list(self, obj: HospitalRequest) -> list[dict[str, object]]:

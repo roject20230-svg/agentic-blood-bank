@@ -71,6 +71,7 @@ export const dashboard: DeepStrings<typeof en> = {
     unit_not_in_quarantine: "هذه الوحدة ليست في انتظار الفحص.",
     request_closed: "هذا الطلب مُغلق بالفعل.",
     request_not_pending: "يمكن إلغاء الطلبات المنتظرة فقط.",
+    request_not_editable: "يمكن تعديل الطلبات المنتظرة فقط. ألغِ حجز الوحدات أولًا.",
     urgent_already_confirmed: "تم تأكيد هذا الطلب العاجل من قبل.",
     urgent_not_confirmed: "لم يؤكد المستشفى هذا الطلب العاجل بعد، لذا لا يمكن تنبيه المتبرعين.",
     request_not_fully_reserved: "احجز كل الوحدات قبل الصرف.",
