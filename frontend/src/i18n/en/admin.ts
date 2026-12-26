@@ -245,10 +245,10 @@ export const admin = {
     notConfigured: "No email provider is connected yet: password resets, account invitations and donor emails are only written to the log.",
     howTo: "To connect one for free, add EMAIL_HOST, EMAIL_HOST_USER, EMAIL_HOST_PASSWORD and DEFAULT_FROM_EMAIL to the API project on Vercel (see docs/email.md).",
     demo: "Demo mode is on: emails to the synthetic donors are logged, never sent. Account emails (reset, invitations) are sent.",
-    test: "Send me a test email",
+    test: "Send a test email",
     sent: "Test email sent to {to}. Check the inbox (and spam).",
     failed: "The test email failed ({error}). Check the provider settings.",
-    noAdminEmail: "Your account has no email address. Add one in your profile first.",
+    noAdminEmail: "There is no real address to test with. Add yours in MESSAGE_TEST_EMAILS on Vercel, or in your profile.",
   },
   messages: {
     title: "Message log",
